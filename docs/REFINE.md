@@ -148,7 +148,7 @@ A chart that reads values off its marks does it through `Pointer` (`src/charts/p
 - **Pin.** A click, tap, Enter or Space pins the tip (ink outline, a quiet "Pinned · Esc"); Esc, a second click or a press outside lets go. The tip is hoverable and stays a moment after the pointer leaves.
 - **Keyboard.** The chart's svg is focusable (the ring shows for keyboard focus only, via `data-hl-input`): arrows step, Home and End jump, and handled keys never scroll the page. Keys and pins are announced politely; a passing mouse is not.
 - **Touch.** Press and hold to scrub. A swipe that starts moving first belongs to the page, so a chart never takes over scrolling.
-- **Motion.** The tip eases between stops only under `prefers-reduced-motion: no-preference`, using the hover duration; no new durations or curves.
+- **Motion.** The tip eases between stops only under `prefers-reduced-motion: no-preference`, using the hover duration; keyboard navigation places it instantly. No new durations or curves.
 - **Tip chrome.** The tip is the one place a chart shows a bordered paper card with words; its "Pinned · Esc" note is the only prose, and it appears only while pinned. Board time charts keep their own cursor readouts (figure, value, tags, legend) but take the same model.
 
 ## Per chart: what to do

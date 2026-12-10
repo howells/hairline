@@ -247,9 +247,13 @@ const finger = (type: string, x: number, y = 100) => {
 const placed = (host: HTMLElement) => {
   const tip = tipOf(host);
 
+  const position = tip?.style.transform.match(
+    /translate3d\((?<x>[\d.]+)px, (?<y>[\d.]+)px, 0\)/u
+  );
+
   return {
-    left: Number(tip?.style.left.replace("px", "")),
-    top: Number(tip?.style.top.replace("px", "")),
+    left: Number(position?.groups?.x),
+    top: Number(position?.groups?.y),
     visibility: tip?.style.visibility,
   };
 };
@@ -585,6 +589,10 @@ describe("the pointer on real charts", () => {
       const two = placed(host);
       await key(svg, "End");
       const three = placed(host);
+
+      expect(tipOf(host)?.style.left).toBe("");
+      expect(tipOf(host)?.style.top).toBe("");
+      expect(tipOf(host)?.dataset.settled).toBe("false");
 
       for (const at of [one, two, three]) {
         expect(at.visibility).toBe("visible");

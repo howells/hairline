@@ -207,12 +207,15 @@ describe("the precompiled stylesheet stays inside the Hairline root", () => {
 
   it("eases the tip between stops only where motion is welcome, and only after it has first painted", () => {
     expect(bare).toMatch(
-      /@media \(prefers-reduced-motion: no-preference\)\s*\{\s*\.hl-root \.transition-tip\[data-settled="true"\]\s*\{[^}]*transition-property:\s*left, top/u
+      /\.hl-root \.transition-tip\s*\{(?=[^}]*left:\s*0)(?=[^}]*top:\s*0)(?=[^}]*visibility:\s*hidden)/u
+    );
+    expect(bare).toMatch(
+      /@media \(prefers-reduced-motion: no-preference\)\s*\{\s*\.hl-root \.transition-tip\[data-settled="true"\]\s*\{[^}]*transition-property:\s*transform/u
     );
     // Outside that query the tip carries no transition at all.
     expect(
       bare.replaceAll(/@media[^{]*\{[^{}]*\{[^}]*\}\s*\}/gu, "")
-    ).not.toContain("transition-tip");
+    ).not.toMatch(/\.transition-tip[^{}]*\{[^}]*transition-/u);
   });
 
   it("never hides a plot under reduced motion: the first paint is the drawn chart", () => {

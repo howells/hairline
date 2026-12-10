@@ -40,6 +40,13 @@
     animation-timing-function: var(--hl-ease-tone);
   }
 
+  @media (prefers-reduced-motion: reduce) {
+    ::view-transition-old(root),
+    ::view-transition-new(root) {
+      animation: none;
+    }
+  }
+
   svg {
     overflow: visible;
   }

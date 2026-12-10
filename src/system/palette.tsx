@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import type { ReactNode } from "react";
 
 import {
@@ -23,25 +23,35 @@ export const PaletteProvider = (props: { children: ReactNode }) => {
 };
 
 /**
- * Swap palettes as one cross-fade of the whole page (::view-transition rules in
- * app.css), so every chart changes colour together. The new palette goes onto
- * <html> inside the callback, which is when the browser takes its "after" picture.
+ * Pointer selections cross-fade the whole page; keys and reduced motion apply
+ * instantly. The palette goes onto <html> before the transition's after picture.
  */
-const swapPalette = (id: PaletteId, setPalette: (p: PaletteId) => void) => {
-  const apply = () => {
-    document.documentElement.dataset.palette = id;
-    setPalette(id);
-  };
-
-  if ("startViewTransition" in document) {
-    document.startViewTransition(apply);
-  } else {
-    apply();
-  }
-};
-
 export const PaletteSwitcher = () => {
   const { palette, setPalette } = usePalette();
+  const requested = useRef(palette);
+  const transition = useRef<ViewTransition | null>(null);
+
+  const swapPalette = (id: PaletteId, pointer: boolean) => {
+    requested.current = id;
+    transition.current?.skipTransition();
+
+    const apply = () => {
+      // A skipped transition may still call back after the next selection.
+      document.documentElement.dataset.palette = requested.current;
+      setPalette(requested.current);
+    };
+
+    if (
+      pointer &&
+      !window.matchMedia("(prefers-reduced-motion: reduce)").matches &&
+      "startViewTransition" in document
+    ) {
+      transition.current = document.startViewTransition(apply);
+    } else {
+      transition.current = null;
+      apply();
+    }
+  };
 
   return (
     <fieldset className="m-0 flex border-0 p-0 sm:gap-1">
@@ -49,7 +59,7 @@ export const PaletteSwitcher = () => {
       {PALETTES.map((p) => (
         <label
           key={p.id}
-          className="text-muted text-small hover:text-text has-checked:text-text has-focus-visible:outline-muted inline-flex min-h-11 min-w-11 cursor-pointer items-center justify-center gap-2 rounded-full px-2.5 transition-colors has-focus-visible:outline-1 has-focus-visible:outline-offset-2 has-focus-visible:outline-solid"
+          className="text-muted text-small hover:text-text has-checked:text-text has-focus-visible:outline-muted inline-flex min-h-11 min-w-11 cursor-pointer items-center justify-center gap-2 rounded-full px-2.5 transition-colors has-focus-visible:outline-1 has-focus-visible:outline-offset-2 has-focus-visible:transition-none has-focus-visible:outline-solid motion-reduce:transition-none"
         >
           <input
             type="radio"
@@ -57,8 +67,12 @@ export const PaletteSwitcher = () => {
             value={p.id}
             checked={palette === p.id}
             className="sr-only"
-            onChange={() => {
-              swapPalette(p.id, setPalette);
+            onChange={(event) => {
+              swapPalette(
+                p.id,
+                event.nativeEvent instanceof MouseEvent &&
+                  event.nativeEvent.detail > 0
+              );
             }}
           />
           <span className="inline-flex" aria-hidden>

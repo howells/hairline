@@ -444,11 +444,14 @@ svg[data-hl-strokes="device"] * {
   vector-effect: non-scaling-stroke;
 }
 
-/* The tip glides between stops; under reduced motion it simply moves. */
+/* The tip glides between stops; keys and reduced motion place it instantly. */
 @utility transition-tip {
+  left: 0;
+  top: 0;
+  visibility: hidden;
   @media (prefers-reduced-motion: no-preference) {
     &[data-settled="true"] {
-      transition-property: left, top;
+      transition-property: transform;
       transition-timing-function: var(--hl-ease-tone);
       transition-duration: var(--hl-duration-hover);
     }

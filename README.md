@@ -33,7 +33,7 @@ pnpm --filter @howells/hairline-site build   # static HTML in site/dist
 | `#/kit` | The fills, marks and type the charts are drawn from |
 | `#/sources` | Where each chart's numbers come from |
 
-Three modes, Pink (the default, after the salmon broadsheet), Paper and Dark, set the same ink on three papers. The switcher recolours everything with a cross-fade and is remembered between visits.
+Three modes, Pink (the default, after the salmon broadsheet), Paper and Dark, set the same ink on three papers. Pointer selections recolour everything with a cross-fade; keyboard and reduced-motion selections apply instantly. The choice is remembered between visits.
 
 ## Docs
 

@@ -1,4 +1,4 @@
-import { useContext, useEffect, useLayoutEffect, useRef } from "react";
+import { useContext, useLayoutEffect, useRef } from "react";
 import type { ReactNode } from "react";
 
 import { Dot } from "./markers";
@@ -8,7 +8,7 @@ import { Cursor } from "./rules";
 import { ScaleContext, magnification } from "./scale-context";
 import { tipCard } from "./tip-card";
 import { usePointer } from "./use-pointer";
-import type { BindOptions, PointerStop } from "./use-pointer";
+import type { BindOptions, PointerStop, Via } from "./use-pointer";
 
 /*
  * The one tip. Every chart that reads a point off its marks speaks through
@@ -109,6 +109,7 @@ interface TipProps {
   pinned: boolean;
   side: "left" | "right";
   stop: Stop<unknown>;
+  via: Via;
 }
 
 const Tip = (props: TipProps) => {
@@ -136,29 +137,23 @@ const Tip = (props: TipProps) => {
       tip: { h: el.offsetHeight, w: el.offsetWidth },
     });
 
-    el.style.left = `${place.left}px`;
-    el.style.top = `${place.top}px`;
+    // Only subsequent pointer placements glide; keys and the first placement snap.
+    el.dataset.settled = String(
+      el.style.transform !== "" && props.via !== "key"
+    );
+    el.style.transform = `translate3d(${place.left}px, ${place.top}px, 0)`;
     el.style.visibility = "visible";
   });
-  // Only the moves after the first placement are eased, once the tip has
-  // painted (the stylesheet reads `data-settled`).
-  useEffect(() => {
-    if (ref.current !== null) {
-      ref.current.dataset.settled = "true";
-    }
-  }, []);
 
   return (
     <div
       aria-hidden="true"
       className={`${tipCard(pinned)} transition-tip`}
       data-hl-pointer={props.id}
-      data-settled="false"
       data-hl-tip={pinned ? "pinned" : "hover"}
       onPointerEnter={props.onEnter}
       onPointerLeave={props.onLeave}
       ref={ref}
-      style={{ visibility: "hidden" }}
     >
       <div className="flex items-baseline justify-between gap-4">
         <b>{stop.lead}</b>
@@ -197,15 +192,7 @@ export const Pointer = <K,>(props: PointerProps<K>) => {
   const state = usePointer<K>();
   const svg = state.bind({ ...options, hoverable: true, stops });
   const active = stops.find((s) => s.key === state.key) ?? null;
-  const { pinned } = state;
-
-  const handleEnter = () => {
-    state.cancelLeave();
-  };
-
-  const handleLeave = () => {
-    state.leave();
-  };
+  const { cancelLeave: handleEnter, leave: handleLeave, pinned } = state;
 
   const marks =
     active === null || crosshair === undefined ? null : (
@@ -229,6 +216,7 @@ export const Pointer = <K,>(props: PointerProps<K>) => {
           pinned={pinned}
           side={side ?? "right"}
           stop={active}
+          via={state.via}
         />
       )}
       <output aria-live="polite" className="sr-only">

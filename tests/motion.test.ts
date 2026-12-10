@@ -9,6 +9,7 @@ import path from "node:path";
 
 import { RungBars } from "@howells/hairline";
 import type { RungBarsProps } from "@howells/hairline";
+import { easeTravel } from "@howells/hairline/kit";
 import { getChart } from "@howells/hairline/schema";
 import { act, createElement } from "react";
 import { createRoot } from "react-dom/client";
@@ -144,6 +145,19 @@ describe("motion", () => {
   afterEach(() => {
     vi.useRealTimers();
     document.body.innerHTML = "";
+  });
+
+  it("scripted travel follows the CSS cubic-bezier, including its endpoints", () => {
+    expect(easeTravel(0)).toBe(0);
+    expect(easeTravel(1)).toBe(1);
+
+    for (const s of [0.01, 0.1, 0.25, 0.5, 0.75, 0.9, 0.99]) {
+      const x =
+        3 * (1 - s) ** 2 * s * 0.77 + 3 * (1 - s) * s ** 2 * 0.175 + s ** 3;
+
+      const y = 3 * (1 - s) * s ** 2 + s ** 3;
+      expect(easeTravel(x)).toBeCloseTo(y, 7);
+    }
   });
 
   describe("on the server", () => {

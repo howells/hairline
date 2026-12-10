@@ -470,7 +470,7 @@ const tipLeft = async (
 
   await done();
 
-  return Number(/left:\s*(?<px>[\d.]+)px/u.exec(style)?.groups?.px);
+  return Number(/translate3d\((?<px>[\d.]+)px/u.exec(style)?.groups?.px);
 };
 
 describe("tooltips sit on their marks when scaled", () => {
