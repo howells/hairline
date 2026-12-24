@@ -37,7 +37,11 @@ export const Key = (props: {
   /** Swatches set close together, as one scale. */
   scale?: boolean;
 }) => (
-  <div className={`@container ${props.className ?? ""}`}>
+  // A scale sits in line between its two ends, so it keeps its own width; a
+  // container query would take that away.
+  <div
+    className={`${props.scale === true ? "" : "@container"} ${props.className ?? ""}`}
+  >
     <div
       className={`text-tick min-h-3 gap-y-2 leading-none tabular-nums ${layoutOf(props.items.length, props.scale === true)}`}
     >

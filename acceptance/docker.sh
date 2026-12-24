@@ -15,4 +15,4 @@ docker run --rm --ipc=host \
   -v hairline-acceptance-site-node-modules:/work/site/node_modules \
   -w /work \
   "$IMAGE" \
-  bash -c 'corepack enable && pnpm install --frozen-lockfile && pnpm build:lib && pnpm exec playwright test -c acceptance/playwright.config.ts "$@"' _ "$@"
+  bash -c 'npm install --global "$(node -p "require(\"./package.json\").packageManager")" && pnpm install --frozen-lockfile && pnpm build:lib && pnpm exec playwright test -c acceptance/playwright.config.ts "$@"' _ "$@"
