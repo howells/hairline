@@ -49,6 +49,8 @@ type BarProps = Omit<SVGProps<SVGPathElement>, "d" | "fill"> & {
   fill?: string;
   /** Outer box, base included: x, y, width and height in px. */
   h: number;
+  /** Moved from script: an engraved bar's length is drawn as given, not snapped. */
+  moving?: boolean;
   /** The engraved outline's tone. */
   outline?: string;
   w: number;
@@ -67,6 +69,7 @@ export const Bar = ({
   dir,
   fill,
   h,
+  moving = false,
   outline = "stroke-l5",
   w,
   x,
@@ -82,15 +85,22 @@ export const Bar = ({
   const upright = dir === "up" || dir === "down";
   const left = crisp(x);
   const top = crisp(y);
+  const across = Math.round(upright ? w : h) - 1;
+
+  const snapped = upright
+    ? Math.round(y + h) - Math.round(y)
+    : Math.round(x + w) - Math.round(x);
+
+  const along = moving ? Math.max(0, upright ? h : w) : snapped;
 
   return (
     <path
-      className={cx("shape-crisp", outline, className)}
+      className={cx(!moving && "shape-crisp", outline, className)}
       d={barPath(
         left,
         top,
-        upright ? Math.round(w) - 1 : Math.round(x + w) - Math.round(x),
-        upright ? Math.round(y + h) - Math.round(y) : Math.round(h) - 1,
+        upright ? across : along,
+        upright ? along : across,
         dir
       )}
       fill={fill}

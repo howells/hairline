@@ -8,7 +8,6 @@ import { Plot, Tooltip } from "../core";
 import { useHover } from "../hooks";
 import { DimGroup, HitRect, TipText } from "../hover";
 import { Bar, Dot, Ring } from "../markers";
-import { easeTravel } from "../motion";
 import { usePlayhead } from "../playback";
 import { FootNote } from "../plot-note";
 import { HRule } from "../rules";
@@ -16,9 +15,10 @@ import { ChartSvg } from "../svg";
 import { Label } from "../text";
 import { Hatch } from "../texture";
 import { paint, useTextureIds } from "../texture-ids";
-import { noteSpace, sansWidth } from "../util";
+import { cx, noteSpace, sansWidth } from "../util";
 import type { RaceData, RaceSeries } from "./bar-race.data";
 import { ControlSlot } from "./control-slot";
+import { flowing, useLeap, useSettle } from "./race-motion";
 import { labelRoom, plain, textWidth } from "./util-a";
 import { CONTROL_SLOT_H } from "./util-b";
 
@@ -59,16 +59,45 @@ const periodLabels = (periods: string[], shown: number[], current: number) => {
   return out;
 };
 
-/** Values at fractional period `t`, easing into each period so the race settles on every one. */
-const valuesAt = (data: RaceData, t: number) => {
-  const last = data.periods.length - 1;
-  const i0 = Math.max(0, Math.min(last, Math.floor(t)));
-  const i1 = Math.min(last, i0 + 1);
-  const f = easeTravel(Math.max(0, Math.min(1, t - i0)));
+/** Each value's bar length: the longest fills the room. */
+const lengths = (values: readonly number[], room: number) => {
+  const most = Math.max(1, ...values);
 
-  return data.series.map(
-    (s) => s.values[i0] + (s.values[i1] - s.values[i0]) * f
+  return values.map((v) => (v / most) * room);
+};
+
+/**
+ * Bar lengths at `t`. They come to whole pixels at every period, so a race at
+ * rest is crisp, and slide between them, since a bar that moves in whole
+ * pixels stutters.
+ */
+const barLengths = (
+  data: RaceData,
+  values: readonly number[],
+  t: number,
+  room: number
+) => {
+  const rounding = (k: number) =>
+    lengths(
+      data.series.map((s) => s.values[k]),
+      room
+    ).map((w) => Math.round(w) - w);
+
+  const k = Math.floor(t);
+  const here = rounding(k);
+  const next = rounding(Math.min(data.periods.length - 1, k + 1));
+
+  return lengths(values, room).map(
+    (w, i) => w + here[i] + (next[i] - here[i]) * (t - k)
   );
+};
+
+/** The y of a rank, whole pixels at each row and sliding between them. */
+const rowY = (rank: number, top: number, pitch: number) => {
+  const row = (r: number) => Math.round(top + pitch * (r + 0.5));
+  const above = row(Math.floor(rank));
+
+  return above + (row(Math.ceil(rank)) - above) * (rank % 1);
 };
 
 /** Under reduced motion, a played race steps one period this often, in ms. */
@@ -234,13 +263,11 @@ const Track = (p: TrackProps) => {
 
 interface RacerProps {
   barH: number;
-  /** Reduced motion: the bar jumps to its new rank with no travel. */
-  jump: boolean;
   dimmed: boolean;
-  /** Solid fill class, or undefined to engrave the bar. */
-  fill: string | undefined;
   /** Pattern id of the hatch for engraved bars. */
   hatch: string;
+  /** Solid ink over the hatch. */
+  hero: boolean;
   labelX: number;
   leader: boolean;
   onEnter: (x: number, y: number) => void;
@@ -252,49 +279,64 @@ interface RacerProps {
   y: number;
 }
 
-/** One racer: label, squared bar and value, sliding to its rank's row. */
-const Racer = (p: RacerProps) => (
-  <DimGroup
-    className={
-      p.jump ? undefined : "ease-travel duration-change transition-transform"
-    }
-    dim={p.dimmed}
-    style={{ transform: `translateY(${Math.round(p.y)}px)` }}
-    onPointerEnter={() => {
-      p.onEnter(p.labelX + p.w, p.y);
-    }}
-  >
-    <HitRect x={0} y={-p.pitch / 2} width={p.width} height={p.pitch} />
-    <Label
-      anchor="end"
-      dy="0.35em"
-      muted={!p.leader}
-      voice="label"
-      x={p.labelX - 10}
-      y={0}
+/** The leader's ink and tone fade across, so a change of lead is not a flash. */
+const HAND_OVER = "duration-change motion-reduce:transition-none";
+
+/** One racer: label, squared bar and value, on its way to its rank's row. */
+const Racer = (p: RacerProps) => {
+  const bar = {
+    dir: "right",
+    h: p.barH,
+    moving: true,
+    w: p.w,
+    x: p.labelX,
+    y: -p.barH / 2,
+  } as const;
+
+  return (
+    <DimGroup
+      dim={p.dimmed}
+      style={{ transform: `translateY(${p.y}px)` }}
+      onPointerEnter={() => {
+        p.onEnter(p.labelX + p.w, p.y);
+      }}
     >
-      {p.series.label}
-    </Label>
-    <Bar
-      className={p.fill}
-      dir="right"
-      fill={p.fill === undefined ? paint(p.hatch) : undefined}
-      h={p.barH}
-      w={p.w}
-      x={p.labelX}
-      y={-p.barH / 2}
-    />
-    <Label
-      dy="0.36em"
-      muted={!p.leader}
-      voice="value"
-      x={p.labelX + p.w + 8}
-      y={0}
-    >
-      {p.value}
-    </Label>
-  </DimGroup>
-);
+      <HitRect x={0} y={-p.pitch / 2} width={p.width} height={p.pitch} />
+      <Label
+        anchor="end"
+        className={cx("transition-colors", HAND_OVER)}
+        dy="0.35em"
+        muted={!p.leader}
+        voice="label"
+        x={p.labelX - 10}
+        y={0}
+      >
+        {p.series.label}
+      </Label>
+      <Bar {...bar} fill={paint(p.hatch)} />
+      <Bar
+        {...bar}
+        className={cx(
+          "fill-hero transition-opacity",
+          HAND_OVER,
+          p.hero ? "opacity-100" : "opacity-0"
+        )}
+        fill="none"
+        outline="stroke-hero"
+      />
+      <Label
+        className={cx("transition-colors", HAND_OVER)}
+        dy="0.36em"
+        muted={!p.leader}
+        voice="value"
+        x={p.labelX + p.w + 8}
+        y={0}
+      >
+        {p.value}
+      </Label>
+    </DimGroup>
+  );
+};
 
 const PlayIcon = (props: { done: boolean; playing: boolean }) => {
   if (props.done) {
@@ -345,7 +387,7 @@ const margins = (data: RaceData, format: (v: number) => string) => ({
 
 /**
  * G16 A ranking that re-sorts as the values animate through
- * the periods. Bars are squared with a 2px corner; the leader is solid ink
+ * the periods, flowing from one to the next. Bars are squared with a 2px corner; the leader is solid ink
  * and the rest are hatched inside a crisp 1px outline. The scrubber's current period is the only date. Starts
  * when scrolled into view, pauses off-screen, and shows the final period
  * under reduced motion.
@@ -362,7 +404,15 @@ export const BarRace = (props: BarRaceProps) => {
   const clock = useRaceClock(box, last, props.speed ?? 1500);
   const hover = useHover<number>();
 
-  const values = valuesAt(data, clock.t);
+  const flows = useMemo(
+    () => data.series.map((s) => flowing(s.values)),
+    [data]
+  );
+
+  const {
+    leap,
+    shown: [t, ...values],
+  } = useLeap([clock.t, ...flows.map((at) => at(clock.t))], clock.reduced);
 
   const order: Standing[] = values
     .map((v, i) => ({ i, v }))
@@ -374,6 +424,7 @@ export const BarRace = (props: BarRaceProps) => {
     rank[s.i] = r;
   }
 
+  const places = useSettle(rank, clock.reduced);
   const period = data.periods[Math.min(last, Math.round(clock.t))];
   const label = `Bar race, ${data.periods[0]} to ${data.periods[last]}. ${period}: ${order.map((s) => `${data.series[s.i].label} ${format(s.v)}`).join(", ")}`;
   const action = buttonText(clock.done, clock.playing);
@@ -383,7 +434,16 @@ export const BarRace = (props: BarRaceProps) => {
   return (
     <div ref={box} className="relative">
       <ControlSlot>
-        <Control onClick={clock.handleToggle} label={`${action} the race`}>
+        <Control
+          label={`${action} the race`}
+          onClick={() => {
+            if (clock.done) {
+              leap();
+            }
+
+            clock.handleToggle();
+          }}
+        >
           <svg width={9} height={10} viewBox="0 0 9 10" aria-hidden>
             <PlayIcon done={clock.done} playing={clock.playing} />
           </svg>
@@ -408,9 +468,7 @@ export const BarRace = (props: BarRaceProps) => {
         {(width) => {
           const pitch = (height - m.top - m.bottom) / data.series.length;
 
-          const x = scaleLinear()
-            .domain([0, Math.max(1, order[0]?.v ?? 1)])
-            .range([0, width - m.left - m.right]);
+          const bars = barLengths(data, values, t, width - m.left - m.right);
 
           const svgH = height + noteSpace(props.unitNote, width - 16, 22);
 
@@ -428,36 +486,34 @@ export const BarRace = (props: BarRaceProps) => {
                 <Racer
                   key={s.label}
                   barH={Math.min(36, pitch * 0.68)}
-                  jump={clock.reduced}
                   dimmed={hover.dim(i)}
-                  fill={
-                    (
-                      props.highlight === undefined
-                        ? rank[i] === 0
-                        : props.highlight === s.label
-                    )
-                      ? "fill-hero"
-                      : undefined
-                  }
                   hatch={hatch}
+                  hero={
+                    props.highlight === undefined
+                      ? rank[i] === 0
+                      : props.highlight === s.label
+                  }
                   labelX={m.left}
                   leader={rank[i] === 0}
                   onEnter={hover.showAt(i)}
                   pitch={pitch}
                   series={s}
                   value={format(values[i])}
-                  w={x(values[i])}
+                  w={bars[i]}
                   width={width}
-                  y={m.top + pitch * (rank[i] + 0.5)}
+                  y={rowY(places[i], m.top, pitch)}
                 />
               ))}
               <Track
                 current={period}
                 left={m.left}
                 narrow={width < 520}
-                onSeek={clock.handleSeek}
+                onSeek={(k) => {
+                  leap();
+                  clock.handleSeek(k);
+                }}
                 periods={data.periods}
-                t={clock.t}
+                t={t}
                 width={width}
                 y={height - 14}
               />
