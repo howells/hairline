@@ -3,9 +3,9 @@ import type { Interval } from "../../schema/intervals";
 import type { RangeDatum } from "../../schema/range-dots";
 
 /*
- * Made-up figures, to show the reference marks and the intervals. They are
- * drawn from fixed formulas, so every build draws the same marks. None of it
- * is a measurement.
+ * The reservoir levels and the orders are made up, to show the reference
+ * marks and the intervals: fixed formulas, so every build draws the same
+ * marks. The vaping figures are the CDC's.
  */
 
 const DAY = 86_400_000;

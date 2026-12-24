@@ -76,3 +76,16 @@ export const zoomFlare = (
     span: spanOf(dial, flare, maxSize),
   };
 };
+
+/** The strongest flagged event, else the strongest: the one the chart inks. */
+export const strongestOf = <
+  T extends { flagged?: boolean; minutes: number; size: number },
+>(
+  data: T[]
+): T | undefined => {
+  const flagged = data.filter((d) => d.flagged === true);
+
+  return (flagged.length > 0 ? flagged : data).toSorted(
+    (a, b) => b.size - a.size || b.minutes - a.minutes
+  )[0];
+};

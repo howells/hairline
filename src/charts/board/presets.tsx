@@ -5,6 +5,7 @@ import {
   GAS_PLAN_SHARE,
   HALF_YEAR_WEEKS,
   HEAT_ROWS,
+  MONTHS,
   STORMS,
   carbonMean,
   carbonPeak,
@@ -32,7 +33,6 @@ import {
   fmtGWh,
   fmtHz,
   fmtInt,
-  fmtSignedGCO2,
   fmtSignedPct,
   fmtTWh,
 } from "../../lib/format";
@@ -90,6 +90,10 @@ const BIGGEST_MOVE_MONTH = highestIndex(
 );
 
 const tickGWh = (v: number) => fmtInt(v);
+
+/** A signed whole change with a true minus sign: +12, −85. */
+const fmtSignedInt = (v: number) =>
+  `${v > 0 ? "+" : "−"}${fmtInt(Math.abs(v))}`;
 
 /** The sites too long to print beside their dot, as DUKES names them. */
 const SHORT_NAMES = new Map([
@@ -151,12 +155,16 @@ export const BOARD_PRESETS: BoardPresetMap = {
         label="Weekly wind generation, change on the same week a year before"
         height={440}
         rest={windYearOnYear.length - 1}
-        cursorAtRest={false}
-        readout="none"
+        readout="legend"
         bands={STORMS}
         zero
         series={[
-          { data: windYearOnYear, format: (v) => fmtSignedPct(v), tone: 1 },
+          {
+            data: windYearOnYear,
+            format: (v) => fmtSignedPct(v),
+            name: "Wind",
+            tone: 1,
+          },
         ]}
         y={{
           domain: [-100, 200],
@@ -209,13 +217,14 @@ export const BOARD_PRESETS: BoardPresetMap = {
       <MonthlyBars
         label="Gas's share of generation a month against the Clean Power 2030 plan"
         height={440}
+        months={MONTHS}
         rest={MOST_GAS_MONTH}
         readout="value"
         plan={{
-          label: `2030 plan ${GAS_PLAN_SHARE}%`,
+          label: "2030 plan",
           value: GAS_PLAN_SHARE,
         }}
-        stacks={[{ tone: "s1", values: monthlyShare.gas }]}
+        stacks={[{ label: "Gas", tone: "s1", values: monthlyShare.gas }]}
         y={{
           domain: [0, 50],
           format: (v) => `${v}%`,
@@ -232,6 +241,8 @@ export const BOARD_PRESETS: BoardPresetMap = {
       <MonthlyBars
         label="Share of generation by fuel"
         height={440}
+        months={MONTHS}
+        readout="legend"
         rest={monthlyShare.gas.length - 1}
         stacks={[
           { label: "Gas", tone: "s1", values: monthlyShare.gas },
@@ -250,7 +261,9 @@ export const BOARD_PRESETS: BoardPresetMap = {
   },
   D15: {
     name: "Vitals",
-    render: () => <SparkGrid cells={sparkGridDemo} height={100} />,
+    render: () => (
+      <SparkGrid cells={sparkGridDemo} height={100} label="Vitals" />
+    ),
   },
   D16: {
     name: "Intensity by region",
@@ -260,8 +273,9 @@ export const BOARD_PRESETS: BoardPresetMap = {
         height={410}
         rows={regionChange}
         ticks={range(0, 300, 100)}
-        tickFormat={(t) => (t === 0 ? "0" : fmtGCO2(t))}
-        deltaFormat={fmtSignedGCO2}
+        tickFormat={fmtInt}
+        deltaFormat={fmtSignedInt}
+        unit="g/kWh"
         ends={["Jan 2023", "Dec 2024"]}
       />
     ),
@@ -339,24 +353,21 @@ export const BOARD_PRESETS: BoardPresetMap = {
           {
             fill: "var(--hl-area1)",
             label: "Nuclear",
-            stroke: "var(--hl-l3)",
-            text: "var(--hl-muted)",
+            stroke: "var(--hl-l4)",
             texture: "hatch",
             values: halfYearGeneration.nuclear,
           },
           {
             fill: "var(--hl-area2)",
             label: "Gas",
-            stroke: "var(--hl-l3)",
-            text: "var(--hl-muted)",
+            stroke: "var(--hl-l4)",
             texture: "upright",
             values: halfYearGeneration.gas,
           },
           {
             fill: "var(--hl-area2)",
             label: "Imports",
-            stroke: "var(--hl-l3)",
-            text: "var(--hl-muted)",
+            stroke: "var(--hl-l4)",
             texture: "stipple",
             values: halfYearGeneration.imports,
           },
@@ -364,7 +375,6 @@ export const BOARD_PRESETS: BoardPresetMap = {
             fill: "var(--hl-area3)",
             label: "Wind",
             stroke: "var(--hl-ink)",
-            text: "var(--hl-text)",
             texture: "rules",
             values: halfYearGeneration.wind,
           },
@@ -381,6 +391,7 @@ export const BOARD_PRESETS: BoardPresetMap = {
         rest={regionalDemand[0].data.length - 1}
         cursorAtRest={false}
         endLabels={{ named: 4, others: "regions" }}
+        readout="pooled"
         future="none"
         series={regionalDemand.map((r, k) => ({
           data: r.data,
@@ -388,7 +399,11 @@ export const BOARD_PRESETS: BoardPresetMap = {
           name: r.name,
           tone: k === 0 ? 1 : 2,
         }))}
-        y={{ domain: [0, 100], ticks: range(0, 100, 25) }}
+        y={{
+          domain: [0, 100],
+          ticks: range(0, 100, 25),
+          title: "Demand index",
+        }}
       />
     ),
   },
@@ -418,6 +433,7 @@ export const BOARD_PRESETS: BoardPresetMap = {
     render: () => (
       <MonthlyBars
         label="Monthly generation by fuel"
+        months={MONTHS}
         height={410}
         rest={LEAST_GAS_MONTH}
         readout="legend"
@@ -442,10 +458,11 @@ export const BOARD_PRESETS: BoardPresetMap = {
       <MonthlyBars
         label="Mean daily national demand, change on the month before"
         height={440}
+        months={MONTHS}
         rest={BIGGEST_MOVE_MONTH}
         readout="value"
         diverging
-        stacks={[{ tone: "s1", values: demandChange }]}
+        stacks={[{ label: "Demand", tone: "s1", values: demandChange }]}
         y={{
           domain: [-20, 20],
           format: (v) => fmtSignedPct(v),
@@ -480,6 +497,7 @@ export const BOARD_PRESETS: BoardPresetMap = {
         domain={[60, 300]}
         format={fmtGCO2}
         narrowFormat={fmtInt}
+        unitNote="Grams of CO₂ per kilowatt hour"
       />
     ),
   },

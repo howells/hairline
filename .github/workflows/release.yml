@@ -1,11 +1,8 @@
 name: Release
 
-# Ready but dormant. It does nothing until the owner has published the first
-# version by hand (a short-lived npm token, from a public repository, once the
-# licence is settled and `private` is removed), configured the trusted
-# publisher for this workflow on npmjs.com, and set the repository variable
-# HAIRLINE_FIRST_PUBLISH_DONE to "true". After that, merging the "Version
-# packages" pull request publishes with provenance and no stored token.
+# Each push to main keeps the "Version packages" pull request up to date;
+# merging it publishes to npm with provenance, through the trusted publisher
+# configured on npmjs.com, so no token is stored.
 
 on:
   push:

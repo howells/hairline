@@ -44,7 +44,7 @@ export interface ChoroplethProps {
   short: (v: number) => string;
   /** Four ascending breaks → five steps on the halftone ladder. */
   thresholds: [number, number, number, number];
-  /** Unit after the value in the tooltip, e.g. "sign-ups". */
+  /** Unit of the values: a line over the key, and after the tooltip value. */
   unit?: string;
 }
 
@@ -66,8 +66,9 @@ type Focus =
   | { key: string; kind: "region" }
   | null;
 
-/** Room under the map for the key row. */
+/** Room under the map for the key row, and for the unit's line over it. */
 const LEGEND_H = 52;
+const UNIT_H = 18;
 
 /** The key row's centre, below the map. */
 const LEGEND_Y = 28;
@@ -170,7 +171,7 @@ const territoriesFor = ({
 };
 
 /** Region outlines: the 1px l5 rule every texture sits inside, round-joined. */
-const OUTLINE = "stroke-l5";
+const OUTLINE = "stroke-l4";
 
 /** The full map, drawn once per size: hover only touches the focus layer above it. */
 const RegionLayer = (props: {
@@ -300,6 +301,14 @@ const nameOnly = (home: PlacedLabel, name: string): PlacedLabel => {
   return home.covers(glyphBox(named)) ? named : home;
 };
 
+/** The label offset a datum asks for, led back to its region. */
+const offsetOf = (datum: ChoroplethDatum | undefined) => {
+  const dx = datum?.dx ?? 0;
+  const dy = datum?.dy ?? 0;
+
+  return { dx, dy, offset: dx !== 0 || dy !== 0 };
+};
+
 /**
  * A label at its home spot: on its region's anchor, or offset (with a
  * leader) by the datum's dx/dy. Null when there is no room for it: an offset
@@ -313,11 +322,11 @@ const homeLabel = (
   first: boolean
 ): PlacedLabel | null => {
   const datum = props.values.get(key);
-  const dx = datum?.dx ?? 0;
-  const dy = datum?.dy ?? 0;
-  const offset = dx !== 0 || dy !== 0;
+  const { dx, dy, offset } = offsetOf(datum);
+  const crowded = props.narrow && !first;
 
-  if (t === undefined || datum === undefined || (offset && props.narrow)) {
+  // A phone keeps one led callout: the hero's, so its figure survives.
+  if (t === undefined || datum === undefined || (offset && crowded)) {
     return null;
   }
 
@@ -335,7 +344,7 @@ const homeLabel = (
     y: t.anchor[1] + dy,
   };
 
-  if (!props.narrow || t.covers(glyphBox(home))) {
+  if (!props.narrow || offset || t.covers(glyphBox(home))) {
     return home;
   }
 
@@ -449,7 +458,11 @@ const MapSvg = (
     Math.min(props.maxHeight ?? Infinity, width * props.aspect)
   );
 
-  const height = mapH + LEGEND_H + noteSpace(props.note, width - 16, 18);
+  const unitH = props.unit === undefined ? 0 : UNIT_H;
+
+  const height =
+    mapH + unitH + LEGEND_H + noteSpace(props.note, width - 16, 18);
+
   const { project, regions, thresholds } = props;
   const pid = useTextureIds("map")("screen");
   const hero = props.labels.at(0);
@@ -547,6 +560,11 @@ const MapSvg = (
         lit={focus === null ? null : new Set(lit.map((t) => t.key))}
         placed={placedLabels}
       />
+      {props.unit === undefined ? null : (
+        <Label anchor="middle" voice="axis" x={width / 2} y={mapH + 18}>
+          {props.unit.charAt(0).toUpperCase() + props.unit.slice(1)}
+        </Label>
+      )}
       <Legend
         active={focusBin}
         emptyLabel={props.emptyLabel}
@@ -558,7 +576,7 @@ const MapSvg = (
         short={props.short}
         thresholds={thresholds}
         width={width}
-        y={mapH + LEGEND_Y}
+        y={mapH + unitH + LEGEND_Y}
       />
       <FootNote height={height} text={props.note} width={width} />
     </ChartSvg>

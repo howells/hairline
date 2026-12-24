@@ -1,12 +1,11 @@
 import type { GalleryEntry } from "../gallery/types";
 import { PlumbScatter } from "./basics/plumb-scatter";
 import { plumbScatterDemo } from "./basics/plumb-scatter.data";
+import { borders, underground } from "./big";
 import { CircularGraph } from "./big/circular-graph";
-import { circularGraphDemo } from "./big/circular-graph.data";
 import { ForceGalaxy } from "./big/force-galaxy";
-import { forceGalaxyDemo } from "./big/force-galaxy.data";
+import { rivers } from "./glance/entries-a";
 import { ForceGraph } from "./glance/force-graph";
-import { forceGraphDemo } from "./glance/force-graph.data";
 
 /*
  * The same charts with one thing singled out: a hero group against grey or
@@ -19,12 +18,13 @@ const apples = (context: "grey" | "opacity") => (
     context={context}
     data={plumbScatterDemo}
     format={(v) => `${v} t/ha`}
-    formatX={(v) => `${v}k ha`}
+    formatX={(v) => (v === 0 ? "0" : `${v}k ha`)}
     hero={["Chile", "South Africa", "Italy"]}
-    heroLabel="Smallest orchards, biggest yields"
+    labelled={["Chile", "South Africa", "Italy"]}
+    unitNote="Area of orchard harvested, 2024"
     xDomain={[0, 340]}
-    xLabels={["Smaller", "Larger"]}
-    yLabel="Yield ↑"
+    yDomain={[0, 55]}
+    yLabel="Yield"
   />
 );
 
@@ -45,25 +45,19 @@ export const entries: GalleryEntry[] = [
     family: "glance",
     id: "G23",
     name: "From the Wey",
-    render: () => (
-      <ForceGraph
-        nodes={forceGraphDemo.nodes}
-        links={forceGraphDemo.links}
-        selected="Wey"
-      />
-    ),
+    render: () => <ForceGraph {...rivers} selected="Wey" />,
   },
   {
     family: "big",
     id: "B4",
     name: "From Germany",
-    render: () => <CircularGraph data={circularGraphDemo} selected="Germany" />,
+    render: () => <CircularGraph {...borders} selected="Germany" />,
     span: "full",
   },
   {
     family: "big",
     id: "B5",
     name: "From Piccadilly",
-    render: () => <ForceGalaxy data={forceGalaxyDemo} selected="Piccadilly" />,
+    render: () => <ForceGalaxy {...underground} selected="Piccadilly" />,
   },
 ];

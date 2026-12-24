@@ -4,193 +4,27 @@ import { useHover } from "../hooks";
 import { DimGroup, HitPath, TipText } from "../hover";
 import { Dot, Ring } from "../markers";
 import { DOT, RING_STEP } from "../marks";
-import type { DotSize } from "../marks";
 import { FootNote } from "../plot-note";
 import { ChartSvg } from "../svg";
 import { DotRing } from "../texture";
 import { noteSpace, sansWidth, stagger } from "../util";
 import type { ShareDatum } from "./hundred-field.data";
+import { CUT_FROM, SIZES, SMALL_HEAD, sunflower } from "./seed-head";
+import type { Glyph, Head, Seed, Wedge } from "./seed-head";
 
 interface HundredFieldProps extends NoteProps {
   data: ShareDatum[];
   height?: number;
   /** What one seed stands for, used in the tooltip ("donors"). */
   unit?: string;
+  /** The drawing's accessible title. */
+  title?: string;
   /** Group drawn in the hero colour. Defaults to the largest. */
   highlight?: string;
 }
 
-/** The glyph a group's seeds are engraved with. */
-type Glyph = "cross" | "dot" | "ring" | "seed";
-
-interface Seed {
-  /** Order out from the centre: the spiral index. */
-  k: number;
-  x: number;
-  y: number;
-}
-
-interface Wedge {
-  /** Angles clockwise from noon, in radians. */
-  from: number;
-  glyph: Glyph;
-  group: ShareDatum;
-  hero: boolean;
-  index: number;
-  seeds: Seed[];
-  to: number;
-}
-
-interface Head {
-  cx: number;
-  cy: number;
-  /** Radius of the outermost seed. */
-  R: number;
-  /** Spiral spacing: seed k sits at c·√(k + ½). */
-  c: number;
-  wedges: Wedge[];
-}
-
-const TURN = 2 * Math.PI;
-
-/** Vogel's golden angle. */
-const GOLDEN = Math.PI * (3 - Math.sqrt(5));
-
-/** The cuts start this many spiral steps out, leaving the heart open. */
-const CUT_FROM = 2.2;
-
 /** Room for a rim label above or below the head: the name over its count. */
 const LABEL_H = 30;
-
-/** The non-hero glyphs, in data order. */
-const GLYPHS: Glyph[] = ["ring", "dot", "cross"];
-
-interface Polar {
-  a: number;
-  k: number;
-  r: number;
-}
-
-/** Candidate cut angles tried within each gap between two wedges. */
-const CUT_TRIES = 24;
-
-/**
- * The cut between sorted seeds `e - 1` and `e`: the angle in that gap that
- * keeps the most room between the hairline and the nearest seeds.
- */
-const cutAngle = (seeds: Polar[], e: number, from: number) => {
-  const n = seeds.length;
-
-  const at = (j: number) => {
-    const p = seeds[((j % n) + n) % n];
-    const wrap = Math.floor(j / n) * TURN;
-
-    return p === undefined ? undefined : { a: p.a + wrap, r: p.r };
-  };
-
-  const lo = at(e - 1)?.a ?? 0;
-  const hi = at(e)?.a ?? 0;
-
-  const near = Array.from({ length: 10 }, (_, j) => at(e - 5 + j)).filter(
-    (p) => p !== undefined && p.r > from
-  );
-
-  let best = { a: (lo + hi) / 2, room: -1 };
-
-  for (let t = 1; t < CUT_TRIES; t += 1) {
-    const a = lo + ((hi - lo) * t) / CUT_TRIES;
-
-    const room = Math.min(
-      ...near.map((p) => (p?.r ?? 0) * Math.abs(Math.sin(a - (p?.a ?? 0))))
-    );
-
-    if (room > best.room) {
-      best = { a, room };
-    }
-  }
-
-  return best.a;
-};
-
-/**
- * One sunflower of `total` seeds (Vogel: angle k·golden, radius ∝ √k), cut
- * into contiguous wedges: the seeds are sorted by angle and dealt out in
- * order, so every group owns exactly its count, in one slice.
- */
-const sunflower = (
-  data: ShareDatum[],
-  hero: number,
-  frame: { cx: number; cy: number; R: number }
-): Head => {
-  const total = data.reduce((s, d) => s + d.value, 0);
-  const c = frame.R / Math.sqrt(Math.max(1, total));
-
-  const raw = Array.from({ length: total }, (_, k) => ({
-    a: (k * GOLDEN) % TURN,
-    k,
-    r: c * Math.sqrt(k + 0.5),
-  })).toSorted((p, q) => p.a - q.a);
-
-  // Turn the head so the cut between the last and first seed sits at noon.
-  const spin = TURN - cutAngle(raw, total, c * CUT_FROM);
-
-  const cut = (e: number) => {
-    if (e <= 0) {
-      return 0;
-    }
-
-    return e >= total ? TURN : cutAngle(raw, e, c * CUT_FROM) + spin;
-  };
-
-  let start = 0;
-  let other = 0;
-
-  const wedges = data.map((group, index): Wedge => {
-    const end = start + group.value;
-
-    const seeds = raw.slice(start, end).map((p): Seed => {
-      const a = p.a + spin;
-
-      return {
-        k: p.k,
-        x: Math.round(frame.cx + p.r * Math.sin(a)) + 0.5,
-        y: Math.round(frame.cy - p.r * Math.cos(a)) + 0.5,
-      };
-    });
-
-    const isHero = index === hero;
-    const glyph = isHero ? "seed" : (GLYPHS[other % GLYPHS.length] ?? "dot");
-
-    if (!isHero) {
-      other += 1;
-    }
-
-    const wedge = {
-      from: cut(start),
-      glyph,
-      group,
-      hero: isHero,
-      index,
-      seeds,
-      to: cut(end),
-    };
-
-    start = end;
-
-    return wedge;
-  });
-
-  return { ...frame, c, wedges };
-};
-
-/** Dot sizes per glyph: full-size heads, and one step down for tight ones. */
-const SIZES: Record<"large" | "small", Record<Glyph, DotSize>> = {
-  large: { cross: "sm", dot: "sm", ring: "lg", seed: "lg" },
-  small: { cross: "xs", dot: "xs", ring: "md", seed: "md" },
-};
-
-/** Below this spiral spacing (px) the seeds step down a size. */
-const SMALL_HEAD = 15;
 
 const SeedMark = (props: { glyph: Glyph; seed: Seed; small: boolean }) => {
   const { glyph, seed } = props;
@@ -336,15 +170,15 @@ const Engraving = ({ head }: { head: Head }) => (
 );
 
 /**
- * L14 A hundred donors. A hundred donors as one engraved seed head: a
- * sunflower of exactly a hundred seeds, cut into contiguous wedges by blood
- * type, each with its own glyph. The largest is the hero, in solid
+ * L14 A hundred donors. Shares of a whole as one engraved seed head: a
+ * sunflower with one seed per unit, cut into contiguous wedges by group,
+ * each with its own glyph, every seed clear of its wedge's edges. The largest is the hero, in solid
  * ink seeds.
  */
 export const HundredField = (props: HundredFieldProps) => {
   const { data } = props;
   const height = props.height ?? 460;
-  const unit = props.unit ?? "donors";
+  const unit = props.unit ?? "";
   const total = data.reduce((sum, d) => sum + d.value, 0);
   const hover = useHover<number>();
 
@@ -421,9 +255,9 @@ export const HundredField = (props: HundredFieldProps) => {
           <div className="relative">
             <ChartSvg
               height={svgH}
-              label={`${total} ${unit}: ${data.map((d) => `${d.label} ${d.value}`).join(", ")}`}
+              label={`${`${total} ${unit}`.trim()}: ${data.map((d) => `${d.label} ${d.value}`).join(", ")}`}
               leave={hover.clear}
-              title="A hundred donors by blood type"
+              title={props.title ?? "Shares of the whole, one seed each"}
               width={width}
             >
               <Engraving head={head} />
@@ -446,7 +280,7 @@ export const HundredField = (props: HundredFieldProps) => {
                 y={tipAt.lower ? tipAt.y + 18 : tipAt.y - 12}
               >
                 <TipText
-                  facts={[`${tip.group.value} of ${total} ${unit}`]}
+                  facts={[`${tip.group.value} of ${total} ${unit}`.trim()]}
                   lead={tip.group.label}
                 />
               </Tooltip>

@@ -3,30 +3,20 @@ import { GlyphKey } from "../glyph-key";
 import { CrossHatch } from "../texture";
 import { paint, useTextureIds } from "../texture-ids";
 import { FlareWedge } from "./flare-wedge";
-import { zoomFlare } from "./flare-zoom";
+import { strongestOf, zoomFlare } from "./flare-zoom";
 import type { PatchworkEvent } from "./radial-patchwork.data";
 import { clock, hhmm } from "./util-a";
 
 interface FlareKeyProps {
   data: PatchworkEvent[];
+  /** Noun for one event: "flare". */
+  noun: string;
   /** What a flagged wedge means, e.g. "class M or stronger". */
   outlined: string;
   width: number;
+  /** The clock's time zone. */
+  zone: string;
 }
-
-/** The flare the key draws: the longest flagged one, else the longest. */
-const exemplarOf = (data: PatchworkEvent[]) => {
-  const flagged = data.filter((d) => d.flagged === true);
-  let best: PatchworkEvent | null = null;
-
-  for (const d of flagged.length > 0 ? flagged : data) {
-    if (best === null || d.minutes > best.minutes) {
-      best = d;
-    }
-  }
-
-  return best;
-};
 
 /** An arc of the inner ring between two clock angles. */
 const ringPath = (
@@ -45,9 +35,9 @@ const ringPath = (
  */
 export const FlareKey = (props: FlareKeyProps) => {
   const hero = useTextureIds("flare-key")("hero");
-  const flare = exemplarOf(props.data);
+  const flare = strongestOf(props.data);
 
-  if (flare === null) {
+  if (flare === undefined) {
     return null;
   }
 
@@ -67,11 +57,11 @@ export const FlareKey = (props: FlareKeyProps) => {
     <GlyphKey
       box={box}
       defs={<CrossHatch id={hero} tone="fill-hero" />}
-      label={`How to read one flare: ${flare.label} at ${hhmm(flare.hour)} UTC`}
+      label={`How to read one ${props.noun}: ${flare.label} at ${hhmm(flare.hour)} ${props.zone}`.trim()}
       parts={[
         {
           at: clock(dial.cx, dial.cy, middle, span.a0),
-          detail: `${hhmm(flare.hour)} UTC`,
+          detail: `${hhmm(flare.hour)} ${props.zone}`.trim(),
           name: "Start time",
         },
         {
@@ -99,7 +89,7 @@ export const FlareKey = (props: FlareKeyProps) => {
             ]
           : []),
       ]}
-      record={`${flare.label}, ${hhmm(flare.hour)} UTC`}
+      record={`${flare.label}, ${hhmm(flare.hour)} ${props.zone}`.trim()}
       width={props.width}
     >
       <path className="rule shape-smooth fill-none" d={ringPath(dial, ring)} />

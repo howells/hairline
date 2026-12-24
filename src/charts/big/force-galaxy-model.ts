@@ -95,7 +95,7 @@ export interface Handles {
  * Lightness is data: the domain with the most traffic is brightest. Ink is
  * kept for the hero, the busiest hub.
  */
-const LADDER: Tone[] = ["l2", "l2", "l3", "l3", "l4", "l4", "l5", "l5"];
+const LADDER: Tone[] = ["l2", "l2", "l3", "l3", "l3", "l4", "l4", "l4"];
 
 const domainFills = (data: GalaxyData) => {
   const totals = new Map<string, number>();
@@ -148,6 +148,9 @@ const LABEL_GAP = 6;
 
 /** Clear space kept between every ring, label and the plot's edge. */
 const EDGE_PAD = 4;
+
+/** Height of the caption's block under a ring layout, px. */
+export const CAPTION_BLOCK = 40;
 
 /** Below this plot width the hubs sit on a ring rather than float free. */
 export const RING_BELOW = 520;
@@ -438,7 +441,31 @@ const drawEdge = (e: Edge, handles: Handles) => {
   line?.setAttribute("y2", fixed(e.b.y));
 };
 
-/** Where the selected star's caption sits: beside the star, turned left when it would overrun the plot. */
+const anchorCaption = (caption: SVGGElement, anchor: string) => {
+  for (const text of caption.querySelectorAll("text")) {
+    text.setAttribute("text-anchor", anchor);
+  }
+};
+
+/** The caption under a ring layout, centred by its star, with a leader back. */
+const captionBelow = (galaxy: Galaxy, caption: SVGGElement, star: Star) => {
+  const half = Number(caption.dataset.run) / 2 + 2;
+  const x = keep(star.x ?? 0, half, galaxy.width - half);
+  const y = galaxy.floor + 18;
+  caption.setAttribute("transform", `translate(${fixed(x)} ${fixed(y)})`);
+  anchorCaption(caption, "middle");
+  const leader = caption.querySelector("line");
+  leader?.setAttribute("x1", fixed((star.x ?? 0) - x));
+  leader?.setAttribute("y1", fixed((star.y ?? 0) + star.r + 3 - y));
+  leader?.setAttribute("x2", "0");
+  leader?.setAttribute("y2", "-13");
+};
+
+/**
+ * Where the selected star's caption sits: a hub's in the place of its name,
+ * under its ring; a satellite's beside it, turned left when it would overrun
+ * the plot; on a ring layout, in its block under the graph.
+ */
 export const placeCaption = (galaxy: Galaxy, handles: Handles) => {
   const caption = handles.caption.get("root");
   const star = galaxy.stars.find((s) => s.id === caption?.dataset.id);
@@ -447,16 +474,32 @@ export const placeCaption = (galaxy: Galaxy, handles: Handles) => {
     return;
   }
 
+  if (galaxy.mode === "ring") {
+    captionBelow(galaxy, caption, star);
+
+    return;
+  }
+
   const run = Number(caption.dataset.run);
+  const ring = galaxy.rings.get(star.id);
+
+  if (ring !== undefined) {
+    const spot = labelAt(galaxy, ring);
+    const half = run / 2 + 2;
+    const x = keep(spot.x, half, galaxy.width - half);
+    const y = Math.min(spot.y + 5, galaxy.floor - 14);
+    caption.setAttribute("transform", `translate(${fixed(x)} ${fixed(y)})`);
+    anchorCaption(caption, "middle");
+
+    return;
+  }
+
   const turn = (star.x ?? 0) + star.r + 6 + run > galaxy.width ? -1 : 1;
   caption.setAttribute(
     "transform",
     `translate(${fixed((star.x ?? 0) + turn * (star.r + 6))} ${fixed(star.y)})`
   );
-
-  for (const text of caption.querySelectorAll("text")) {
-    text.setAttribute("text-anchor", turn === 1 ? "start" : "end");
-  }
+  anchorCaption(caption, turn === 1 ? "start" : "end");
 };
 
 export const drawGalaxy = (galaxy: Galaxy, handles: Handles) => {

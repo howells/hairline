@@ -8,9 +8,9 @@ import { HitRect } from "../hover";
 import { Dot, Ring } from "../markers";
 import { LABEL_TICK } from "../marks";
 import { FootNote } from "../plot-note";
+import { VRule } from "../rules";
 import { ChartSvg } from "../svg";
 import { Label } from "../text";
-import { DottedLine } from "../texture";
 import { noteSpace, sansWidth, stagger } from "../util";
 import type { ThreadPath, TriptychData } from "./thread-triptych.data";
 
@@ -19,6 +19,8 @@ interface ThreadTriptychProps extends NoteProps {
   height?: number;
   /** Column titles, left to right, one per column. */
   headings?: string[];
+  /** The accessible name; the default reads the data. */
+  title?: string;
 }
 
 type Focus =
@@ -127,6 +129,18 @@ const pitchOf = (ys: number[]) =>
 const widest = (names: string[]) =>
   Math.ceil(Math.max(0, ...names.map((n) => sansWidth(n, 12))));
 
+/** Columns on a phone: each starts where the longest name before it ends. */
+const narrowColumns = (columns: string[][], first: number, last: number) => {
+  const xs = [first];
+
+  for (let c = 1; c < columns.length - 1; c += 1) {
+    const before = c === 1 ? LABEL_INSET : widest(columns[c - 1] ?? []) + 8;
+    xs.push((xs[c - 1] ?? first) + before);
+  }
+
+  return [...xs, last];
+};
+
 const layoutTriptych = (
   data: TriptychData,
   width: number,
@@ -138,9 +152,19 @@ const layoutTriptych = (
   // centred on its ink at any width. The estimate runs a little wide on the
   // long genus names, so both move left by half the difference measured in
   // the browser.
+  const wide = width >= 640;
   const sx = widest(data.columns[0] ?? []) + LABEL_INSET - 0.5;
-  const dx = width - widest(data.columns[last] ?? []) - LABEL_INSET + 1.5;
-  const xs = data.columns.map((_, c) => sx + ((dx - sx) * c) / last);
+
+  // A phone names the last column above its marks, at the plot's edge, and
+  // packs the middle columns by their longest names, so none is dropped.
+  const dx = wide
+    ? width - widest(data.columns[last] ?? []) - LABEL_INSET + 1.5
+    : width - 6;
+
+  const xs = wide
+    ? data.columns.map((_, c) => sx + ((dx - sx) * c) / last)
+    : narrowColumns(data.columns, sx, dx);
+
   const ys: Map<string, number>[] = [];
 
   for (const [c, names] of data.columns.entries()) {
@@ -186,7 +210,7 @@ const layoutTriptych = (
     pitch,
     stops,
     threads,
-    wide: width >= 640,
+    wide,
     xs,
   };
 };
@@ -255,6 +279,8 @@ const textTone = (bright: boolean, rest: string) =>
 const DestinationMark = (props: {
   bright: boolean;
   hero: boolean;
+  /** Name the mark from above, ending at it: a phone has no room beside it. */
+  over: boolean;
   stop: Stop;
   x: number;
 }) => {
@@ -273,11 +299,12 @@ const DestinationMark = (props: {
         />
       )}
       <Label
+        anchor={props.over ? "end" : "start"}
         className={textTone(props.bright || props.hero, "fill-text")}
         dy="0.35em"
         voice="label"
-        x={x + LABEL_INSET}
-        y={stop.y}
+        x={props.over ? x + 4 : x + LABEL_INSET}
+        y={props.over ? stop.y - 14 : stop.y}
       >
         {stop.name}
       </Label>
@@ -333,7 +360,7 @@ const StopMark = (props: {
           x={Math.round(x) - LABEL_TICK.w / 2}
           y={tickY}
         />
-        {((triptych.wide && stop.index % every === 0) || bright) && (
+        {(stop.index % every === 0 || bright) && (
           <Label
             className={textTone(bright, "fill-muted")}
             dy="0.35em"
@@ -353,6 +380,7 @@ const StopMark = (props: {
       <DestinationMark
         bright={bright}
         hero={stop.name === triptych.hero}
+        over={!triptych.wide}
         stop={stop}
         x={x}
       />
@@ -454,10 +482,8 @@ const Headings = (props: {
   const { wide, xs } = props.triptych;
   const last = xs.length - 1;
 
-  // Each heading sits on its column's label edge; narrow plots hide middle
-  // labels, so those headings stand on their ticks, leaning outward, and
-  // every heading sets its name over its count so neighbours never collide.
-  // The last slides left when it would run past the plot's edge.
+  // Each heading sits on its column's label edge, so it lines up with the
+  // names under it; narrow plots set every heading's name over its count.
   const place = (c: number, label: string) => {
     const x = xs[c] ?? 0;
 
@@ -465,25 +491,20 @@ const Headings = (props: {
       return { anchor: "end" as const, x: x - LABEL_INSET, y: HEADER_Y };
     }
 
-    if (c < last) {
-      return wide
-        ? { anchor: "start" as const, x: x + 9, y: HEADER_Y }
-        : {
-            // Narrow: the middle headings lean away from each other, the
-            // first half ending on its tick and the rest starting on it.
-            anchor: c * 2 < last + 1 ? ("end" as const) : ("start" as const),
-            x,
-            y: HEADER_Y,
-          };
+    // A phone's last middle column sits close to the edge's heading: end on it.
+    if (c === last - 1 && !wide) {
+      return { anchor: "end" as const, x: x + 24, y: HEADER_Y };
     }
 
-    const count = String(countOf(props.paths, c));
+    if (c < last) {
+      return { anchor: "start" as const, x: x + 9, y: HEADER_Y };
+    }
 
-    const w = Math.ceil(
-      wide
-        ? sansWidth(`${label} ${count}`, 12)
-        : Math.max(sansWidth(label, 12), sansWidth(count, 12))
-    );
+    if (!wide) {
+      return { anchor: "end" as const, x: x + 4, y: HEADER_Y };
+    }
+
+    const w = Math.ceil(sansWidth(`${label} ${countOf(props.paths, c)}`, 12));
 
     return {
       anchor: "start" as const,
@@ -552,18 +573,11 @@ const useEscape = (active: boolean, release: () => void) => {
   }, [active, release]);
 };
 
-/** A faint dotted rule down each middle column. */
+/** A quiet hairline down each middle column. */
 const ColumnRules = (props: { floor: number; triptych: Triptych }) => (
   <g className="fade">
     {props.triptych.xs.slice(1, -1).map((x) => (
-      <DottedLine
-        key={x}
-        tone="fill-l5"
-        x0={x}
-        x1={x}
-        y0={TOP - 6}
-        y1={props.floor + 2}
-      />
+      <VRule key={x} kind="grid" x={x} y0={TOP - 6} y1={props.floor + 2} />
     ))}
   </g>
 );
@@ -576,6 +590,7 @@ const TriptychSvg = (props: {
   note?: string;
   onHover: (f: Focus | null) => void;
   onPin: (f: Focus | null) => void;
+  title?: string;
   width: number;
 }) => {
   const { data, focus, height, note, width } = props;
@@ -606,11 +621,11 @@ const TriptychSvg = (props: {
           )
         );
 
-  const label = `Mammal tree: ${data.columns
-    .map(
-      (names, c) => `${names.length} ${(props.headings[c] ?? "").toLowerCase()}`
-    )
-    .join(" in ")}`;
+  const label =
+    props.title ??
+    data.columns
+      .map((names, c) => `${props.headings[c] ?? ""}: ${names.length}`)
+      .join(", ");
 
   return (
     <ChartSvg
@@ -654,7 +669,7 @@ const TriptychSvg = (props: {
 };
 
 /**
- * B3 Mammal tree. Columns from genus to superorder, one thread per genus;
+ * B3 Columns from leaf to top rank, one thread per leaf;
  * each stop after the first centres on the stops that feed it. Hover a
  * thread to trace its route or a label to pull its whole bundle; click to
  * pin, Escape or click empty space to release. Each column heading carries
@@ -682,7 +697,7 @@ export const ThreadTriptych = (props: ThreadTriptychProps) => {
           data={data}
           focus={focus}
           headings={
-            props.headings ?? ["Genera", "Families", "Orders", "Superorders"]
+            props.headings ?? data.columns.map((_, c) => `Level ${c + 1}`)
           }
           height={props.height ?? 560}
           note={props.unitNote}
@@ -692,6 +707,7 @@ export const ThreadTriptych = (props: ThreadTriptychProps) => {
           onPin={(f) => {
             setPinned((p) => (f === null || sameFocus(p, f) ? null : f));
           }}
+          title={props.title}
           width={width}
         />
       )}

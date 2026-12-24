@@ -8,7 +8,7 @@ import { describe, expect, it } from "vitest";
 // arrow plot, the bullet, the pyramid and the back-to-front ridgeline.
 // Run with `pnpm test`.
 import { bulletDemo } from "../src/charts/forms/bullet.data";
-import { pyramidDemo } from "../src/charts/forms/pyramid.data";
+import { pyramidDemo, pyramidSides } from "../src/charts/forms/pyramid.data";
 import { ridgelineDemo } from "../src/charts/lupi/ridgeline.data";
 
 const count = (html: string, pattern: RegExp) =>
@@ -50,7 +50,12 @@ const bullets = (props: Partial<ComponentProps<typeof Bullet>> = {}) =>
 
 const pyramid = (props: Partial<ComponentProps<typeof Pyramid>> = {}) =>
   renderToString(
-    createElement(Pyramid, { data: pyramidDemo, width: 480, ...props })
+    createElement(Pyramid, {
+      data: pyramidDemo,
+      sides: pyramidSides,
+      width: 480,
+      ...props,
+    })
   );
 
 const ridges = (props: Partial<ComponentProps<typeof Ridgeline>> = {}) =>
@@ -79,21 +84,23 @@ const rowGap = (overlap: number) => {
 describe("the arrow plot", () => {
   it("draws a rise as an ink head and a fall as a quiet one", () => {
     const html = arrows();
-    expect(count(html, /<path class="fill-hero" d="M/gu)).toBe(1);
+    // North's head, and the key's.
+    expect(count(html, /<path class="fill-hero" d="M/gu)).toBe(2);
     expect(count(html, /<path class="fill-l3" d="M/gu)).toBe(1);
   });
 
   it("draws a change too small for an arrow as a pair of dots", () => {
     const html = arrows();
-    // East has no change: one hollow ring and one dot, and no third head.
+    // East has no change: one hollow ring and one dot, and no head beside
+    // North's, South's and the key's.
     expect(count(html, /<circle[^>]*fill-paper/gu)).toBe(1);
-    expect(count(html, /<path class="fill-/gu)).toBe(2);
+    expect(count(html, /<path class="fill-/gu)).toBe(3);
   });
 
   it("sets the value at the head, on the outer side", () => {
     const html = arrows();
-    expect(found(html, "10%").anchor).toBe("start");
-    expect(found(html, "3%").anchor).toBe("end");
+    expect(found(html, "10").anchor).toBe("start");
+    expect(found(html, "3").anchor).toBe("end");
   });
 
   it("keeps a falling head's label clear of the row names", () => {
@@ -102,6 +109,7 @@ describe("the arrow plot", () => {
         { after: 0, before: 9, label: "A long row name" },
         { after: 8, before: 2, label: "Other" },
       ],
+      format: (v: number) => `${v}%`,
       width: 320,
     });
 
@@ -123,8 +131,8 @@ describe("the bullet", () => {
   it("draws one measure bar and one target tick a row, with its words", () => {
     const html = bullets();
     expect(count(html, /class="grow-x fill-hero"/gu)).toBe(4);
-    expect(html).toContain(">820 of 1000<");
-    expect(html).toContain(">3100 of 3000<");
+    expect(html).toContain(">820 of 1,000 orders<");
+    expect(html).toContain(">3,100 of 3,000 members<");
   });
 
   it("gives a row that overshoots its ranges a scale that holds it", () => {
@@ -150,7 +158,7 @@ describe("the bullet", () => {
   it("lists value, target and ranges in the data table", () => {
     const html = bullets();
     expect(html).toContain('<th scope="col">Ranges, to</th>');
-    expect(html).toContain("600, 850, 1000");
+    expect(html).toContain("600, 850, 1,000");
   });
 });
 

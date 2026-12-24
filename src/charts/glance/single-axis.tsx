@@ -19,15 +19,17 @@ import type { SingleAxisRow } from "./single-axis.data";
 interface SingleAxisProps extends NoteProps {
   data: SingleAxisRow[];
   height?: number;
-  /** Labels for the columns; defaults to hours 00:00–23:00. */
+  /** Labels for the columns; numbered from 1 by default. */
   columns?: string[];
-  /** Column indices that get an axis label. */
+  /** Column indices that get an axis label; each quarter of the run by default. */
   ticks?: number[];
   format?: (v: number) => string;
-  /** Unit shown in the tooltip, e.g. "m". */
+  /** Unit after a value in the tooltip, e.g. "m". */
   unit?: string;
   /** Clock the hours are read on, shown after the axis and in the tooltip. */
   zone?: string;
+  /** The accessible name; the default reads the data. */
+  title?: string;
   /** Index of the row to draw in the hero colour. */
   highlight?: number;
 }
@@ -60,8 +62,11 @@ interface RowProps {
   x1: number;
 }
 
-const hourLabel = (h: number) => `${String(h).padStart(2, "0")}:00`;
-const oneDp = d3format(".1f");
+const oneDp = d3format(",.1f");
+
+/** Words joined by spaces, the missing ones left out. */
+const words = (...parts: (string | undefined)[]) =>
+  parts.filter((part) => part !== undefined).join(" ");
 
 /** One station: its own axis line, label and a circle per non-empty hour. */
 const Row = (p: RowProps) => {
@@ -76,7 +81,7 @@ const Row = (p: RowProps) => {
       {p.row.values.map((v, c) =>
         v > 0 ? (
           <circle
-            key={`${p.row.label}-${hourLabel(c)}`}
+            key={`${p.row.label}-${String(c)}`}
             className={`pop ${p.fill}`}
             fill={p.pattern}
             style={stagger(c + p.i * 2, "fine")}
@@ -121,27 +126,34 @@ const HitCells = (p: {
   </g>
 );
 
-/** Screen-reader summary: each station's highest hour. */
+/** Screen-reader summary: each row's highest column. */
 const describe = (
   data: SingleAxisRow[],
   columns: string[],
   format: (v: number) => string,
-  unit: string,
-  zone: string
+  unit: string | undefined,
+  zone: string | undefined
 ) =>
-  `Predicted tide height by hour at ${data.length} stations: ${data
+  `${data.length} rows by ${columns.length} columns: ${data
     .map((d) => {
       const high = Math.max(...d.values);
 
-      return `${d.label} highest ${format(high)} ${unit} at ${columns[d.values.indexOf(high)]} ${zone}`;
+      return words(
+        d.label,
+        "highest",
+        format(high),
+        unit,
+        "at",
+        columns[d.values.indexOf(high)],
+        zone
+      );
     })
     .join(", ")}`;
 
 /**
- * G14 Up the Hudson (punch card). One row per station, each on its own
- * hairline hour axis (local standard time); circle area = predicted tide
- * height, rows in order up a river. The row with
- * the highest tides (or the highlight) is solid ink; every other station's
+ * G14 Punch card. One row per series, each on its own hairline axis; circle
+ * area = value. The row with
+ * the highest total (or the highlight) is solid ink; every other row's
  * circles are hatched over a paper ground inside a 1px outline, so neighbours
  * overlap cleanly.
  */
@@ -151,19 +163,18 @@ export const SingleAxis = (props: SingleAxisProps) => {
   const n = data[0]?.values.length ?? 24;
 
   const columns =
-    props.columns ?? Array.from({ length: n }, (_, h) => hourLabel(h));
+    props.columns ?? Array.from({ length: n }, (_, c) => String(c + 1));
 
-  const ticks = props.ticks ?? [0, 6, 12, 18];
+  const ticks = props.ticks ?? [0, 1, 2, 3].map((q) => Math.floor((q * n) / 4));
   const format = props.format ?? oneDp;
-  const unit = props.unit ?? "m";
-  const zone = props.zone ?? "EST";
+  const { unit, zone } = props;
   const [hover, setHover] = useState<Cell | null>(null);
   const totals = data.map((d) => d.values.reduce((s, v) => s + v, 0));
   const rank = ranks(totals);
   const heroIndex = props.highlight ?? rank.indexOf(0);
   const tex = useTextureIds("punch");
   const max = Math.max(...data.flatMap((d) => d.values));
-  const label = describe(data, columns, format, unit, zone);
+  const label = props.title ?? describe(data, columns, format, unit, zone);
 
   return (
     <Plot
@@ -171,8 +182,8 @@ export const SingleAxis = (props: SingleAxisProps) => {
         hover === null ? null : (
           <Tooltip x={hover.x} y={hover.y}>
             <TipText
-              facts={[`${format(data[hover.r].values[hover.c])} ${unit}`]}
-              lead={`${data[hover.r].label} ${columns[hover.c]} ${zone}`}
+              facts={[words(format(data[hover.r].values[hover.c]), unit)]}
+              lead={words(data[hover.r].label, columns[hover.c], zone)}
             />
           </Tooltip>
         )
@@ -207,7 +218,11 @@ export const SingleAxis = (props: SingleAxisProps) => {
           pitch,
           rad: scaleSqrt()
             .domain([0, max])
-            .range([0, Math.min(pitch * 0.46, step * 0.95)]),
+            // On a phone neighbours only touch, so each size reads alone.
+            .range([
+              0,
+              Math.min(pitch * 0.46, step * (width < 460 ? 0.65 : 0.95)),
+            ]),
           step,
         };
 
@@ -256,9 +271,16 @@ export const SingleAxis = (props: SingleAxisProps) => {
                 {columns[c]}
               </Label>
             ))}
-            <Label anchor="end" voice="axis" x={width - m.right} y={floor + 16}>
-              {zone}
-            </Label>
+            {zone === undefined ? null : (
+              <Label
+                anchor="end"
+                voice="axis"
+                x={width - m.right}
+                y={floor + 16}
+              >
+                {zone}
+              </Label>
+            )}
             <FootNote height={svgH} text={props.unitNote} width={width} />
           </ChartSvg>
         );

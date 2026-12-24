@@ -2,7 +2,6 @@ import { scaleBand, scaleLinear } from "d3-scale";
 import type { ScaleLinear } from "d3-scale";
 import { utcFormat } from "d3-time-format";
 
-import { fmtDegC } from "../../lib/format";
 import type { NoteProps } from "../../schema/options";
 import { Plot, Tooltip } from "../core";
 import { useHover } from "../hooks";
@@ -16,12 +15,16 @@ import { Hatch } from "../texture";
 import { paint, useTextureIds } from "../texture-ids";
 import { cx, noteSpace, stagger } from "../util";
 import type { WaveDatum } from "./stagger-wave.data";
-import { labelRoom } from "./util-a";
+import { labelRoom, plain, textWidth } from "./util-a";
 
 interface StaggerWaveProps extends NoteProps {
   data: WaveDatum[];
   height?: number;
   format?: (v: number) => string;
+  /** Unit of the values, e.g. "°C". */
+  unit?: string;
+  /** The accessible name; the default reads the data. */
+  title?: string;
   /** Index of the bar to draw in the hero colour. */
   highlight?: number;
 }
@@ -30,8 +33,8 @@ interface WaveBarProps {
   bw: number;
   /** Where the bar stands: the zero line. */
   zero: number;
-  /** Pattern id of the hatch fill. */
-  hatch: string;
+  /** Pattern id of the hatch fill; omit for quiet solid bars. */
+  hatch?: string;
   hero: boolean;
   i: number;
   left: number;
@@ -45,12 +48,14 @@ interface WaveBarProps {
  */
 const WaveBar = (p: WaveBarProps) => {
   const up = p.top <= p.zero;
+  const engraved = !p.hero && p.hatch !== undefined;
+  const solid = p.hero ? "fill-hero" : "fill-l4";
 
   return (
     <Bar
-      className={cx("grow-y", up ? null : "from-top", p.hero && "fill-hero")}
+      className={cx("grow-y", up ? null : "from-top", !engraved && solid)}
       dir={up ? "up" : "down"}
-      fill={p.hero ? undefined : paint(p.hatch)}
+      fill={engraved ? paint(p.hatch ?? "") : undefined}
       h={up ? p.zero - p.top : p.top - p.zero}
       style={stagger(p.i, "fine")}
       w={p.bw}
@@ -96,17 +101,20 @@ const dayTickLabels = (dates: Date[]) =>
   dates.map((d, i) => {
     const prev = dates[i - 1];
 
-    return prev === undefined || prev.getUTCMonth() !== d.getUTCMonth()
-      ? dayMonth(d)
-      : dayOnly(d);
+    if (prev === undefined) {
+      return `${dayMonth(d)} ${d.getUTCFullYear()}`;
+    }
+
+    return prev.getUTCMonth() === d.getUTCMonth() ? dayOnly(d) : dayMonth(d);
   });
 
-const defaultFormat = (v: number) => fmtDegC(v);
-const axisFormat = (v: number) => `${v < 0 ? "−" : ""}${Math.abs(v)} °C`;
+/** A value with its unit, when there is one. */
+const withUnit = (text: string, unit: string | undefined) =>
+  unit === undefined ? text : `${text} ${unit}`;
 
 /** Room for the value labels, flush left of the plot. */
-const axisRoom = (ticks: number[]) =>
-  labelRoom(ticks.map(axisFormat), "t-axis") + 10;
+const axisRoom = (ticks: number[], format: (v: number) => string) =>
+  labelRoom(ticks.map(format), "t-axis") + 10;
 
 /** Day labels under the bars; the first is set flush with its bar's left edge. */
 const DayTicks = (props: {
@@ -115,21 +123,28 @@ const DayTicks = (props: {
   ticks: { at: number; d: WaveDatum }[];
   y: number;
 }) =>
-  props.ticks.map((t, k) => (
-    <Label
-      anchor={k === 0 ? "start" : "middle"}
-      dx={k === 0 ? -props.bw / 2 : 0}
-      key={t.d.date.toISOString()}
-      voice="axis"
-      x={t.at + props.bw / 2}
-      y={props.y}
-    >
-      {props.labels[k]}
-    </Label>
-  ));
+  props.ticks.map((t, k) =>
+    // The first label is dated and long: a near neighbour gives way to it.
+    k > 0 &&
+    t.at - 8 <
+      (props.ticks[0]?.at ?? 0) +
+        textWidth(props.labels[0] ?? "", "t-axis") +
+        8 ? null : (
+      <Label
+        anchor={k === 0 ? "start" : "middle"}
+        dx={k === 0 ? -props.bw / 2 : 0}
+        key={t.d.date.toISOString()}
+        voice="axis"
+        x={t.at + props.bw / 2}
+        y={props.y}
+      >
+        {props.labels[k]}
+      </Label>
+    )
+  );
 
 /**
- * G12 Cold December. Thirty to sixty narrow bars, one a day, squared off with
+ * G12 Thirty to sixty narrow bars, one a day, squared off with
  * a 2px corner, that enter as a wave, left to right. Bars stand on a zero
  * line: up for a positive value, down for a negative one. The peak (or the
  * highlight) is solid ink; every other bar is hatched inside a crisp 1px
@@ -138,14 +153,19 @@ const DayTicks = (props: {
 export const StaggerWave = (props: StaggerWaveProps) => {
   const { data } = props;
   const height = props.height ?? 340;
-  const format = props.format ?? defaultFormat;
+  const { unit } = props;
+  const format = props.format ?? ((v: number) => withUnit(plain(v), unit));
+  const axisFormat = (v: number) => withUnit(plain(v), unit);
   const hover = useHover<number>();
   const max = Math.max(...data.map((d) => d.value));
   const heroIndex = props.highlight ?? data.findIndex((d) => d.value === max);
   const tex = useTextureIds("wave");
   const hatch = tex("hatch");
   const lowest = Math.min(...data.map((d) => d.value));
-  const label = `Daily mean temperature over ${data.length} days, from ${format(lowest)} to ${format(max)}.`;
+
+  const label =
+    props.title ??
+    `${data.length} bars over time, from ${format(lowest)} to ${format(max)}.`;
 
   return (
     <Plot
@@ -169,7 +189,12 @@ export const StaggerWave = (props: StaggerWaveProps) => {
           .nice(6)
           .range([floor, 8]);
 
-        const m = { bottom, left: axisRoom(y.ticks(6)), right: 0, top: 8 };
+        const m = {
+          bottom,
+          left: axisRoom(y.ticks(6), axisFormat),
+          right: 0,
+          top: 8,
+        };
 
         const x = scaleBand<number>()
           .domain(data.map((_, i) => i))
@@ -178,8 +203,9 @@ export const StaggerWave = (props: StaggerWaveProps) => {
           .paddingOuter(0.1);
 
         const bw = x.bandwidth();
+        const narrow = width < 460;
         // Mondays: every week on a wide plot, every other week on a phone.
-        const every = width < 460 ? 14 : 7;
+        const every = narrow ? 14 : 7;
 
         const ticks = data.flatMap((d, i) =>
           i % every === 0 ? [{ d, i }] : []
@@ -229,7 +255,8 @@ export const StaggerWave = (props: StaggerWaveProps) => {
                     <WaveBar
                       bw={bw}
                       zero={zero}
-                      hatch={hatch}
+                      // Too thin on a phone to carry hatch and outline both.
+                      hatch={narrow ? undefined : hatch}
                       hero={heroIndex === i}
                       i={i}
                       left={left}

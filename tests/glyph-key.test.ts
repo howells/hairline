@@ -92,7 +92,10 @@ const keys = {
   ),
   bubble: renderToString(
     createElement(BubbleKey, {
+      coreName: "Yield",
+      coreUnit: "t/ha",
       data: bubbleAlmanacDemo,
+      flagLabel: "Down on the year before",
       format: (v: number) => v.toFixed(2),
       noun: "Mt of green coffee",
       width: PHONE,
@@ -101,20 +104,29 @@ const keys = {
   flare: renderToString(
     createElement(FlareKey, {
       data: radialPatchworkDemo,
+      noun: "flare",
       outlined: "class M or stronger",
       width: PHONE,
+      zone: "UTC",
     })
   ),
   tide: renderToString(
     createElement(TideKey, {
       data: barcodeLollipopDemo,
       day: (d: Date) => d.toISOString().slice(0, 10),
+      ends: ["High water", "Low water"],
       format: (v: number) => `${v.toFixed(2)} m`,
       width: PHONE,
     })
   ),
   year: renderToString(
-    createElement(YearKey, { data: signupMonthsDemo, width: PHONE })
+    createElement(YearKey, {
+      data: signupMonthsDemo,
+      format: (v: number) => `${v.toFixed(1)} °C`,
+      formatTick: (v: number) => `${v} °C`,
+      measure: "mean",
+      width: PHONE,
+    })
   ),
 };
 
@@ -142,11 +154,11 @@ describe("the key draws a real record, never an invented one", () => {
     );
   });
 
-  it("the flare's is the longest flagged flare, its minutes and class as recorded", () => {
+  it("the flare's is the strongest flagged flare, its minutes and class as recorded", () => {
     const flagged = radialPatchworkDemo.filter((d) => d.flagged === true);
-    const [longest] = flagged.toSorted((a, b) => b.minutes - a.minutes);
-    expect(keys.flare).toContain(`${longest.minutes} minutes`);
-    expect(keys.flare).toContain(`Peak ${longest.label}`);
+    const [strongest] = flagged.toSorted((a, b) => b.size - a.size);
+    expect(keys.flare).toContain(`${strongest.minutes} minutes`);
+    expect(keys.flare).toContain(`Peak ${strongest.label}`);
   });
 
   it("the year's is its warmest month", () => {

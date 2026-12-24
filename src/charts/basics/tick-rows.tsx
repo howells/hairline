@@ -1,3 +1,4 @@
+import { fmtNumber } from "../../lib/format";
 import type { NoteProps } from "../../schema/options";
 import { Plot, Tooltip } from "../core";
 import { useHover } from "../hooks";
@@ -173,7 +174,7 @@ const Row = ({
 export const TickRows = (props: TickRowsProps) => {
   const { data } = props;
   const unit = props.unit ?? 1;
-  const format = props.format ?? String;
+  const format = props.format ?? fmtNumber;
   const hasNote = hasText(props.unitNote);
   const baseHeight = props.height ?? data.length * 66 + (hasNote ? 56 : 24);
   const hover = useHover<number>();

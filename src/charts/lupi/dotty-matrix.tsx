@@ -11,7 +11,7 @@ import { Label } from "../text";
 import { Stipple } from "../texture";
 import { paint, useTextureIds } from "../texture-ids";
 import { clamp, noteSpace, sansWidth, stagger } from "../util";
-import { dottyPeriodLabel } from "./dotty-matrix.data";
+import { DottyKey } from "./dotty-key";
 import type { DottyGroup } from "./dotty-matrix.data";
 
 interface DottyMatrixProps extends NoteProps {
@@ -22,6 +22,10 @@ interface DottyMatrixProps extends NoteProps {
   cellLabel?: (k: number) => string;
   /** Unit after the value, e.g. "years gained". */
   noun?: string;
+  /** Draw one plane large above the chart, its reading named (default true). */
+  glyphKey?: boolean;
+  /** The drawing's accessible title. */
+  title?: string;
 }
 
 interface DotHover {
@@ -43,10 +47,19 @@ interface PlaneGeometry {
   top: number;
 }
 
-const oneDecimal = d3Format(".1f");
+const fmtGrouped = d3Format(",.2~f");
+
+/** A hovered dot's anchor stands this far above its rim. */
+const DOT_GAP = 4;
+
+/** Where the tip's anchor sits above the strip under the stack. */
+const TIP_GAP = 6;
+
+/** Room under the stack for the tip, so it never covers a dot. */
+const TIP_ROOM = 44;
 
 /** Lightness is data: the first (most important) plane is the hero. */
-const TONES = ["fill-hero", "fill-l3", "fill-l4", "fill-l5"];
+const TONES = ["fill-hero", "fill-l2", "fill-l3", "fill-l4"];
 
 const planeGeometry = (
   width: number,
@@ -95,7 +108,7 @@ const Plane = ({ dim, g, geo, group, onHover, radius, screen }: PlaneProps) => {
   const { a, b, cx, gap, halfW, n } = geo;
   const cy = geo.top + g * gap;
   const outline = `M${cx},${cy - halfW / 2}L${cx + halfW},${cy}L${cx},${cy + halfW / 2}L${cx - halfW},${cy}Z`;
-  const tone = TONES.at(g) ?? "fill-l5";
+  const tone = TONES.at(g) ?? "fill-l4";
 
   return (
     <DimGroup dim={dim}>
@@ -153,9 +166,9 @@ const Plane = ({ dim, g, geo, group, onHover, radius, screen }: PlaneProps) => {
 export const DottyMatrix = (props: DottyMatrixProps) => {
   const { data } = props;
   const height = props.height ?? 440;
-  const format = props.format ?? oneDecimal;
-  const cellLabel = props.cellLabel ?? dottyPeriodLabel;
-  const noun = props.noun ?? "years gained";
+  const format = props.format ?? fmtGrouped;
+  const cellLabel = props.cellLabel ?? ((k: number) => `Cell ${k + 1}`);
+  const noun = props.noun ?? "";
   const [hover, setHover] = useState<DotHover | null>(null);
   const screen = useTextureIds("plane")("screen");
 
@@ -167,21 +180,7 @@ export const DottyMatrix = (props: DottyMatrixProps) => {
   const max = Math.max(1, ...data.flatMap((d) => d.values));
 
   return (
-    <Plot
-      overlay={
-        hover === null ? null : (
-          <Tooltip x={hover.x} y={hover.y}>
-            <TipText
-              facts={[
-                cellLabel(hover.k),
-                `${format(data[hover.g].values[hover.k])} ${noun}`,
-              ]}
-              lead={data[hover.g].label}
-            />
-          </Tooltip>
-        )
-      }
-    >
+    <Plot>
       {(width) => {
         const geo = planeGeometry(
           width,
@@ -201,32 +200,72 @@ export const DottyMatrix = (props: DottyMatrixProps) => {
         const order = data.map((group, g) => ({ g, group })).toReversed();
 
         return (
-          <ChartSvg
-            height={geo.height}
-            label={`Stacked dot planes: ${data.map((d) => `${d.label} ${format(d.values.reduce((s, v) => s + v, 0))} ${noun}`).join(", ")}`}
-            leave={() => {
-              setHover(null);
-            }}
-            title="Isometric planes of dots, one plane per group"
-            width={width}
-          >
-            <defs>
-              <Stipple id={screen} tone="fill-l5" />
-            </defs>
-            {order.map(({ g, group }) => (
-              <Plane
-                dim={hover !== null && hover.g !== g}
-                g={g}
-                geo={geo}
-                group={group}
-                key={group.label}
-                onHover={setHover}
-                radius={radius}
-                screen={screen}
+          <>
+            {props.glyphKey === false ? null : (
+              <DottyKey
+                cellLabel={cellLabel}
+                format={format}
+                group={data[0]}
+                n={n}
+                noun={noun}
+                width={width}
               />
-            ))}
-            <FootNote height={geo.height} text={props.unitNote} width={width} />
-          </ChartSvg>
+            )}
+            <div className="relative">
+              <ChartSvg
+                height={geo.height + TIP_ROOM}
+                label={`Stacked dot planes: ${data.map((d) => `${d.label} ${format(d.values.reduce((s, v) => s + v, 0))} ${noun}`.trim()).join(", ")}`}
+                leave={() => {
+                  setHover(null);
+                }}
+                title={props.title ?? "Isometric planes of dots, one per group"}
+                width={width}
+              >
+                <defs>
+                  <Stipple id={screen} tone="fill-l6" />
+                </defs>
+                {order.map(({ g, group }) => (
+                  <Plane
+                    dim={hover !== null && hover.g !== g}
+                    g={g}
+                    geo={geo}
+                    group={group}
+                    key={group.label}
+                    onHover={setHover}
+                    radius={radius}
+                    screen={screen}
+                  />
+                ))}
+                {hover === null ? null : (
+                  <circle
+                    className="stroke-ink pointer-events-none fill-none"
+                    cx={hover.x}
+                    cy={
+                      hover.y + radius(data[hover.g].values[hover.k]) + DOT_GAP
+                    }
+                    r={radius(data[hover.g].values[hover.k]) + 3}
+                    strokeWidth={1.5}
+                  />
+                )}
+                <FootNote
+                  height={geo.height}
+                  text={props.unitNote}
+                  width={width}
+                />
+              </ChartSvg>
+              {hover === null ? null : (
+                <Tooltip place="below" x={width / 2} y={geo.height - TIP_GAP}>
+                  <TipText
+                    facts={[
+                      cellLabel(hover.k),
+                      `${format(data[hover.g].values[hover.k])} ${noun}`.trim(),
+                    ]}
+                    lead={data[hover.g].label}
+                  />
+                </Tooltip>
+              )}
+            </div>
+          </>
         );
       }}
     </Plot>

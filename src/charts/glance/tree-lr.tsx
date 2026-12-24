@@ -17,6 +17,8 @@ import { fillFor, labelRoom, strokeFor } from "./util-a";
 interface TreeLRProps extends NoteProps {
   data: TreeDatum;
   height?: number;
+  /** What the leaves are, for the tooltip count. */
+  noun?: string;
   /** Name of a top-level branch to draw in the hero colour. */
   highlight?: string;
 }
@@ -138,7 +140,7 @@ const TreeNode = ({ n, x, y, k, tone, lit, hitRight, onEnter }: NodeProps) => {
 };
 
 /**
- * G7 Indo-European. A two- or three-level hierarchy laid out left to right
+ * G7 A two- or three-level hierarchy laid out left to right
  * with smooth 1px hairline links; leaves are bare ends, named where the
  * link stops. One branch (the highlight, else the first) is inked; the
  * others share one grey. Hover any node to trace its path back to the root.
@@ -147,7 +149,8 @@ export const TreeLR = (props: TreeLRProps) => {
   const { data } = props;
   const height = props.height ?? 360;
   const [tip, setTip] = useState<Tip | null>(null);
-  const label = `Language family: ${(data.children ?? []).map((c) => `${c.name} (${(c.children ?? []).map((g) => g.name).join(", ")})`).join("; ")}`;
+  const noun = props.noun ?? "leaves";
+  const label = `${data.name}: ${(data.children ?? []).map((c) => `${c.name} (${(c.children ?? []).map((g) => g.name).join(", ")})`).join("; ")}`;
 
   return (
     <Plot
@@ -158,7 +161,7 @@ export const TreeLR = (props: TreeLRProps) => {
               facts={
                 tip.node.children === undefined
                   ? []
-                  : [`${tip.node.leaves().length} languages`]
+                  : [`${tip.node.leaves().length} ${noun}`]
               }
               lead={pathOf(tip.node)}
             />

@@ -6,17 +6,16 @@ import { fmtDay } from "../../lib/format";
 import { Chart } from "../core";
 import { useScrub } from "../hooks";
 import { Ring } from "../markers";
-import { LABEL, LINE, VALUE } from "../roles";
+import { LINE } from "../roles";
 import { Cursor, HRule } from "../rules";
-import { relax } from "../spread";
 import { ChartSvg } from "../svg";
-import { Label } from "../text";
 import { Hatch, Rules, Stipple } from "../texture";
 import { paint, useTextureIds } from "../texture-ids";
 import { ValueGrid } from "../value-grid";
+import { Key } from "./key";
 import { MonthAxis } from "./month-axis";
 import { labelledTicks, monthTicks } from "./month-ticks";
-import { SIDE_GAP, scaleWidth, sideRoom } from "./room";
+import { scaleWidth } from "./room";
 
 /** A layer's engraving, on paper: rules lie level, or stand upright. */
 type Engraving = "hatch" | "stipple" | "rules" | "upright";
@@ -29,7 +28,6 @@ export interface Layer {
   /** Engrave the layer instead: paper underneath, then this texture. */
   texture?: Engraving;
   stroke: string;
-  text: string;
 }
 
 interface StackedAreaProps {
@@ -42,7 +40,7 @@ interface StackedAreaProps {
     ticks: number[];
     format?: (v: number) => string;
   };
-  /** A layer's value beside its name while scrubbing. */
+  /** A layer's value in the key, at the week the cursor is on. */
   format: (v: number) => string;
   label: string;
 }
@@ -74,8 +72,8 @@ const cumulativeTops = (layers: Layer[]) => {
 /** One pattern per engraving, each on paper. */
 const LayerPatterns = (props: { tex: (name: string) => string }) => (
   <defs>
-    <Hatch id={props.tex("hatch")} tone="fill-l3" />
-    <Stipple id={props.tex("stipple")} tone="fill-l3" />
+    <Hatch id={props.tex("hatch")} tone="fill-l4" />
+    <Stipple id={props.tex("stipple")} tone="fill-l4" />
     <Rules id={props.tex("rules")} tone="fill-l5" />
     <Rules angle="upright" id={props.tex("upright")} tone="fill-l5" />
   </defs>
@@ -123,50 +121,7 @@ const AreaLayers = (props: {
   );
 };
 
-/** Gap kept between neighbouring edge labels, px. */
-const LABEL_GAP = 15;
-
-/**
- * Layer names at the right edge, each centred on its band at the last week
- * and nudged apart where bands are thin; while scrubbing, each name gives
- * way to the cursor's value, so the room needed is the names' alone.
- */
-const EdgeLabels = (props: {
-  layers: Layer[];
-  frame: Frame;
-  format: (v: number) => string;
-  index: number | null;
-}) => {
-  const { height: h, m, tops, width, y } = props.frame;
-  const last = props.frame.idx.length - 1;
-
-  const ys = relax(
-    tops.map((top, li) => y(((tops[li - 1]?.[last] ?? 0) + top[last]) / 2)),
-    LABEL_GAP,
-    m.top + 6,
-    h - m.bottom - 6
-  );
-
-  return props.layers.map((layer, li) => (
-    <text
-      key={layer.label}
-      className={`${LABEL} fade`}
-      x={width - m.right + SIDE_GAP}
-      y={ys[li]}
-      dy="0.34em"
-      style={{ fill: layer.text }}
-    >
-      {props.index === null ? (
-        layer.label
-      ) : (
-        <tspan className={VALUE}>
-          {props.format(layer.values[props.index])}
-        </tspan>
-      )}
-    </text>
-  ));
-};
-
+/** The cursor's week: a rule, and a ring where it crosses each layer. */
 const ScrubCursor = (props: {
   chart: StackedAreaProps;
   frame: Frame;
@@ -189,16 +144,6 @@ const ScrubCursor = (props: {
           weight="cursor"
         />
       ))}
-      <Label
-        anchor="middle"
-        className="fill-text"
-        dy="0.71em"
-        voice="axis"
-        x={cx}
-        y={h - m.bottom + 14}
-      >
-        {fmtDay(props.frame.dates[index])}
-      </Label>
     </g>
   );
 };
@@ -227,39 +172,60 @@ const Baseline = (props: { frame: Frame }) => {
   return <HRule x0={m.left} x1={width - m.right} y={h - m.bottom} />;
 };
 
-/** Clear space kept around the date under the cursor, px. */
-const DATE_CLEAR = 64;
-
-/** The months along the bottom, giving way to the cursor's date. */
-const Axes = (props: { frame: Frame; cursorX: number | null }) => {
+/** The months along the bottom. */
+const Axes = (props: { frame: Frame }) => {
   const { dates, height: h, m, x } = props.frame;
 
-  const months = labelledTicks(
-    monthTicks(dates[0], dates.at(-1) ?? dates[0]),
-    (d) => d,
-    (d) => x(d)
-  ).filter(
-    (t) => props.cursorX === null || Math.abs(t.x - props.cursorX) > DATE_CLEAR
-  );
-
   return (
-    <MonthAxis ticks={months} y={h - m.bottom + 14} width={props.frame.width} />
+    <MonthAxis
+      ticks={labelledTicks(
+        monthTicks(dates[0], dates.at(-1) ?? dates[0]),
+        (d) => d,
+        (d) => x(d)
+      )}
+      y={h - m.bottom + 14}
+      width={props.frame.width}
+    />
   );
 };
 
-/** Stacked areas over a short index axis, labelled at the right edge. */
+/** The layers, named at the week the cursor is on: top layer first. */
+const Readout = (props: {
+  chart: StackedAreaProps;
+  index: number;
+  tex: (name: string) => string;
+}) => (
+  <Key
+    className="mb-3"
+    date={fmtDay(props.chart.dates[props.index])}
+    items={props.chart.layers.toReversed().map((layer) => ({
+      fill:
+        layer.texture === undefined
+          ? layer.fill
+          : paint(props.tex(layer.texture)),
+      label: layer.label,
+      value: props.chart.format(layer.values[props.index]),
+    }))}
+  />
+);
+
+/**
+ * Stacked areas over a short index axis. The key above names every layer with
+ * its value at the cursor, which rests on the last week.
+ */
 export const StackedArea = (props: StackedAreaProps) => {
   const tex = useTextureIds("sa");
   const n = props.dates.length;
   const scrub = useScrub(n - 1, props.dates);
+  const top = <Readout chart={props} index={scrub.index} tex={tex} />;
 
   return (
-    <Chart>
+    <Chart top={top}>
       {(width) => {
         const m = {
           bottom: 30,
           left: scaleWidth(props.y) + 8,
-          right: sideRoom(props.layers),
+          right: 2,
           top: 8,
         };
 
@@ -305,21 +271,13 @@ export const StackedArea = (props: StackedAreaProps) => {
             <Gridlines chart={props} frame={frame} />
             <AreaLayers layers={props.layers} frame={frame} tex={tex} />
             <Baseline frame={frame} />
-            <Axes frame={frame} cursorX={scrub.isHovering ? cx : null} />
-            <EdgeLabels
-              layers={props.layers}
+            <Axes frame={frame} />
+            <ScrubCursor
+              chart={props}
               frame={frame}
-              format={props.format}
-              index={scrub.isHovering ? scrub.index : null}
+              cx={cx}
+              index={scrub.index}
             />
-            {scrub.isHovering && (
-              <ScrubCursor
-                chart={props}
-                frame={frame}
-                cx={cx}
-                index={scrub.index}
-              />
-            )}
           </ChartSvg>
         );
       }}

@@ -20,6 +20,7 @@ import { Label } from "../text";
 import { noteSpace, sansWidth, stagger } from "../util";
 import type { CircleLink, CircleNode } from "./circular-graph.data";
 import { LinkBundle } from "./link-bundle";
+import { plain } from "./util-a";
 import { bundleLines } from "./util-b";
 
 interface CircularGraphProps extends NoteProps {
@@ -42,14 +43,12 @@ interface Placed {
   r: number;
 }
 
-const defaultFormat = (v: number) => `${v}k moves`;
-
 const linkKey = (l: CircleLink) => `${l.source}→${l.target}`;
 
 const touches = (id: string, l: CircleLink) =>
   l.source === id || l.target === id;
 
-/** The region a node swaps the most people with, among the links drawn. */
+/** The node another has its largest link with, among the links drawn. */
 const partnerOf = (links: CircleLink[], id: string) => {
   const [best] = links
     .filter((l) => touches(id, l))
@@ -61,6 +60,10 @@ const partnerOf = (links: CircleLink[], id: string) => {
 
   return best.source === id ? best.target : best.source;
 };
+
+/** On a phone the ring stands taller than it is wide, so links have room. */
+const upright = (R: number, narrow: boolean, most: number) =>
+  narrow ? Math.min(most, R * 1.7) : R;
 
 interface LinksProps {
   links: CircleLink[];
@@ -144,6 +147,18 @@ const labelOf = (p: Placed) => {
   };
 };
 
+/** How far the ring and its names reach either side of the centre. */
+const reachesOf = (placed: Placed[]) =>
+  placed.flatMap((p) => {
+    const { right, x } = labelOf(p);
+
+    const end = right
+      ? x + sansWidth(p.node.id, 11)
+      : x - sansWidth(p.node.id, 11);
+
+    return [p.x - p.r, p.x + p.r, end];
+  });
+
 const RingNode = ({ p, hero, step }: NodeProps) => {
   const { right, x: lx } = labelOf(p);
   const solid = step === null ? hero : step === 0;
@@ -208,9 +223,9 @@ const RingReadout = ({ focus, format, links, steps }: ReadoutProps) => (
 );
 
 /**
- * G6 Moving between regions. Up to a dozen nodes on a ring, area = size,
+ * G6 Up to a dozen nodes on a ring, area = size,
  * links bowed through the middle, each a bundle of 1–4 hairlines by the moves
- * between the pair. The biggest region is the one solid node and its strongest
+ * between the pair. The biggest node is the one solid node and its strongest
  * link the one ink bundle; the rest are hollow rings and l4 hairlines. Hover,
  * tap or arrow to a node and everything fades out from it by links: it and its
  * direct links in ink, two steps in a mid tone, the rest near the paper, with
@@ -220,7 +235,7 @@ export const CircularGraph = (props: CircularGraphProps) => {
   const { nodes } = props;
   const { links } = props;
   const height = props.height ?? 460;
-  const format = props.format ?? defaultFormat;
+  const format = props.format ?? plain;
   const sel = useNodeSelection(props.selected);
   const maxNode = Math.max(...nodes.map((n) => n.value));
 
@@ -228,7 +243,7 @@ export const CircularGraph = (props: CircularGraphProps) => {
   const heroId =
     props.highlight ?? nodes.find((n) => n.value === maxNode)?.id ?? "";
 
-  // The hero link: the hero team's strongest.
+  // The hero link: the hero node's strongest.
   const [heroLink] = links
     .filter((l) => touches(heroId, l))
     .toSorted((a, b) => b.value - a.value);
@@ -240,7 +255,7 @@ export const CircularGraph = (props: CircularGraphProps) => {
       ? null
       : stepsFrom(adjacencyOf(ids, links), sel.selected);
 
-  const label = `Moves between ${nodes.length} regions: ${links.map((l) => `${l.source}–${l.target} ${format(l.value)}`).join(", ")}`;
+  const label = `Ring of ${nodes.length} nodes: ${links.map((l) => `${l.source}–${l.target} ${format(l.value)}`).join(", ")}`;
 
   return (
     <Plot>
@@ -253,6 +268,9 @@ export const CircularGraph = (props: CircularGraphProps) => {
           height / 2 - rMax - 12,
           width / 2 - (narrow ? 70 : 96)
         );
+
+        const tallOf = (R: number) =>
+          upright(R, narrow, height / 2 - rMax - 12);
 
         const ring = (cx: number, R: number, cy: number): Placed[] =>
           nodes.map((node, i) => {
@@ -267,27 +285,22 @@ export const CircularGraph = (props: CircularGraphProps) => {
               node,
               r: Math.max(3, rMax * Math.sqrt(node.value / maxNode)),
               x: cx + R * Math.cos(a),
-              y: cy + R * Math.sin(a),
+              y: cy + tallOf(R) * Math.sin(a),
             };
           });
 
-        // How far the ring and its names reach either side of the centre.
-        const reachOf = (R: number) =>
-          ring(width / 2, R, 0).flatMap((p) => {
-            const { right, x } = labelOf(p);
-
-            const end = right
-              ? x + sansWidth(p.node.id, 11)
-              : x - sansWidth(p.node.id, 11);
-
-            return [p.x - p.r, p.x + p.r, end];
-          });
+        const reachOf = (R: number) => reachesOf(ring(width / 2, R, 0));
 
         // Long names shrink the ring until the whole composition fits the plot.
         const span0 = Math.max(...reachOf(R0)) - Math.min(...reachOf(R0));
         const R = Math.max(40, R0 - Math.max(0, span0 - (width - 8)) / 2);
+
         // Width-bound rings (narrow screens) trim the unused height.
-        const svgH = Math.min(height, Math.round(2 * (R + rMax + 12) + noteH));
+        const svgH = Math.min(
+          height,
+          Math.round(2 * (tallOf(R) + rMax + 12) + noteH)
+        );
+
         const cy = (svgH - noteH) / 2;
         // Centre the ring with its names: the names reach further on one side.
         const reach = reachOf(R);
@@ -309,7 +322,7 @@ export const CircularGraph = (props: CircularGraphProps) => {
           <div className="relative">
             <ChartSvg
               className={`touch-pan-y ${FOCUS_RING}`}
-              desc="Arrow keys step through the regions; Escape clears."
+              desc="Arrow keys step through the nodes; Escape clears."
               height={svgH}
               label={label}
               leave={bound.leave}

@@ -3,13 +3,12 @@ import type { ScaleLinear } from "d3-scale";
 import { area as d3area, curveMonotoneX, line as d3line } from "d3-shape";
 import { utcFormat } from "d3-time-format";
 
-import { fmtDegC, monthTickLabels } from "../../lib/format";
+import { fmtNumber, monthTickLabels } from "../../lib/format";
 import { crisp } from "../axes";
 import { Plot, Tooltip } from "../core";
 import { useScrub } from "../hooks";
-import { TipText } from "../hover";
 import { Dot } from "../markers";
-import { Stem } from "../rules";
+import { Stem, VRule } from "../rules";
 import { ChartSvg } from "../svg";
 import { Label } from "../text";
 import { Hatch, KeySwatch, Stipple } from "../texture";
@@ -21,14 +20,15 @@ import { Key } from "./key";
 
 const fmtDay = utcFormat("%a %-d %b");
 
-const fmtSigned = (v: number) => {
-  const t = Math.abs(v).toFixed(1);
+/** A difference from the mean, always signed ("+15.6", "−2.1"). */
+const signed = (v: number, format: (v: number) => string) => {
+  const t = format(Math.abs(v));
 
-  return `${v < 0 && t !== "0.0" ? "−" : "+"}${t} °C`;
+  return `${v < 0 && t !== format(0) ? "−" : "+"}${t}`;
 };
 
-/** Value rules at whole degrees need no decimal ("30 °C"). */
-const fmtTick = (v: number) => fmtDegC(v).replace(".0 °C", " °C");
+/** How far to either side of its day the tip reaches, px; less on a phone. */
+const tipReach = (width: number) => Math.min(100, width * 0.2);
 
 interface Frame {
   floor: number;
@@ -109,12 +109,12 @@ const Excursions = ({ frame, mean, tex, values }: ExcursionProps) => {
   return (
     <g className="fade" style={stagger(4)}>
       <defs>
-        <Stipple id={tex("over")} pitch={TEXTURE_PITCH.dense} tone="fill-l3" />
+        <Stipple id={tex("over")} pitch={TEXTURE_PITCH.dense} tone="fill-l2" />
         <Hatch
           angle="falling"
           id={tex("under")}
           pitch={TEXTURE_PITCH.hatch}
-          tone="fill-l4"
+          tone="fill-l2"
         />
         <clipPath id={tex("above")}>
           <path d={side(0)} />
@@ -139,6 +139,7 @@ const Excursions = ({ frame, mean, tex, values }: ExcursionProps) => {
 
 interface AxesProps {
   data: DayCount[];
+  formatTick: (v: number) => string;
   frame: Frame;
   width: number;
 }
@@ -147,7 +148,7 @@ interface AxesProps {
  * Count rules across the plot with their values on the right, beside the
  * latest days; month names under it, the year on the first.
  */
-const Axes = ({ data, frame, width }: AxesProps) => {
+const Axes = ({ data, formatTick, frame, width }: AxesProps) => {
   const firsts = data.flatMap((d, i) => (d.date.getUTCDate() === 1 ? [i] : []));
   const months = monthTickLabels(firsts.map((i) => data[i].date));
 
@@ -156,7 +157,7 @@ const Axes = ({ data, frame, width }: AxesProps) => {
       <ValueGrid
         floor={frame.floor}
         ticks={frame.y.ticks(width < 420 ? 3 : 4)}
-        format={fmtTick}
+        format={formatTick}
         side="right"
         x0={frame.x0}
         x1={width}
@@ -226,12 +227,23 @@ const makeFrame = (data: DayCount[], width: number, height: number) => {
 
 interface SvgProps {
   data: DayCount[];
+  format: (v: number) => string;
+  formatTick: (v: number) => string;
+  title: string | undefined;
   height: number;
   scrub: ReturnType<typeof useScrub>;
   width: number;
 }
 
-const DailyUsersSvg = ({ data, height, scrub, width }: SvgProps) => {
+const DailyUsersSvg = ({
+  data,
+  format,
+  formatTick,
+  height,
+  scrub,
+  title,
+  width,
+}: SvgProps) => {
   const tex = useTextureIds("daily-users");
   const frame = makeFrame(data, width, height);
   const mean = weeklyMean(data.map((d) => d.value));
@@ -239,13 +251,27 @@ const DailyUsersSvg = ({ data, height, scrub, width }: SvgProps) => {
   const hero = values.indexOf(Math.max(...values));
   const hover = scrub.isHovering ? scrub.index : null;
 
+  // The top of the highest day the tip spans, so it covers none of them.
+  const crest =
+    hover === null
+      ? 0
+      : Math.min(
+          ...values.flatMap((v, i) =>
+            Math.abs(frame.x(i) - frame.x(hover)) <= tipReach(width)
+              ? [frame.y(v)]
+              : []
+          )
+        );
+
   const path =
     d3line<number>()
       .x((_, i) => frame.x(i))
       .y((m) => frame.y(m))
       .curve(curveMonotoneX)(mean) ?? "";
 
-  const label = `Daily maximum temperature, ${fmtDay(data[0].date)} to ${fmtDay(data.at(-1)?.date ?? data[0].date)}: hottest ${fmtDegC(values[hero])} on ${fmtDay(data[hero].date)}`;
+  const label =
+    title ??
+    `Daily values, ${fmtDay(data[0].date)} to ${fmtDay(data.at(-1)?.date ?? data[0].date)}: highest ${format(values[hero])} on ${fmtDay(data[hero].date)}`;
 
   return (
     <>
@@ -258,7 +284,7 @@ const DailyUsersSvg = ({ data, height, scrub, width }: SvgProps) => {
           { height, width }
         )}
       >
-        <Axes data={data} frame={frame} width={width} />
+        <Axes data={data} formatTick={formatTick} frame={frame} width={width} />
         <Excursions frame={frame} mean={mean} tex={tex} values={values} />
         <Stems
           data={data}
@@ -287,7 +313,7 @@ const DailyUsersSvg = ({ data, height, scrub, width }: SvgProps) => {
           x={frame.x(hero)}
           y={frame.y(values[hero]) - 10}
         >
-          {fmtDegC(values[hero])}
+          {format(values[hero])}
         </Label>
         {hover === null || hover === hero ? null : (
           <Dot
@@ -297,20 +323,22 @@ const DailyUsersSvg = ({ data, height, scrub, width }: SvgProps) => {
             size="sm"
           />
         )}
+        {hover === null ? null : (
+          <VRule
+            kind="rule"
+            x={frame.x(hover)}
+            y0={crest}
+            y1={frame.y(values[hover])}
+          />
+        )}
         <Key items={keyItems(tex)} right={width} y={10} />
       </ChartSvg>
       {hover === null ? null : (
-        <Tooltip
-          x={frame.x(hover)}
-          y={Math.min(frame.y(values[hover]), frame.y(mean[hover])) - 6}
-        >
-          <TipText
-            facts={[
-              fmtDegC(values[hover]),
-              `${fmtSigned(values[hover] - mean[hover])} vs mean`,
-            ]}
-            lead={fmtDay(data[hover].date)}
-          />
+        <Tooltip x={frame.x(hover)} y={crest}>
+          <b>{fmtDay(data[hover].date)}</b>
+          <span className="block">
+            {`${format(values[hover])} · ${signed(values[hover] - mean[hover], format)} vs mean`}
+          </span>
         </Tooltip>
       )}
     </>
@@ -320,17 +348,24 @@ const DailyUsersSvg = ({ data, height, scrub, width }: SvgProps) => {
 interface DailyUsersProps {
   data: DayCount[];
   height?: number;
+  /** How a value prints; a grouped number by default. */
+  format?: (v: number) => string;
+  /** How a value rule prints; `format` by default. */
+  formatTick?: (v: number) => string;
+  /** The accessible name. */
+  title?: string;
 }
 
 /**
- * O1 Summer of 1976. The 7-day mean as one quiet line, and every day hung from
+ * O1 Daily stems. The 7-day mean as one quiet line, and every day hung from
  * it as a stem out to its own maximum: each day reaches above the
- * week or falls short of it, so the heatwave and the break in the weather read
- * as a comb along the trend. The hottest day is in ink.
+ * week or falls short of it, so a spell above or below reads
+ * as a comb along the trend. The highest day is in ink.
  */
 export const DailyUsers = (props: DailyUsersProps) => {
   const { data } = props;
   const height = props.height ?? 460;
+  const format = props.format ?? fmtNumber;
 
   const scrub = useScrub(
     0,
@@ -342,6 +377,9 @@ export const DailyUsers = (props: DailyUsersProps) => {
       {(width) => (
         <DailyUsersSvg
           data={data}
+          format={format}
+          formatTick={props.formatTick ?? format}
+          title={props.title}
           height={height}
           scrub={scrub}
           width={width}

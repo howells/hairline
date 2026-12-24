@@ -6,10 +6,9 @@ import type { Point } from "../../lib/data";
 import { fmtDay } from "../../lib/format";
 import type { Margin } from "../axes";
 import { Chart, SplitClips } from "../core";
-import { EndLabels } from "../end-labels";
 import { useScrub } from "../hooks";
-import { endLabelRoom, placeEndLabels } from "../line-ends";
 import { Ring } from "../markers";
+import { Pointer } from "../pointer";
 import { ReferenceOverlay } from "../references";
 import { DOT, LINE, RULE_ZERO } from "../roles";
 import { Cursor, HGrid } from "../rules";
@@ -23,8 +22,10 @@ import type { Threshold } from "./breach";
 import { CursorTags, FigureReadout, ValueReadout } from "./cursor-readouts";
 import { Key } from "./key";
 import { keyItem } from "./key-item";
+import { StackedEndLabels } from "./line-end-stack";
 import { MonthAxis } from "./month-axis";
 import { labelledTicks, monthTicks } from "./month-ticks";
+import { stackRoom } from "./room";
 import { Patterns, SeasonBands, ShadeLayer } from "./time-fills";
 import {
   DOT_TONE,
@@ -51,6 +52,10 @@ const topRoom = (props: TimeLinesProps, readout: Readout) => {
     return 28;
   }
 
+  if (props.y.title !== undefined) {
+    return 28;
+  }
+
   // A right-hand scale's top label sits above its gridline.
   return isRightAxis(props.y) ? 18 : 8;
 };
@@ -63,7 +68,7 @@ const plotMargin = (props: TimeLinesProps, readout: Readout): Margin => {
   const right =
     props.endLabels === undefined
       ? 2
-      : endLabelRoom(
+      : stackRoom(
           endSeriesOf(props, () => 0),
           props.endLabels
         );
@@ -89,6 +94,7 @@ const chartTop = (
     return (
       <Key
         className="mb-3"
+        date={fmtDay(props.series[0].data[index].date)}
         items={props.series.map((s) => ({
           fill: LINE_TONE[s.tone].past,
           label: s.name,
@@ -349,6 +355,11 @@ const Grid = (props: { chart: TimeLinesProps; frame: Frame }) => {
 
   return (
     <>
+      {chart.y.title === undefined ? null : (
+        <Label voice="axis" x={0} y={m.top - 14}>
+          {chart.y.title}
+        </Label>
+      )}
       <ValueGrid
         floor={plotBottom}
         format={chart.y.format ?? String}
@@ -434,12 +445,13 @@ const TimeLinesPlot = (props: {
         <ThresholdRule frame={frame} threshold={chart.threshold} />
       )}
       {chart.endLabels === undefined ? null : (
-        <EndLabels
-          placed={placeEndLabels(endSeriesOf(chart, frame.y), {
+        <StackedEndLabels
+          options={{
             ...chart.endLabels,
             max: frame.plotBottom - 6,
             min: frame.m.top + 6,
-          })}
+          }}
+          series={endSeriesOf(chart, frame.y)}
           x={width - frame.m.right}
         />
       )}
@@ -467,6 +479,53 @@ const TimeLinesPlot = (props: {
   );
 };
 
+/** The plot with one tip over it: the date, then every series, highest first. */
+const PooledPlot = (props: {
+  chart: TimeLinesProps;
+  tex: (name: string) => string;
+  width: number;
+}) => {
+  const { chart, width } = props;
+  const frame = makeFrame(chart, "pooled", props.tex, width);
+  const [primary] = chart.series;
+
+  const stops = primary.data.map((point, key) => ({
+    key,
+    lead: fmtDay(point.date),
+    rows: chart.series
+      .toSorted((a, b) => b.data[key].value - a.data[key].value)
+      .map((s) => ({ name: s.name, value: s.format(s.data[key].value) })),
+    x: frame.x(point.date),
+    y: frame.y(point.value),
+  }));
+
+  return (
+    <div className="relative">
+      <Pointer
+        axis="x"
+        height={chart.height}
+        reach={Infinity}
+        stops={stops}
+        width={width}
+      >
+        {(view) => (
+          <TimeLinesPlot
+            chart={chart}
+            tex={props.tex}
+            readout="pooled"
+            scrub={{
+              bind: () => view.svg,
+              index: view.key ?? chart.rest,
+              isHovering: view.key !== null,
+            }}
+            width={width}
+          />
+        )}
+      </Pointer>
+    </div>
+  );
+};
+
 /** Weekly lines with a scrub cursor: solid before it, evenly dotted after. */
 export const TimeLines = (props: TimeLinesProps) => {
   checkEndLabels(props);
@@ -489,15 +548,19 @@ export const TimeLines = (props: TimeLinesProps) => {
         )
       }
     >
-      {(width) => (
-        <TimeLinesPlot
-          chart={props}
-          tex={tex}
-          readout={readout}
-          scrub={scrub}
-          width={width}
-        />
-      )}
+      {(width) =>
+        readout === "pooled" ? (
+          <PooledPlot chart={props} tex={tex} width={width} />
+        ) : (
+          <TimeLinesPlot
+            chart={props}
+            tex={tex}
+            readout={readout}
+            scrub={scrub}
+            width={width}
+          />
+        )
+      }
     </Chart>
   );
 };

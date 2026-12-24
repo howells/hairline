@@ -1,8 +1,8 @@
-import { scaleQuantize } from "d3-scale";
+import { scaleLinear, scaleQuantize } from "d3-scale";
 import { useState } from "react";
 
 import type { NoteProps } from "../../schema/options";
-import { HEAD_LINE, headerLines } from "../band-labels";
+import { HEAD_LINE } from "../band-labels";
 import { Plot, Tooltip } from "../core";
 import { DimGroup, TipText } from "../hover";
 import { KEY } from "../marks";
@@ -11,19 +11,21 @@ import { ChartSvg } from "../svg";
 import { Label } from "../text";
 import { DotScreen, KeySwatch, PlateLabel } from "../texture";
 import { HALFTONE_R, paint, useTextureIds } from "../texture-ids";
-import { noteSpace, stagger } from "../util";
+import { noteSpace, stagger, wrapWords } from "../util";
 import type { MatrixGlanceData } from "./matrix-heat-glance.data";
-import { labelRoom, textWidth } from "./util-a";
+import { labelRoom, plain, textWidth } from "./util-a";
 
 interface MatrixHeatGlanceProps extends NoteProps {
   data: MatrixGlanceData;
   /** Overrides the natural height (which follows the cell size). */
   height?: number;
-  /** Value domain for the five screens; defaults to 0 – 100. */
+  /** Value domain for the five screens; zero to a round top by default. */
   domain?: [number, number];
   format?: (v: number) => string;
   /** Suffix for the tooltip value, e.g. "% of households". */
   unit?: string;
+  /** Suffix on the key's last range, e.g. "%". */
+  keyUnit?: string;
   /** [row, column] of the hero cell; defaults to the highest value. */
   highlight?: [number, number];
 }
@@ -52,7 +54,99 @@ const KEY_SPACE = KEY.entryGap;
  */
 const snapTile = (v: number) => Math.max(9, Math.floor((v - 5) / 4) * 4 + 5);
 
-const round = (v: number) => `${Math.round(v)}`;
+const whole = (v: number) => plain(Math.round(v));
+
+/** The house slant for headers that cannot sit level, in degrees. */
+const SLANT = 50;
+const SIN = Math.sin((SLANT * Math.PI) / 180);
+const COS = Math.cos((SLANT * Math.PI) / 180);
+
+/** The default height a tall matrix is drawn to, px. */
+const HOUSE_HEIGHT = 500;
+
+const measureHead = (t: string) => textWidth(t, "t-label");
+
+interface Fit {
+  cell: number;
+  /** Each column's header lines; one unbroken line when slanted. */
+  heads: string[][];
+  slant: boolean;
+  /** Room the last slanted headers hang past the grid, px. */
+  over: number;
+}
+
+/**
+ * Tile width and headers. Headers wrap at spaces; where a single word is
+ * wider than its column they all turn to the slant, never breaking a word.
+ */
+const fitColumns = (
+  columns: string[],
+  room: number,
+  gap: number,
+  cap: number
+): Fit => {
+  const nC = columns.length;
+
+  const sized = (over: number) =>
+    snapTile(Math.min(cap, (room - over - gap * (nC - 1)) / nC));
+
+  const level = sized(0);
+
+  if (
+    columns.every((c) =>
+      c.split(" ").every((w) => measureHead(w) <= level + gap - 4)
+    )
+  ) {
+    return {
+      cell: level,
+      heads: columns.map((c) => wrapWords(c, level + gap - 4, measureHead)),
+      over: 0,
+      slant: false,
+    };
+  }
+
+  const over = Math.ceil(
+    Math.max(
+      0,
+      ...columns.map(
+        (c, j) =>
+          measureHead(c) * COS - (nC - 1 - j) * (level + gap) - level / 2
+      )
+    )
+  );
+
+  return {
+    cell: sized(over),
+    heads: columns.map((c) => [c]),
+    over,
+    slant: true,
+  };
+};
+
+/** One column's header: level lines over the column, or one slanted from it. */
+const ColumnHead = (p: {
+  lines: string[];
+  slant: boolean;
+  top: number;
+  x: number;
+}) =>
+  p.lines.map((line, k) => {
+    const y = p.top - 12 - (p.lines.length - 1 - k) * HEAD_LINE;
+
+    return (
+      <Label
+        anchor={p.slant ? "start" : "middle"}
+        key={line}
+        muted
+        transform={p.slant ? `rotate(${-SLANT} ${p.x} ${y})` : undefined}
+        voice="label"
+        x={p.x}
+        y={y}
+      >
+        {line}
+      </Label>
+    );
+  });
 
 interface CellProps {
   dimmed: boolean;
@@ -152,6 +246,8 @@ interface TileRowsProps {
   fillOf: (i: number, j: number) => string;
   format: (v: number) => string;
   gap: number;
+  /** Space between rows. */
+  rowGap: number;
   hero: [number, number];
   hover: Hit | null;
   /** Space between a row's name and its first tile. */
@@ -166,7 +262,7 @@ interface TileRowsProps {
 const TileRows = (p: TileRowsProps) => (
   <g>
     {p.data.rows.map((row, i) => {
-      const cy = p.top + i * (p.pitch + p.gap);
+      const cy = p.top + i * (p.pitch + p.rowGap);
 
       return (
         <g key={row}>
@@ -214,11 +310,15 @@ const binScale = (domain: [number, number]) =>
   scaleQuantize().domain(domain).range([0, 1, 2, 3, 4]);
 
 /** Each bin's range for the key, the unit once on the last. */
-const binLabels = (domain: [number, number], format: (v: number) => string) =>
+const binLabels = (
+  domain: [number, number],
+  format: (v: number) => string,
+  unit: string
+) =>
   DOT_RADII.map((_, k) => {
     const [lo, hi] = binScale(domain).invertExtent(k);
 
-    return `${format(lo)}–${format(hi)}${k === DOT_RADII.length - 1 ? "%" : ""}`;
+    return `${format(lo)}–${format(hi)}${k === DOT_RADII.length - 1 ? unit : ""}`;
   });
 
 /** [row, column] of the highest value. */
@@ -237,24 +337,34 @@ const peakOf = (values: number[][]): [number, number] => {
 };
 
 /**
- * G20 Kit by income. One tile per row and column, each a halftone screen
+ * G20 One tile per row and column, each a halftone screen
  * on paper whose dot grows a step per bin (five bins, pitch 4), the number
  * centred on a paper plate. The one hero tile (the highest value) is solid
  * ink, its number in paper.
  */
 export const MatrixHeatGlance = (props: MatrixHeatGlanceProps) => {
   const { data } = props;
-  const format = props.format ?? round;
-  const unit = props.unit ?? "% of households";
+  const format = props.format ?? whole;
+  const unit = props.unit ?? "";
   const nR = data.rows.length;
   const nC = data.columns.length;
-  const domain = props.domain ?? [0, 100];
+
+  const domain =
+    props.domain ??
+    ([
+      Math.min(0, ...data.values.flat()),
+      scaleLinear()
+        .domain([0, Math.max(...data.values.flat())])
+        .nice(5)
+        .domain()[1],
+    ] satisfies [number, number]);
+
   const shade = binScale(domain);
   const [hr, hc] = props.highlight ?? peakOf(data.values);
   const [hover, setHover] = useState<Hit | null>(null);
   const tex = useTextureIds("heat");
   const screens = DOT_RADII.map((_, k) => paint(tex(`s${k}`)));
-  const keyLabels = binLabels(domain, format);
+  const keyLabels = binLabels(domain, format, props.keyUnit ?? "");
   const label = `Matrix of ${nR} by ${nC}: ${data.rows.map((r, i) => `${r}: ${data.values[i].map((v, j) => `${data.columns[j]} ${format(v)}`).join(", ")}`).join("; ")}`;
 
   return (
@@ -273,30 +383,37 @@ export const MatrixHeatGlance = (props: MatrixHeatGlanceProps) => {
       {(width) => {
         const narrow = width < 480;
         const gap = narrow ? 5 : 10;
+        const rowGap = narrow ? 5 : 4;
         const labelGap = narrow ? 8 : 16;
         // The row names and the grid are one block, centred in the width.
         const names = labelRoom(data.rows);
 
-        const cell = snapTile(
-          Math.min(80, (width - names - labelGap - gap * (nC - 1)) / nC)
+        const { cell, heads, over, slant } = fitColumns(
+          data.columns,
+          width - names - labelGap,
+          gap,
+          64
         );
 
         const gridW = cell * nC + gap * (nC - 1);
 
         const x0 = Math.round(
-          (width - names - labelGap - gridW) / 2 + names + labelGap
+          (width - names - labelGap - gridW - over) / 2 + names + labelGap
         );
 
-        // Names wider than their column wrap over it, never onto a neighbour's line.
-        const heads = data.columns.map((c) =>
-          headerLines(c, cell + gap - 4, (t) => textWidth(t, "t-label"))
+        const top = slant
+          ? Math.ceil(labelRoom(data.columns) * SIN) + 24
+          : 26 + (Math.max(...heads.map((h) => h.length)) - 1) * HEAD_LINE;
+
+        // A tall matrix closes its rows up to fit the house card.
+        const pitch = snapTile(
+          Math.min(
+            cell * 0.86,
+            ((props.height ?? HOUSE_HEIGHT) - top - 50 - rowGap * (nR - 1)) / nR
+          )
         );
 
-        const top =
-          26 + (Math.max(...heads.map((h) => h.length)) - 1) * HEAD_LINE;
-
-        const pitch = snapTile(Math.min(cell * 0.86, 76));
-        const keyY = top + nR * pitch + gap * (nR - 1) + 18;
+        const keyY = top + nR * pitch + rowGap * (nR - 1) + 18;
 
         const height =
           props.height ??
@@ -316,20 +433,15 @@ export const MatrixHeatGlance = (props: MatrixHeatGlanceProps) => {
                 <DotScreen key={r} id={tex(`s${k}`)} r={r} tone="fill-l3" />
               ))}
             </defs>
-            {data.columns.map((c, j) =>
-              heads[j].map((line, k) => (
-                <Label
-                  anchor="middle"
-                  key={`${c}-${line}`}
-                  muted
-                  voice="label"
-                  x={x0 + j * (cell + gap) + cell / 2}
-                  y={top - 12 - (heads[j].length - 1 - k) * HEAD_LINE}
-                >
-                  {line}
-                </Label>
-              ))
-            )}
+            {data.columns.map((c, j) => (
+              <ColumnHead
+                key={c}
+                lines={heads[j]}
+                slant={slant}
+                top={top}
+                x={x0 + j * (cell + gap) + cell / 2}
+              />
+            ))}
             <TileRows
               cell={cell}
               data={data}
@@ -338,6 +450,7 @@ export const MatrixHeatGlance = (props: MatrixHeatGlanceProps) => {
               }
               format={format}
               gap={gap}
+              rowGap={rowGap}
               hero={[hr, hc]}
               hover={hover}
               labelGap={labelGap}

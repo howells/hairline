@@ -1,8 +1,8 @@
 import { useMemo, useState } from "react";
 
 import type { NoteProps } from "../../schema/options";
-import { Plot, Tooltip } from "../core";
-import { TipText } from "../hover";
+import { Plot } from "../core";
+import { plain } from "../glance/util-a";
 import { RING_STEP } from "../marks";
 import { NetworkLive, PlacedCaption, SelectedRing } from "../network";
 import { FOCUS_RING, useNodeSelection } from "../network-select";
@@ -30,12 +30,14 @@ interface CircularGraphProps extends NoteProps {
   height?: number;
   /** Node id(s) labelled at rest; defaults to the two largest of each group. */
   highlight?: string | string[];
-  /** Word after the neighbour count in the tooltip, e.g. "borders shown". */
+  /** Word after a node's link count in its caption, e.g. "borders shown". */
   linkUnit?: string;
-  /** Unit after a node's size in the tooltip. */
+  /** Unit after a node's size in its caption. */
   sizeUnit?: string;
   /** Node id selected until the pointer or keys choose another; everything fades out from it by links. */
   selected?: string;
+  /** The accessible name; the default reads the data. */
+  title?: string;
 }
 
 /** A node placed on the ring. */
@@ -78,18 +80,8 @@ interface RingLayout {
   R: number;
 }
 
-interface RingTip {
-  /** Upper-half nodes take the tip below them: inside the ring, clear of their label. */
-  below: boolean;
-  id: string;
-  linked: number;
-  size: number;
-  x: number;
-  y: number;
-}
-
 /**
- * Lightness is data: the most collaborative groups are brightest on the dark
+ * Lightness is data: the best-linked groups are brightest on the dark
  * card, a fill tone per pair of ranks. Ink is kept for the hero.
  */
 const LADDER = [
@@ -111,10 +103,6 @@ const CHORD_OPACITY = 0.14;
 
 const chordWidth = (weight: number, maxWeight: number) =>
   weight / maxWeight > 0.5 ? 1.5 : 1;
-
-/** How far inside the ring a node's tooltip sits: a small inset, plus a reach at the sides. */
-const TIP_INSET = 4;
-const TIP_REACH = 110;
 
 /** Largest pointer target worth giving a node: 22px radius, a 44px circle. */
 const HIT_MAX = 22;
@@ -203,9 +191,9 @@ const axisRadius = (room: number, spike: number, along: number) => {
 
 /** The ring's centre on the axis: the name's side gets its room, the slack is shared. */
 const axisCentre = (room: number, spike: number, along: number, R: number) => {
-  const plain = R + SMALL_MARGIN;
-  const named = Math.max(plain, (R + spike) * Math.abs(along));
-  const [lo, hi] = along < 0 ? [named, plain] : [plain, named];
+  const bare = R + SMALL_MARGIN;
+  const named = Math.max(bare, (R + spike) * Math.abs(along));
+  const [lo, hi] = along < 0 ? [named, bare] : [bare, named];
 
   return lo + (room - lo - hi) / 2;
 };
@@ -442,6 +430,8 @@ const RingBase = (props: { layout: RingLayout; small: boolean }) => {
  * names: there is no room round the ring for them.
  */
 const FocusLayer = (props: {
+  /** The node's size and link count, the caption's third line. */
+  facts: string;
   layout: RingLayout;
   small: boolean;
   steps: ReadonlyMap<string, Step>;
@@ -469,7 +459,12 @@ const FocusLayer = (props: {
 
   const spot = captionSpot(
     props.layout,
-    { h: 28, w: Math.max(sansWidth(bead.id, 11), sansWidth(note, 11)) + 8 },
+    {
+      h: 42,
+      w:
+        Math.max(...[bead.id, note, props.facts].map((t) => sansWidth(t, 11))) +
+        8,
+    },
     beads,
     chords.map((c) => c.curve)
   );
@@ -505,25 +500,58 @@ const FocusLayer = (props: {
       <SelectedRing cx={bead.x} cy={bead.y} r={bead.r} />
       {!props.small &&
         direct.map((n) => <BeadLabel bead={n.b} bright={false} key={n.b.id} />)}
-      <PlacedCaption name={bead.id} note={note} {...spot} />
+      <PlacedCaption name={bead.id} note={note} x={spot.x} y={spot.y - 7} />
+      <Label anchor="middle" muted voice="axis" x={spot.x} y={spot.y + 18}>
+        {props.facts}
+      </Label>
     </g>
   );
 };
 
-/** Upper-half nodes take the tip below them: inside the ring, clear of the caption and labels. */
-const tipOf = (bead: Bead): RingTip => {
-  const [cos, sin] = [Math.cos(bead.angle), Math.sin(bead.angle)];
-  const inward = bead.r + TIP_INSET + TIP_REACH * Math.abs(cos);
+/** Line height of the neighbour list under a small ring, and the air over it. */
+const LIST_LINE = 14;
+const LIST_GAP = 10;
 
-  return {
-    below: sin < 0,
-    id: bead.id,
-    linked: bead.degree,
-    size: bead.size,
-    x: bead.x - inward * cos,
-    y: bead.y - inward * sin,
-  };
+/** Names set in centred lines that fit the width; a name is never split. */
+const nameLines = (names: string[], width: number) => {
+  const lines: string[] = [];
+
+  for (const name of names) {
+    const last = lines.at(-1);
+
+    if (
+      last !== undefined &&
+      sansWidth(`${last} · ${name}`, 11) <= width - 16
+    ) {
+      lines[lines.length - 1] = `${last} · ${name}`;
+    } else {
+      lines.push(name);
+    }
+  }
+
+  return lines;
 };
+
+/** The direct neighbours of one node, listed under a ring too small to name them. */
+const NeighbourList = (props: {
+  lines: string[];
+  width: number;
+  y: number;
+}) => (
+  <g className="pointer-events-none">
+    {props.lines.map((line, k) => (
+      <Label
+        anchor="middle"
+        key={line}
+        voice="label"
+        x={props.width / 2}
+        y={props.y + LIST_GAP + k * LIST_LINE}
+      >
+        {line}
+      </Label>
+    ))}
+  </g>
+);
 
 const RingSvg = (props: {
   data: RingData;
@@ -536,6 +564,7 @@ const RingSvg = (props: {
   selected?: string;
   sizeUnit?: string;
   take: number;
+  title?: string;
   width: number;
 }) => {
   const { data, highlight, take, width } = props;
@@ -543,8 +572,26 @@ const RingSvg = (props: {
   const sel = useNodeSelection(props.selected);
   // Notes and ring shrink with the column: no empty bands on a phone.
   const noteH = noteSpace(props.note, width - 16, 18);
-  const height = Math.min(props.height, width + (small ? 60 : 168) + noteH);
-  const plotH = height - noteH;
+  const plotH = Math.min(props.height, width + (small ? 60 : 168));
+
+  // Room for the longest list, so choosing a node never moves the page.
+  const listH = useMemo(() => {
+    const adjacency = adjacencyOf(
+      data.nodes.map((n) => n.id),
+      data.links
+    );
+
+    const most = Math.max(
+      0,
+      ...[...adjacency.values()].map(
+        (names) => nameLines([...names], width).length
+      )
+    );
+
+    return small ? most * LIST_LINE + LIST_GAP : 0;
+  }, [data, small, width]);
+
+  const height = plotH + listH + noteH;
 
   const layout = useMemo(
     () => layoutRing(data, width, plotH, highlight),
@@ -557,7 +604,10 @@ const RingSvg = (props: {
     [layout, small, take]
   );
 
-  const label = `Land borders: ${data.nodes.length} countries on a ring, ${data.links.length} shared borders`;
+  const label =
+    props.title ??
+    `${data.nodes.length} nodes on a ring, ${data.links.length} links`;
+
   const ids = layout.beads.map((b) => b.id);
 
   const bound = sel.bind({
@@ -577,14 +627,23 @@ const RingSvg = (props: {
       ? null
       : stepsFrom(adjacencyOf(ids, data.links), focus.id);
 
-  const tip = focus === undefined || !sel.chosen ? null : tipOf(focus);
+  const facts =
+    focus === undefined
+      ? ""
+      : `${[props.format(focus.size), props.sizeUnit].filter(Boolean).join(" ")} · ${focus.degree} ${props.linkUnit ?? "links"}`;
+
+  // With nothing chosen the list names the hero's neighbours, its links in ink.
+  const listed = focus ?? layout.beads.find((b) => b.hero);
+
+  const names =
+    listed === undefined ? [] : (layout.neighbours.get(listed.id) ?? []);
 
   return (
     <div className="relative">
       <ChartSvg
         className={`group/ring cursor-pointer ${FOCUS_RING}`}
         data-focus={steps !== null}
-        desc="Arrow keys step through the countries; Escape clears."
+        desc="Arrow keys step through the nodes; Escape clears."
         height={height}
         label={label}
         leave={bound.leave}
@@ -594,30 +653,27 @@ const RingSvg = (props: {
         {base}
         {steps === null ? null : (
           <FocusLayer
+            facts={facts}
             layout={layout}
             small={small}
             steps={steps}
             width={width}
           />
         )}
+        {small ? (
+          <NeighbourList
+            lines={nameLines(names, width)}
+            width={width}
+            y={plotH}
+          />
+        ) : null}
         <FootNote height={height} text={props.note} width={width} />
       </ChartSvg>
-      {tip === null ? null : (
-        <Tooltip place={tip.below ? "below" : "above"} x={tip.x} y={tip.y}>
-          <TipText
-            facts={[
-              `${props.format(tip.size)} ${props.sizeUnit ?? "land neighbours"}`,
-              `${tip.linked} ${props.linkUnit ?? "shown"}`,
-            ]}
-            lead={tip.id}
-          />
-        </Tooltip>
-      )}
       <NetworkLive
         text={
           focus === undefined || steps === null
             ? ""
-            : `${focus.id}: ${reachText(steps)}`
+            : `${focus.id}: ${reachText(steps)}, ${facts}`
         }
       />
     </div>
@@ -625,15 +681,14 @@ const RingSvg = (props: {
 };
 
 /**
- * B1 Land borders (big). Countries sit on a ring grouped by continent, dot area =
- * land neighbours; links curve inside the ring like chords. Hover, tap or
+ * B1 Nodes sit on a ring grouped together, dot area = size; links curve inside the ring like chords. Hover, tap or
  * arrow to a node and everything fades out from it by links: it and its direct
  * borders in ink, two steps in a mid tone, the rest near the paper, with its
  * name and reach beside it; click empty space to replay the entry.
  */
 export const CircularGraph = (props: CircularGraphProps) => {
   const { data } = props;
-  const format = props.format ?? String;
+  const format = props.format ?? plain;
   const [take, setTake] = useState(0);
 
   return (
@@ -642,7 +697,7 @@ export const CircularGraph = (props: CircularGraphProps) => {
         <RingSvg
           data={data}
           format={format}
-          height={props.height ?? 560}
+          height={props.height ?? 660}
           highlight={props.highlight}
           linkUnit={props.linkUnit}
           note={props.unitNote}
@@ -652,6 +707,7 @@ export const CircularGraph = (props: CircularGraphProps) => {
           selected={props.selected}
           sizeUnit={props.sizeUnit}
           take={take}
+          title={props.title}
           width={width}
         />
       )}

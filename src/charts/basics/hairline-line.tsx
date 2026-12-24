@@ -1,4 +1,3 @@
-import { dayTickLabels } from "../../lib/format";
 import type { ValueAxis } from "../../schema/daily";
 import { resolveDateFormat } from "../../schema/format";
 import type { HairlineLineProps } from "../../schema/hairline-line";
@@ -20,7 +19,7 @@ import { ReferenceBands, ReferenceOverlay } from "../references";
 import { HRule, Stem, VRule } from "../rules";
 import { scoped, chartTable, plotOptions } from "../shared-options";
 import { ChartSvg } from "../svg";
-import { Label, XLabels } from "../text";
+import { Label } from "../text";
 import { DottedLine } from "../texture";
 import { TEXTURE_PITCH } from "../texture-ids";
 import { stagger } from "../util";
@@ -40,6 +39,7 @@ import {
   valueAt,
 } from "./daily-readings";
 import type { Reading, Series } from "./daily-readings";
+import { DayAxis } from "./day-axis";
 import { ForecastRule, IntervalBands, IntervalNames } from "./interval-marks";
 import { bandsOf, forecastAt, intervalTable } from "./intervals";
 import type { Band } from "./intervals";
@@ -66,7 +66,7 @@ const dotClass = (
       return hollow ? "stroke-hero" : "fill-hero";
     }
 
-    return hollow ? "stroke-l5" : "fill-l5";
+    return hollow ? "stroke-l4" : "fill-l4";
   }
 
   return contextClass(context, hollow ? "stroke" : "fill");
@@ -235,28 +235,6 @@ interface SvgProps {
   title: string | undefined;
   width: number;
 }
-
-/** Monday ticks, the month printed on the first and where it changes. */
-const DayAxis = ({
-  frame,
-  readings,
-}: {
-  frame: Frame;
-  readings: Reading[];
-}) => {
-  const mondays = readings.flatMap((r, i) =>
-    r.date.getUTCDay() === 1 ? [i] : []
-  );
-
-  const labels = dayTickLabels(mondays.map((i) => readings[i].date));
-
-  return (
-    <XLabels
-      ticks={mondays.map((i, k) => ({ label: labels[k], x: frame.x(i) }))}
-      y={frame.floor + 20}
-    />
-  );
-};
 
 interface LayersProps {
   avoid: Spot[];

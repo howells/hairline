@@ -1,23 +1,23 @@
 import { scaleLinear } from "d3-scale";
 import type { ScaleLinear } from "d3-scale";
 
-import { Plot, Tooltip } from "../core";
+import { fmtNumber } from "../../lib/format";
+import { Plot } from "../core";
 import { DataTable } from "../data-table";
 import { useHover } from "../hooks";
-import { DimGroup, HitRect, TipText } from "../hover";
+import { DimGroup, HitRect } from "../hover";
 import { Bar } from "../markers";
 import { ChartSvg } from "../svg";
 import { Label } from "../text";
 import { Hatch } from "../texture";
 import { paint, useTextureIds } from "../texture-ids";
 import { sansWidth, stagger } from "../util";
-import { pyramidSides } from "./pyramid.data";
 import type { PyramidDatum } from "./pyramid.data";
 
 interface PyramidProps {
   /** One band each, from the top down. */
   data: PyramidDatum[];
-  /** How a value prints. */
+  /** How a value prints; a grouped number by default. */
   format?: (v: number) => string;
   /** Fixed height in px. Without it the chart is as tall as its rows need. */
   height?: number;
@@ -120,12 +120,11 @@ const Band = (p: BandProps) => {
  */
 export const Pyramid = (props: PyramidProps) => {
   const { data } = props;
-  const sides = props.sides ?? pyramidSides;
-  const format = props.format ?? String;
+  const sides = props.sides ?? ["Left", "Right"];
+  const format = props.format ?? fmtNumber;
   const height = props.height ?? TOP + ROW * data.length + NAMES;
   const hover = useHover<number>();
   const tex = useTextureIds("pyramid");
-  const hovered = hover.at === null ? undefined : data[hover.at.key];
 
   const label = data
     .map(
@@ -137,19 +136,6 @@ export const Pyramid = (props: PyramidProps) => {
   return (
     <Plot
       width={props.width}
-      overlay={
-        hover.at === null || hovered === undefined ? null : (
-          <Tooltip clear={40} place="beside" x={hover.at.x} y={hover.at.y}>
-            <TipText
-              facts={[
-                `${sides[0]} ${format(hovered.left)}`,
-                `${sides[1]} ${format(hovered.right)}`,
-              ]}
-              lead={hovered.label}
-            />
-          </Tooltip>
-        )
-      }
       table={
         <DataTable
           caption={`${sides[0]} and ${sides[1]} by band`}
@@ -205,7 +191,7 @@ export const Pyramid = (props: PyramidProps) => {
                   hatch={tex("hatch")}
                   index={i}
                   key={d.label}
-                  handleHover={hover.enter(i, edgeR + x(d.right), cy)}
+                  handleHover={hover.enter(i)}
                   pitch={pitch}
                   width={width}
                   x={x}

@@ -3,6 +3,9 @@ import { utcFormat } from "d3-time-format";
 
 export const fmtInt = format(",.0f");
 
+/** A plain grouped number, the neutral default: "3,100", "1.2". */
+export const fmtNumber = format(",.12~r");
+
 /** Thousands-grouped, to a fixed number of decimals. */
 export const fixedFormat = (decimals: number) => format(`,.${decimals}f`);
 

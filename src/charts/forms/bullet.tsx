@@ -1,5 +1,6 @@
 import { scaleLinear } from "d3-scale";
 
+import { fmtNumber } from "../../lib/format";
 import { Plot, Tooltip } from "../core";
 import { DataTable } from "../data-table";
 import { useHover } from "../hooks";
@@ -13,7 +14,7 @@ import type { BulletDatum } from "./bullet.data";
 
 interface BulletProps {
   data: BulletDatum[];
-  /** How a value prints. */
+  /** How a value prints; a grouped number by default. */
   format?: (v: number) => string;
   /** Fixed height in px. Without it the chart is as tall as its rows need. */
   height?: number;
@@ -26,9 +27,12 @@ const BAND = 20;
 const BAR = 8;
 const TICK = 26;
 
-/** Distance from one row's ranges to the next, and the space above the first. */
-const PITCH = 56;
-const TOP = 4;
+/**
+ * Distance from one row's ranges to the next, and the space above the first:
+ * each leaves the tip a clear line over its row.
+ */
+const PITCH = 80;
+const TOP = 40;
 
 /** The ranges darken toward the poor end; the last is the paper itself. */
 const RANGE_FILL = ["fill-l4", "fill-l5"] as const;
@@ -43,6 +47,13 @@ interface RowProps {
   right: number;
   width: number;
 }
+
+/** A row in words: "3,100 of 3,000 members". */
+const reading = (d: BulletDatum, format: (v: number) => string) => {
+  const figures = `${format(d.value)} of ${format(d.target)}`;
+
+  return d.unit === undefined ? figures : `${figures} ${d.unit}`;
+};
 
 const Row = (props: RowProps) => {
   const { datum, index } = props;
@@ -63,7 +74,7 @@ const Row = (props: RowProps) => {
     <DimGroup
       dim={props.dim}
       onPointerEnter={() => {
-        props.onHover(x(datum.value), top + BAND);
+        props.onHover(x(datum.value), top + 6);
       }}
     >
       <HitRect
@@ -118,7 +129,7 @@ const Row = (props: RowProps) => {
         x={x0}
         y={top + BAND + 16}
       >
-        {`${props.format(datum.value)} of ${props.format(datum.target)}`}
+        {reading(datum, props.format)}
       </Label>
     </DimGroup>
   );
@@ -150,28 +161,20 @@ export const Bullet = (props: BulletProps) => {
     check(d);
   }
 
-  const format = props.format ?? String;
+  const format = props.format ?? fmtNumber;
   const height = props.height ?? TOP + PITCH * data.length - 8;
   const hover = useHover<number>();
   const hovered = hover.at === null ? undefined : data[hover.at.key];
 
-  const label = data
-    .map((d) => `${d.label}: ${format(d.value)} of ${format(d.target)}`)
-    .join(", ");
+  const label = data.map((d) => `${d.label}: ${reading(d, format)}`).join(", ");
 
   return (
     <Plot
       width={props.width}
       overlay={
         hover.at === null || hovered === undefined ? null : (
-          <Tooltip place="below" x={hover.at.x} y={hover.at.y}>
-            <TipText
-              facts={[
-                `${format(hovered.value)} of ${format(hovered.target)}`,
-                pct(hovered),
-              ]}
-              lead={hovered.label}
-            />
+          <Tooltip x={hover.at.x} y={hover.at.y}>
+            <TipText facts={[pct(hovered)]} lead={hovered.label} />
           </Tooltip>
         )
       }
@@ -180,7 +183,7 @@ export const Bullet = (props: BulletProps) => {
           caption="Measures against targets"
           columns={["Label", "Value", "Target", "Ranges, to"]}
           rows={data.map((d) => [
-            d.label,
+            d.unit === undefined ? d.label : `${d.label} (${d.unit})`,
             format(d.value),
             format(d.target),
             d.ranges.map(format).join(", "),

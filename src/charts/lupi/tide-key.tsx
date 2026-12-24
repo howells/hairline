@@ -10,14 +10,16 @@ import { argMax } from "./util-b";
 interface TideKeyProps {
   data: BarcodeDatum[];
   day: (d: Date) => string;
+  /** What the dot and the stem's foot stand for. */
+  ends: [string, string];
   format: (v: number) => string;
   width: number;
 }
 
-/** A day's low water: its own, else the chart's 90% of the high. */
-const lowOf = (d: BarcodeDatum) => d.low ?? d.value * 0.9;
+/** Foot of a day's stem: its own low, else zero. */
+const lowOf = (d: BarcodeDatum) => d.low ?? 0;
 
-/** The day the key draws: the highest high water, the chart's hero. */
+/** The day the key draws: the highest value, the chart's hero. */
 export const TideKey = (props: TideKeyProps) => {
   const { data } = props;
 
@@ -30,28 +32,28 @@ export const TideKey = (props: TideKeyProps) => {
   const box = glyphBox(props.width);
   const top = box.cy - box.size / 2;
 
-  // The chart's own scale: lowest low to highest high, over the barcode's height.
+  // The chart's own scale, zero included, over the barcode's height.
   const y = scaleLinear()
     .domain([
-      Math.min(...data.map(lowOf)),
-      Math.max(...data.map((d) => d.value)),
+      Math.min(0, ...data.map(lowOf), ...data.map((d) => d.value)),
+      Math.max(0, ...data.map((d) => d.value)),
     ])
     .range([top + box.size - 6, top + 22]);
 
   return (
     <GlyphKey
       box={box}
-      label={`How to read one day: ${props.day(day.date)}, high ${props.format(day.value)}, low ${props.format(low)}`}
+      label={`How to read one day: ${props.day(day.date)}, ${props.ends[0]} ${props.format(day.value)}, ${props.ends[1]} ${props.format(low)}`}
       parts={[
         {
           at: [box.cx, y(day.value)],
           detail: `Dot, ${props.format(day.value)}`,
-          name: "High water",
+          name: props.ends[0],
         },
         {
           at: [box.cx, y(low)],
           detail: `Stem foot, ${props.format(low)}`,
-          name: "Low water",
+          name: props.ends[1],
         },
         {
           at: [box.cx, top + 2],

@@ -4,19 +4,17 @@ import { arc } from "d3-shape";
 import { useMemo } from "react";
 import type { PointerEvent } from "react";
 
+import { fmtNumber } from "../../lib/format";
 import { Plot, Tooltip } from "../core";
 import { FlowGradient } from "../flow";
 import { useHover, useSvgId } from "../hooks";
 import type { Hover } from "../hooks";
-import { DimGroup, TipText } from "../hover";
+import { DimGroup } from "../hover";
 import { ChartSvg } from "../svg";
 import { Label } from "../text";
 import { paint, TEXTURE_PITCH } from "../texture-ids";
 import { sansWidth, stagger, sum } from "../util";
 import type { SharedWork } from "./chord-ring.data";
-
-/** Millions of pounds as billions ("£59.2bn"). */
-const fmtBn = (v: number) => `£${(v / 1000).toFixed(1)}bn`;
 
 /** Room outside the ring for the horizontal group names. */
 const LABEL_ROOM = 66;
@@ -316,10 +314,34 @@ const teamAt = (geometry: Geometry, angle: number) => {
     .toSorted((a, b) => off(a) - off(b))[0];
 };
 
+/** How far in from its corner the leader stops, under or over the tip. */
+const CORNER = { x: 48, y: 52 };
+
+/** A 1px leader from a sector's rim to the tip in the corner. */
+const Leader = (props: {
+  angle: number;
+  r: number;
+  to: { x: number; y: number };
+}) => {
+  const from = polar(props.angle, props.r);
+
+  return (
+    <line
+      className="rule shape-smooth"
+      x1={from.x}
+      x2={props.to.x - Math.sign(Math.sin(props.angle)) * CORNER.x}
+      y1={from.y}
+      y2={props.to.y - Math.sign(props.to.y) * CORNER.y}
+    />
+  );
+};
+
 /** The ring at one width: geometry built once per size, focus moved by the pointer. */
 const ChordSvg = (props: {
   data: SharedWork;
+  format: (v: number) => string;
   hover: Hover<number>;
+  title: string | undefined;
   totals: number[];
   width: number;
 }) => {
@@ -331,7 +353,10 @@ const ChordSvg = (props: {
   const cx = centreOf(data, r, width);
   const cy = Math.round(size / 2);
   const geometry = useMemo(() => geometryOf(data, r), [data, r]);
-  const label = `UK goods exports in 2025 between ${data.teams.length} partners and kinds of goods; ${data.teams[busiest]} is the largest, ${fmtBn(totals[busiest])}`;
+
+  const label =
+    props.title ??
+    `Flows between ${data.teams.length} groups; ${data.teams[busiest]} is the largest, ${props.format(totals[busiest])}`;
 
   const onMove = (e: PointerEvent<SVGSVGElement>) => {
     const box = e.currentTarget.getBoundingClientRect();
@@ -349,8 +374,15 @@ const ChordSvg = (props: {
       return;
     }
 
-    const p = polar(middle(g), r);
-    hover.show(g.index, cx + p.x, cy + p.y - 12);
+    // The tip stands in the corner of the plot on the sector's side, clear of
+    // the ring; a leader ties it to the sector.
+    const mid = middle(g);
+
+    hover.show(
+      g.index,
+      Math.sin(mid) >= 0 ? width : 0,
+      Math.cos(mid) >= 0 ? 0 : size
+    );
   };
 
   return (
@@ -373,6 +405,13 @@ const ChordSvg = (props: {
             />
           ))}
         </defs>
+        {hover.key === null || hover.at === null ? null : (
+          <Leader
+            angle={middle(geometry.groups[hover.key].group)}
+            r={r}
+            to={{ x: hover.at.x - cx, y: hover.at.y - cy }}
+          />
+        )}
         <Ring
           data={data}
           flowId={(k) => `${flow}-${k}`}
@@ -387,16 +426,23 @@ const ChordSvg = (props: {
 };
 
 /**
- * O6 Goods exports. Partners and kinds of goods on a thin ring; every pair that trades is
+ * O6 Chord ring. Groups on a thin ring; every pair with a flow is
  * tied by a bundle of one to three hairlines through the centre, more
- * threads for more pounds, so the ring reads as an engraved web on paper.
+ * threads for a bigger flow, so the ring reads as an engraved web on paper.
  * The busiest group is the ink hero, its pairs drawn as ribbons filled with
  * a gradient of the ink, dark at the source and fading to the target, so
  * direction reads without arrows; hovering another group crossfades the
  * ribbons to its pairs and dims the threads.
  */
-export const ChordRing = (props: { data: SharedWork }) => {
+export const ChordRing = (props: {
+  data: SharedWork;
+  /** How a group's total prints; a grouped number by default. */
+  format?: (v: number) => string;
+  /** The accessible name. */
+  title?: string;
+}) => {
   const { data } = props;
+  const format = props.format ?? fmtNumber;
   const hover = useHover<number>();
   const totals = data.matrix.map((row) => sum(row));
 
@@ -405,16 +451,21 @@ export const ChordRing = (props: { data: SharedWork }) => {
       overlay={
         hover.at === null ? null : (
           <Tooltip x={hover.at.x} y={hover.at.y}>
-            <TipText
-              facts={[fmtBn(totals[hover.at.key])]}
-              lead={data.teams[hover.at.key]}
-            />
+            <b>{data.teams[hover.at.key]}</b>
+            <span className="block">{format(totals[hover.at.key])}</span>
           </Tooltip>
         )
       }
     >
       {(width) => (
-        <ChordSvg data={data} hover={hover} totals={totals} width={width} />
+        <ChordSvg
+          data={data}
+          format={format}
+          hover={hover}
+          title={props.title}
+          totals={totals}
+          width={width}
+        />
       )}
     </Plot>
   );

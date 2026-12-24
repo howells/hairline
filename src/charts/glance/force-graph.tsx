@@ -18,7 +18,7 @@ import type { NoteProps } from "../../schema/options";
 import { Plot, Tooltip } from "../core";
 import { useReducedMotion, useReveal } from "../hooks";
 import { HitCircle, TipText } from "../hover";
-import { NetworkLive, NodeCaption } from "../network";
+import { NetworkLive, NodeCaption, PlacedCaption } from "../network";
 import { FOCUS_RING, useNodeSelection } from "../network-select";
 import {
   REACH,
@@ -36,10 +36,10 @@ import type { Step } from "../network-steps";
 import { FootNote } from "../plot-note";
 import { ChartSvg } from "../svg";
 import { Label } from "../text";
-import { noteSpace } from "../util";
+import { clamp, noteSpace } from "../util";
 import type { ForceLink, ForceNode } from "./force-graph.data";
 import { LinkBundle } from "./link-bundle";
-import { textWidth } from "./util-a";
+import { plain, textWidth } from "./util-a";
 import { bundleLines } from "./util-b";
 
 interface ForceGraphProps extends NoteProps {
@@ -85,8 +85,6 @@ const labelLeft = (n: SimNode) => {
 
   return !n.hub && dx < -0.4 * Math.hypot(dx, dy);
 };
-
-const defaultFormat = (v: number) => `${v.toFixed(1)} m³/s`;
 
 /** Nodes sized by sqrt(value); the hub is the biggest. */
 const buildGraph = (nodes: ForceNode[], links: ForceLink[]): Graph => {
@@ -356,10 +354,23 @@ const ForceDot = ({
   </g>
 );
 
+/** A node captioned at rest, and what its caption says. */
+interface Captioned {
+  id: string | null;
+  note: string;
+}
+
 /** How far a node and its name reach left and right of its centre. */
-const reach = (n: SimNode, scale: number) => {
+const reach = (n: SimNode, scale: number, caption: Captioned) => {
   const r = n.r * scale;
-  const name = n.hub ? 0 : LABEL_GAP + textWidth(n.datum.id, "t-label");
+
+  // The preselected node carries its reach beside it, wider than its name.
+  const text = Math.max(
+    textWidth(n.datum.id, "t-label"),
+    n.datum.id === caption.id ? textWidth(caption.note, "t-axis") : 0
+  );
+
+  const name = n.hub ? 0 : LABEL_GAP + text;
   const left = labelLeft(n);
 
   return { left: r + (left ? name : 0), right: r + (left ? 0 : name) };
@@ -369,13 +380,14 @@ const reach = (n: SimNode, scale: number) => {
 const centring = (
   nodes: SimNode[],
   scale: number,
-  at: (n: SimNode) => number
+  at: (n: SimNode) => number,
+  caption: Captioned
 ) => {
   let min = Infinity;
   let max = -Infinity;
 
   for (const n of nodes) {
-    const { left, right } = reach(n, scale);
+    const { left, right } = reach(n, scale, caption);
     min = Math.min(min, at(n) - left);
     max = Math.max(max, at(n) + right);
   }
@@ -391,7 +403,7 @@ const describe = (graph: Graph, format: (v: number) => string) => {
     n.hub ? [] : [`${n.datum.id} ${format(n.datum.value)}`]
   );
 
-  return `${hub?.datum.id ?? "Hub"} linked to ${graph.nodes.length - 1} tributaries: ${rest.join(", ")}. Drag a node to move it.`;
+  return `${hub?.datum.id ?? "Hub"} linked to ${graph.nodes.length - 1} nodes: ${rest.join(", ")}. Drag a node to move it.`;
 };
 
 /** The node under a point, or within `within` px of its edge, as the graph is drawn. */
@@ -490,6 +502,70 @@ const dragHandlers = (
   },
 });
 
+/** Height of the caption's own block under a phone's graph, px. */
+const CAPTION_BLOCK = 40;
+
+/**
+ * The selected node's name and reach: beside it, or, where there is a block
+ * for it, under the graph with a leader back to the node.
+ */
+const Caption = (props: {
+  block: number;
+  floor: number;
+  name: string;
+  note: string;
+  r: number;
+  width: number;
+  x: number;
+  y: number;
+}) => {
+  if (props.block === 0) {
+    return <NodeCaption {...props} />;
+  }
+
+  const half = Math.ceil(textWidth(props.note, "t-axis") / 2) + 2;
+  const x = clamp(props.x, half, props.width - half);
+  const top = props.floor + 12;
+
+  return (
+    <g className="pointer-events-none">
+      <line
+        className="rule"
+        x1={props.x}
+        x2={x}
+        y1={props.y + props.r + 4}
+        y2={top - 10}
+      />
+      <PlacedCaption name={props.name} note={props.note} x={x} y={top} />
+    </g>
+  );
+};
+
+interface CaptionRoom {
+  block: number;
+  caption: Captioned;
+}
+
+/**
+ * Room for the preselected node's caption: beside it on a wide plot, and on a
+ * phone a block of its own under the graph.
+ */
+const useCaptionRoom = (
+  graph: Parameters<typeof useSteps>[0],
+  selected: string | undefined,
+  narrow: boolean
+): CaptionRoom => {
+  const atRest = useSteps(graph, selected ?? null);
+
+  return {
+    block: narrow && selected !== undefined ? CAPTION_BLOCK : 0,
+    caption: {
+      id: narrow ? null : (selected ?? null),
+      note: atRest === null ? "" : reachText(atRest),
+    },
+  };
+};
+
 const ForceField = (props: FieldProps) => {
   const { width, height } = props;
   const wrap = useRef<HTMLDivElement>(null);
@@ -497,7 +573,9 @@ const ForceField = (props: FieldProps) => {
   const reduced = useReducedMotion();
   const sel = useNodeSelection(props.selected);
   const [dragging, setDragging] = useState<SimNode | null>(null);
-  const scale = width < 460 ? 0.78 : 1;
+  const narrow = width < 460;
+  // A wide plot spreads the spokes to use its room.
+  const scale = narrow ? 0.78 : clamp(1, width / 480, 1.3);
 
   const graph = useMemo(
     () => buildGraph(props.nodes, props.links),
@@ -507,9 +585,10 @@ const ForceField = (props: FieldProps) => {
   const { redraw, simRef } = useForce(graph, scale, shown, reduced);
   const cx = width / 2;
   const cy = height / 2 - noteSpace(props.note, width - 16, 16) / 2;
+  const { block, caption } = useCaptionRoom(graph, props.selected, narrow);
 
   const clampX = (n: SimNode, x: number) => {
-    const { left, right } = reach(n, scale);
+    const { left, right } = reach(n, scale, caption);
 
     return Math.max(-cx + left, Math.min(cx - right, x));
   };
@@ -521,7 +600,7 @@ const ForceField = (props: FieldProps) => {
   const [held, setHeld] = useState<number | null>(null);
 
   const shift =
-    held ?? centring(graph.nodes, scale, (n) => clampX(n, n.x ?? 0));
+    held ?? centring(graph.nodes, scale, (n) => clampX(n, n.x ?? 0), caption);
 
   const place = (n: SimNode) => ({
     x: cx + shift + clampX(n, n.x ?? 0),
@@ -556,7 +635,7 @@ const ForceField = (props: FieldProps) => {
 
   const bound = sel.bind({
     find: (x, y, within) => pickAt(graph, place, scale, { within, x, y }),
-    height,
+    height: height + block,
     held: dragging === null ? null : dragging.datum.id,
     ids: graph.nodes.map((n) => n.datum.id),
     width,
@@ -567,7 +646,7 @@ const ForceField = (props: FieldProps) => {
       <ChartSvg
         className={`fade touch-none ${FOCUS_RING}`}
         desc="Arrow keys step through the nodes; Escape clears."
-        height={height}
+        height={height + block}
         label={describe(graph, props.format)}
         leave={bound.leave}
         width={width}
@@ -587,7 +666,9 @@ const ForceField = (props: FieldProps) => {
           />
         ))}
         {focus === null || steps === null ? null : (
-          <NodeCaption
+          <Caption
+            block={block}
+            floor={height}
             name={focus.datum.id}
             note={reachText(steps)}
             r={focus.r * scale}
@@ -596,7 +677,7 @@ const ForceField = (props: FieldProps) => {
             y={place(focus).y}
           />
         )}
-        <FootNote height={height} text={props.note} width={width} />
+        <FootNote height={height + block} text={props.note} width={width} />
       </ChartSvg>
       {focus === null || !(sel.chosen || dragging !== null) ? null : (
         <Tooltip x={place(focus).x} y={place(focus).y - focus.r * scale - 4}>
@@ -618,8 +699,8 @@ const ForceField = (props: FieldProps) => {
 };
 
 /**
- * G11 Into the Thames. A hub and its satellites in a d3-force layout, node
- * area = flow, each link a bundle of 1–4 hairlines by strength. The hub is
+ * G11 A hub and its satellites in a d3-force layout, node
+ * area = value, each link a bundle of 1–4 hairlines by strength. The hub is
  * the one solid node and its strongest link the one ink bundle; satellites
  * are hollow rings. Hover, tap or arrow to a node and everything fades out
  * from it by links, with its name and reach beside it. Drag a node: the
@@ -628,7 +709,7 @@ const ForceField = (props: FieldProps) => {
 export const ForceGraph = (props: ForceGraphProps) => {
   const height = props.height ?? 440;
   const { links, nodes } = props;
-  const format = props.format ?? defaultFormat;
+  const format = props.format ?? plain;
 
   return (
     <Plot>

@@ -48,8 +48,8 @@ export const PAYLOADS = {
   "plumb-scatter": {
     data: plumbScatterDemo,
     hero: ["Chile"],
+    unitNote: "Orchard harvested, 2024, in thousands of hectares",
     xDomain: [0, 340],
-    xLabels: ["Smaller orchards", "Larger orchards"],
     yLabel: "Tonnes of apples a hectare",
   },
   // Adults who use e-cigarettes in 2023, CDC BRFSS (R6).

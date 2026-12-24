@@ -1,3 +1,5 @@
+import { tickStep } from "d3-array";
+import { format as d3Format } from "d3-format";
 import { useState } from "react";
 
 import { Plot, Tooltip } from "../core";
@@ -24,8 +26,17 @@ import { byStep } from "./util-b";
 
 interface MatrixHeatProps {
   data: MatrixData;
-  /** Four lower bounds splitting values into five shades. */
+  /**
+   * Four lower bounds splitting values into five shades. Defaults to a round
+   * step, a fifth of the largest value.
+   */
   thresholds?: [number, number, number, number];
+  /** What the rows and the columns are, named beside them: ["First", "Next"]. */
+  axes?: [string, string];
+  /** Joins a row and a column name into a pair's: "then". Defaults to "×". */
+  join?: string;
+  /** The drawing's accessible title. */
+  title?: string;
   /** Unit suffix for legend and tooltip, e.g. "%". */
   unit?: string;
   /** Cell to frame as the key cell: [row, col]. Defaults to the largest value. */
@@ -42,7 +53,10 @@ interface Geometry {
   size: number;
 }
 
-/** Halftone dot radius per bin, at the screen pitch: more is darker. */
+/** Slant of column names too wide to stand level, in degrees. */
+const HEAD_TILT = 55;
+
+const fmtGrouped = d3Format(",.2~f");
 
 /** Corner radius of every tile and key swatch. */
 const TILE_RX = 2;
@@ -98,53 +112,76 @@ interface HeadersProps {
   hover: [number, number] | null;
   /** Lower triangle only: the first row and last column have no cells. */
   triangle: boolean;
+  axes: [string, string] | undefined;
+  /** Column names too wide for their tiles slant. */
+  slant: boolean;
 }
 
-const Headers = ({ rows, cols, g, hover, triangle }: HeadersProps) => (
-  <g>
-    {cols.map((c, j) => {
-      if (triangle && j === cols.length - 1) {
-        return null;
-      }
+const Headers = (props: HeadersProps) => {
+  const { rows, cols, g, hover, triangle, axes, slant } = props;
 
-      const x = g.x0 + g.cell * j + g.size / 2 + 3;
-      // In a triangle each column is named just above its first cell.
-      const y = g.top + (triangle ? g.cell * j : 0) - 12;
+  return (
+    <g>
+      {axes === undefined ? null : (
+        <>
+          <Label anchor="end" voice="axis" x={g.x0 - 14} y={g.top - 10}>
+            {axes[0]}
+          </Label>
+          <Label
+            anchor="middle"
+            voice="axis"
+            x={g.x0 + (g.cell * (cols.length - 1) + g.size) / 2}
+            y={g.top - 28}
+          >
+            {axes[1]}
+          </Label>
+        </>
+      )}
+      {cols.map((c, j) => {
+        if (triangle && j === cols.length - 1) {
+          return null;
+        }
 
-      return (
-        <Label
-          key={`col-${c}`}
-          className={hover?.[1] === j ? "fill-ink" : "fill-muted"}
-          order={j}
-          tier="mark"
-          voice="label"
-          x={x}
-          y={y}
-          transform={`rotate(-55 ${x} ${y})`}
-        >
-          {c}
-        </Label>
-      );
-    })}
-    {rows.map((r, i) =>
-      triangle && i === 0 ? null : (
-        <Label
-          key={`row-${r}`}
-          anchor="end"
-          className={hover?.[0] === i ? "fill-ink" : "fill-muted"}
-          middle
-          order={i}
-          tier="mark"
-          voice="label"
-          x={g.x0 - 14}
-          y={g.top + g.cell * (triangle ? i - 1 : i) + g.size / 2}
-        >
-          {r}
-        </Label>
-      )
-    )}
-  </g>
-);
+        const x = g.x0 + g.cell * j + g.size / 2 + (slant ? 3 : 0);
+        // In a triangle each column is named just above its first cell.
+        const y = g.top + (triangle ? g.cell * j : 0) - 10;
+
+        return (
+          <Label
+            key={`col-${c}`}
+            className={hover?.[1] === j ? "fill-ink" : "fill-muted"}
+            order={j}
+            tier="mark"
+            anchor={slant ? "start" : "middle"}
+            voice="label"
+            x={x}
+            y={y}
+            transform={slant ? `rotate(-${HEAD_TILT} ${x} ${y})` : undefined}
+          >
+            {c}
+          </Label>
+        );
+      })}
+      {rows.map((r, i) =>
+        triangle && i === 0 ? null : (
+          <Label
+            key={`row-${r}`}
+            anchor="end"
+            className={hover?.[0] === i ? "fill-ink" : "fill-muted"}
+            middle
+            order={i}
+            tier="mark"
+            voice="label"
+            x={g.x0 - 14}
+            y={g.top + g.cell * (triangle ? i - 1 : i) + g.size / 2}
+          >
+            {r}
+          </Label>
+        )
+      )}
+    </g>
+  );
+};
 
 interface TileProps {
   className?: string;
@@ -359,12 +396,73 @@ const MatrixDefs = ({ fills }: { fills: MatrixFills }) => (
   </defs>
 );
 
-/** "Row then column": the pair a tile stands for. */
-const pairName = (rows: string[], cols: string[], [i, j]: [number, number]) =>
-  `${rows[i] ?? ""} then ${cols[j] ?? ""}`;
+/** The pair a tile stands for: row, joining word, column. */
+const pairName = (
+  rows: string[],
+  cols: string[],
+  [i, j]: [number, number],
+  join: string
+) => `${rows[i] ?? ""} ${join} ${cols[j] ?? ""}`;
 
-/** Slant of the column names, in degrees. */
-const HEAD_TILT = 55;
+/** The format and words, neutral unless given. */
+const wordsOf = (props: MatrixHeatProps) => ({
+  format: props.format ?? fmtGrouped,
+  join: props.join ?? "×",
+  title: props.title ?? "Matrix of pairs",
+  unit: props.unit ?? "",
+});
+
+/** The shade a value falls in, 0 to 4. */
+const binOf = (t: [number, number, number, number]) => (v: number) =>
+  byStep(
+    v,
+    [
+      { min: t[3], out: 4 },
+      { min: t[2], out: 3 },
+      { min: t[1], out: 2 },
+      { min: t[0], out: 1 },
+    ],
+    0
+  );
+
+/**
+ * The five shades' ranges. Whole numbers end a range one short of the next;
+ * others at the next.
+ */
+const rangeNames = (
+  t: [number, number, number, number],
+  values: number[],
+  format: (v: number) => string,
+  unit: string
+) => {
+  const whole = [...values, ...t].every((v) => Number.isInteger(v));
+  const upTo = (v: number) => format(whole ? v - 1 : v);
+
+  return [
+    `<${format(t[0])}${unit}`,
+    `${format(t[0])}–${upTo(t[1])}${unit}`,
+    `${format(t[1])}–${upTo(t[2])}${unit}`,
+    `${format(t[2])}–${upTo(t[3])}${unit}`,
+    `${format(t[3])}${unit}+`,
+  ];
+};
+
+/** Wide, the legend runs in one row under the grid and counts in its width. */
+const rowWidth = (names: string[]) =>
+  sum(names.map((l) => 18 + sansWidth(l, 11) + 20)) - 20;
+
+/** The cell the tip above the grid speaks for, ringed in ink. */
+const Picked = ({ g, col, row }: { g: Geometry; col: number; row: number }) => (
+  <rect
+    className="stroke-ink shape-crisp pointer-events-none fill-none"
+    height={g.size + 1}
+    rx={TILE_RX}
+    strokeWidth={1}
+    width={g.size + 1}
+    x={Math.round(g.x0 + g.cell * col) - 0.5}
+    y={Math.round(g.top + g.cell * row) - 0.5}
+  />
+);
 
 /**
  * Cell size and grid origin for a width. The row names, the tiles and the
@@ -377,13 +475,23 @@ const geometryFor = (
   rows: string[],
   cols: string[],
   triangle: boolean,
-  legendW: number | null
+  legendW: number | null,
+  axes: [string, string] | undefined
 ) => {
   // A triangle names no first row and no last column.
   const rowNames = triangle ? rows.slice(1) : rows;
   const colNames = triangle ? cols.slice(0, -1) : cols;
-  const left = Math.max(0, ...rowNames.map((r) => sansWidth(r, 11))) + 14;
+
+  const left =
+    Math.max(
+      0,
+      ...[...rowNames, axes?.[0] ?? ""].map((r) => sansWidth(r, 11))
+    ) + 14;
+
   const tilt = (HEAD_TILT * Math.PI) / 180;
+  const headW = Math.max(0, ...colNames.map((c) => sansWidth(c, 11)));
+  // Names stay level while each fits over its tile.
+  const slantAt = (cell: number) => headW > cell - 4;
 
   const reachAt = (cell: number) => {
     const size = Math.round(cell - cell * 0.16);
@@ -391,13 +499,14 @@ const geometryFor = (
     return Math.max(
       cell * (colNames.length - 1) + size,
       legendW ?? 0,
-      ...colNames.map(
-        (c, j) =>
-          cell * j +
-          size / 2 +
-          3 +
-          sansWidth(c, 11) * Math.cos(tilt) +
-          3 * Math.sin(tilt)
+      ...colNames.map((c, j) =>
+        slantAt(cell)
+          ? cell * j +
+            size / 2 +
+            3 +
+            sansWidth(c, 11) * Math.cos(tilt) +
+            3 * Math.sin(tilt)
+          : cell * j + size / 2 + sansWidth(c, 11) / 2
       )
     );
   };
@@ -413,11 +522,12 @@ const geometryFor = (
   const g: Geometry = {
     cell,
     size: Math.round(cell - cell * 0.16),
-    top: legendW === null ? 58 : 76,
+    // Room over the column names for the tip and the columns' own name.
+    top: 72 + (axes === undefined ? 0 : 16),
     x0: left + Math.max(0, (width - left - right) / 2),
   };
 
-  return { g, left, right };
+  return { g, left, right, slant: slantAt(cell) };
 };
 
 /**
@@ -430,9 +540,10 @@ export const MatrixHeat = (props: MatrixHeatProps) => {
   const { data } = props;
   const { rows } = data;
   const cols = data.cols ?? data.rows;
-  const t = props.thresholds ?? [10, 20, 30, 45];
-  const unit = props.unit ?? "%";
-  const format = props.format ?? String;
+  const values = data.values.flat().filter((v) => v !== null);
+  const step = tickStep(0, Math.max(1, ...values), 5);
+  const t = props.thresholds ?? [step, step * 2, step * 3, step * 4];
+  const { format, join, title, unit } = wordsOf(props);
   const [hover, setHover] = useState<[number, number] | null>(null);
   const tex = useTextureIds("matrix");
 
@@ -442,47 +553,31 @@ export const MatrixHeat = (props: MatrixHeatProps) => {
     screens: HALFTONE_R.map((_, k) => tex(`screen-${k}`)),
   };
 
-  const bin = (v: number) =>
-    byStep(
-      v,
-      [
-        { min: t[3], out: 4 },
-        { min: t[2], out: 3 },
-        { min: t[1], out: 2 },
-        { min: t[0], out: 1 },
-      ],
-      0
-    );
+  const bin = binOf(t);
 
   const triangle = isSymmetric(data.values);
   const drawnRow = (i: number) => (triangle ? i - 1 : i);
   const rawKey = props.highlight ?? largestCell(data.values);
   const key = triangle ? lower(rawKey) : rawKey;
 
-  const legend = [
-    `<${t[0]}${unit}`,
-    `${t[0]}–${t[1] - 1}${unit}`,
-    `${t[1]}–${t[2] - 1}${unit}`,
-    `${t[2]}–${t[3] - 1}${unit}`,
-    `${t[3]}${unit}+`,
-  ];
+  const legend = rangeNames(t, values, format, unit);
+  // How far over the grid the tip stands: past the column names and their own.
+  const headRoom = props.axes === undefined ? 24 : 40;
 
   return (
     <Plot>
       {(width) => {
         const narrow = width < 460;
 
-        // Wide, the legend runs in one row under the grid and counts in its width.
-        const legendW = narrow
-          ? null
-          : sum(legend.map((l) => 18 + sansWidth(l, 11) + 20)) - 20;
+        const legendW = narrow ? null : rowWidth(legend);
 
-        const { g, left, right } = geometryFor(
+        const { g, left, right, slant } = geometryFor(
           width,
           rows,
           cols,
           triangle,
-          legendW
+          legendW,
+          props.axes
         );
 
         const { cell, size, x0 } = g;
@@ -498,11 +593,11 @@ export const MatrixHeat = (props: MatrixHeatProps) => {
           <div className="relative">
             <ChartSvg
               height={height}
-              label={`${rows.length} by ${cols.length} matrix; strongest ${rows[key[0]] ?? ""} then ${cols[key[1]] ?? ""} at ${format(keyV)}${unit}`}
+              label={`${rows.length} by ${cols.length} matrix; strongest ${pairName(rows, cols, key, join)} at ${format(keyV)}${unit}`}
               leave={() => {
                 setHover(null);
               }}
-              title="Letter pairs"
+              title={title}
               width={width}
             >
               <Headers
@@ -511,6 +606,8 @@ export const MatrixHeat = (props: MatrixHeatProps) => {
                 g={g}
                 hover={hover}
                 triangle={triangle}
+                axes={props.axes}
+                slant={slant}
               />
               <MatrixDefs fills={fills} />
               <Cells
@@ -526,6 +623,9 @@ export const MatrixHeat = (props: MatrixHeatProps) => {
                 format={format}
                 onHover={setHover}
               />
+              {hover === null || tipV === null ? null : (
+                <Picked col={hover[1]} g={g} row={drawnRow(hover[0])} />
+              )}
               <ShadeLegend
                 labels={legend}
                 screens={fills.screens}
@@ -538,11 +638,12 @@ export const MatrixHeat = (props: MatrixHeatProps) => {
             {hover !== null && tipV !== null && (
               <Tooltip
                 x={x0 + cell * hover[1] + size / 2}
-                y={g.top + cell * drawnRow(hover[0]) - 4}
+                // Over the column names, so no cell is ever hidden.
+                y={g.top - headRoom}
               >
                 <TipText
                   facts={[`${format(tipV)}${unit}`]}
-                  lead={pairName(rows, cols, hover)}
+                  lead={pairName(rows, cols, hover, join)}
                 />
               </Tooltip>
             )}

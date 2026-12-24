@@ -17,6 +17,9 @@ import { Label } from "../text";
 import { DottedLine } from "../texture";
 import { TEXTURE_PITCH } from "../texture-ids";
 import { noteSpace, stagger } from "../util";
+import { LineageKey } from "./lineage-key";
+import { LINEAGE_KEY_LINE, placeLineageKey } from "./lineage-key-layout";
+import type { LineageLabels, LineageMark } from "./lineage-key-layout";
 import type { LineageDatum } from "./trend-lineage.data";
 import { byStep } from "./util-b";
 
@@ -27,6 +30,10 @@ interface TrendLineageProps extends NoteProps {
   height?: number;
   /** Area drawn in the hero colour. Defaults to the oldest still in use. */
   highlight?: string;
+  /** The words for the marks, in the key and the tip. */
+  labels?: LineageLabels;
+  /** The drawing's accessible title. */
+  title?: string;
 }
 
 interface Segment {
@@ -41,23 +48,47 @@ const FLOOR_PAD = 0.65;
 
 const yearOf = (v: number) => Math.floor(v);
 
-const describe = (d: LineageDatum) => {
-  const parts = [`added ${yearOf(d.shipped)}`];
+const NEUTRAL: LineageLabels = {
+  added: "Added",
+  changed: "Changed",
+  current: "Still in use",
+  dropped: "Dropped",
+  paused: "Paused",
+};
+
+/** The marks the data draws, in the key's order. */
+const marksOf = (data: LineageDatum[]): LineageMark[] => [
+  "added",
+  ...(data.some((d) => (d.reworked?.length ?? 0) > 0)
+    ? ["changed" as const]
+    : []),
+  ...(data.some((d) => d.retired !== undefined) ? ["dropped" as const] : []),
+  ...(data.some((d) => (d.dormant?.length ?? 0) > 0)
+    ? ["paused" as const]
+    : []),
+];
+
+const describe = (d: LineageDatum, labels: LineageLabels) => {
+  const parts = [`${labels.added.toLowerCase()} ${yearOf(d.shipped)}`];
   const reworked = d.reworked ?? [];
   const dormant = d.dormant ?? [];
 
   if (reworked.length > 0) {
-    parts.push(`changed ${reworked.map(yearOf).join(", ")}`);
+    parts.push(
+      `${labels.changed.toLowerCase()} ${reworked.map(yearOf).join(", ")}`
+    );
   }
 
   if (dormant.length > 0) {
     parts.push(
-      `suspended ${dormant.map(([a, b]) => `${yearOf(a)}–${yearOf(b)}`).join(", ")}`
+      `${labels.paused.toLowerCase()} ${dormant.map(([a, b]) => `${yearOf(a)}–${yearOf(b)}`).join(", ")}`
     );
   }
 
   parts.push(
-    d.retired === undefined ? "in use today" : `dropped ${yearOf(d.retired)}`
+    d.retired === undefined
+      ? labels.current.toLowerCase()
+      : `${labels.dropped.toLowerCase()} ${yearOf(d.retired)}`
   );
 
   return parts.join(" · ");
@@ -197,13 +228,24 @@ const FeatureColumn = ({
         )
       )}
       {feature.retired === undefined ? null : (
-        <Dot
-          className="pop fill-l5"
-          style={stagger(index * 3 + 4, "mark")}
-          cx={stemX}
-          cy={crisp(y(feature.retired))}
-          size="xs"
-        />
+        <>
+          <Dot
+            className="pop fill-l5"
+            style={stagger(index * 3 + 4, "mark")}
+            cx={stemX}
+            cy={crisp(y(feature.retired))}
+            size="xs"
+          />
+          <Label
+            anchor="middle"
+            className="fade"
+            voice="axis"
+            x={stemX}
+            y={crisp(y(feature.retired)) + 16}
+          >
+            {yearOf(feature.retired)}
+          </Label>
+        </>
       )}
       {events.slice(1).map((e) => (
         <Ring
@@ -247,6 +289,7 @@ export const TrendLineage = (props: TrendLineageProps) => {
   const { data } = props;
   const height = props.height ?? 460;
   const hover = useHover<number>();
+  const labels = props.labels ?? NEUTRAL;
 
   const allYears = data.flatMap((d) => [
     d.shipped,
@@ -289,6 +332,14 @@ export const TrendLineage = (props: TrendLineageProps) => {
           top: 14,
         };
 
+        const key = placeLineageKey(
+          marksOf(data),
+          labels,
+          width - m.left - m.right
+        );
+
+        const keyH = ((key.at(-1)?.line ?? 0) + 1) * LINEAGE_KEY_LINE + 8;
+
         const colsW = Math.min(width - m.left - m.right, data.length * 64);
         const gx0 = m.left + (width - m.left - m.right - colsW) / 2;
         const colW = colsW / data.length;
@@ -296,7 +347,7 @@ export const TrendLineage = (props: TrendLineageProps) => {
 
         const y = scaleLinear()
           .domain([y0, y1 + FLOOR_PAD])
-          .range([m.top + 8, height - m.bottom]);
+          .range([m.top + keyH + 8, height - m.bottom]);
 
         const yearStep = y(y0 + 1) - y(y0);
         const floor = y(y1 + FLOOR_PAD);
@@ -323,11 +374,12 @@ export const TrendLineage = (props: TrendLineageProps) => {
           <div className="relative">
             <ChartSvg
               height={height}
-              label={`Sea area lineage ${y0}–${y1}: ${data.map((d) => `${d.name}, ${describe(d)}`).join("; ")}`}
+              label={`Lineage ${y0}–${y1}: ${data.map((d) => `${d.name}, ${describe(d, labels)}`).join("; ")}`}
               leave={hover.clear}
-              title="Sea area lineage"
+              title={props.title ?? "Lineage, one column each"}
               width={width}
             >
+              <LineageKey entries={key} x={m.left} y={m.top} />
               <YearGrid
                 years={years}
                 y={y}
@@ -359,7 +411,7 @@ export const TrendLineage = (props: TrendLineageProps) => {
             </ChartSvg>
             {tip !== undefined && hover.key !== null && (
               <Tooltip x={cx(hover.key)} y={y(tip.shipped) - DOT[size] - 4}>
-                <TipText facts={[describe(tip)]} lead={tip.name} />
+                <TipText facts={[describe(tip, labels)]} lead={tip.name} />
               </Tooltip>
             )}
           </div>

@@ -12,7 +12,7 @@ import { Dot } from "../markers";
 import { DOT } from "../marks";
 import type { DotSize } from "../marks";
 import { PlotNote } from "../plot-note";
-import { Stem, VRule } from "../rules";
+import { HRule, Stem, VRule } from "../rules";
 import { ChartSvg } from "../svg";
 import { Label } from "../text";
 import { clamp, noteSpace, sansWidth, stagger } from "../util";
@@ -24,16 +24,19 @@ interface BarcodeLollipopProps extends NoteProps {
   data: BarcodeDatum[];
   height?: number;
   format?: (v: number) => string;
-  /** Ignored: the margin paragraph is no longer drawn. */
-  aside?: string;
   /** How many top days to label. Default 3. */
   top?: number;
   /** Draw one day large above the chart, its parts named (default true). */
   glyphKey?: boolean;
+  /** Suffix on the value scale's figures, e.g. "m". */
+  unit?: string;
+  /** What the dot and the stem's foot stand for. Defaults to "High" and "Low". */
+  ends?: [string, string];
+  /** The drawing's accessible title. */
+  title?: string;
 }
 
-const twoDp = d3format(".2f");
-const metres = (v: number) => `${twoDp(v)} m`;
+const fmtGrouped = d3format(",.2~f");
 
 const dayFmt = (d: Date) =>
   d.toLocaleString("en-GB", {
@@ -84,6 +87,22 @@ const spreadLabels = (labels: TopLabel[], lo: number, hi: number) => {
   return new Map(placed.map((l) => [l.i, l.x]));
 };
 
+/** Indices of the `n` highest days. */
+const topDays = (data: BarcodeDatum[], n: number) =>
+  new Set(
+    data
+      .map((d, i) => ({ i, v: d.value }))
+      .toSorted((a, b) => b.v - a.v)
+      .slice(0, n)
+      .map((d) => d.i)
+  );
+
+/** The day nearest `px`, or null more than a step outside the run. */
+const dayUnder = (px: number, left: number, step: number, n: number) =>
+  px < left - step || px > left + step * n
+    ? null
+    : clamp(Math.round((px - left) / step), 0, n - 1);
+
 /** A top day's value label, centred over its dot, before any spreading. */
 const topLabel = (
   i: number,
@@ -109,6 +128,7 @@ interface DayMarkProps {
   isTop: boolean;
   /** Centre of the value label, when it had to move off the dot. */
   labelX: number | undefined;
+  /** Foot of the stem: the day's low, else zero. */
   low: number;
   x: number;
   y: (v: number) => number;
@@ -192,6 +212,70 @@ const MonthTicks = (props: {
   );
 };
 
+/** A scale figure with its unit; zero stands alone. */
+const scaleText = (v: number, unit: string | undefined) =>
+  unit === undefined || v === 0
+    ? fmtGrouped(v).replace("-", "−")
+    : `${fmtGrouped(v).replace("-", "−")} ${unit}`;
+
+/** A day's tip: its date, value and, when it has one, its low. */
+const DayTip = (props: {
+  day: BarcodeDatum | undefined;
+  ends: [string, string];
+  format: (v: number) => string;
+  x: number;
+  y: number;
+}) => {
+  const { day, ends, format } = props;
+
+  if (day === undefined) {
+    return null;
+  }
+
+  return (
+    <Tooltip x={props.x} y={props.y}>
+      <TipText
+        facts={[
+          `${ends[0].toLowerCase()} ${format(day.value)}`,
+          ...(day.low === undefined
+            ? []
+            : [`${ends[1].toLowerCase()} ${format(day.low)}`]),
+        ]}
+        lead={dayFmt(day.date)}
+      />
+    </Tooltip>
+  );
+};
+
+/** Room right of the plot for the scale's widest figure and its gap. */
+const scaleRoom = (ticks: number[], unit: string | undefined) =>
+  10 + Math.max(...ticks.map((v) => sansWidth(scaleText(v, unit), 11)));
+
+/** The quiet value scale on the right, with the zero rule drawn full. */
+const ValueScale = (props: {
+  right: number;
+  ticks: number[];
+  unit: string | undefined;
+  width: number;
+  y: (v: number) => number;
+}) => (
+  <g className="fade">
+    {props.ticks.map((v) => (
+      <g key={`value-${v}`}>
+        <HRule
+          kind={v === 0 ? "hairline" : "grid"}
+          x0={0}
+          x1={props.width - props.right}
+          y={props.y(v)}
+        />
+        <Label anchor="end" middle voice="axis" x={props.width} y={props.y(v)}>
+          {scaleText(v, props.unit)}
+        </Label>
+      </g>
+    ))}
+  </g>
+);
+
 /** The barcode: one hairline per calendar day, plus month labels. */
 const Barcode = (props: {
   data: BarcodeDatum[];
@@ -225,53 +309,35 @@ const Barcode = (props: {
 export const BarcodeLollipop = (props: BarcodeLollipopProps) => {
   const { data } = props;
   const height = props.height ?? 440;
-  const format = props.format ?? metres;
+  const format = props.format ?? fmtGrouped;
+  const [highName, lowName] = props.ends ?? ["High", "Low"];
   const topN = props.top ?? 3;
   const hover = useHover<number>();
-  const lows = data.map((d) => d.low ?? d.value * 0.9);
+  const lows = data.map((d) => d.low ?? 0);
+  // Zero is always on the scale.
+  const lowest = Math.min(0, ...lows, ...data.map((d) => d.value));
+  const highest = Math.max(0, ...data.map((d) => d.value));
 
-  const top = new Set(
-    data
-      .map((d, i) => ({ i, v: d.value }))
-      .toSorted((a, b) => b.v - a.v)
-      .slice(0, topN)
-      .map((d) => d.i)
-  );
-
+  const top = topDays(data, topN);
   const peak = argMax(data.map((d) => d.value));
 
   return (
-    <Plot
-      overlay={
-        hover.at === null ? null : (
-          <Tooltip x={hover.at.x} y={hover.at.y}>
-            <TipText
-              facts={[
-                `high ${format(data[hover.at.key].value)}`,
-                `low ${format(lows[hover.at.key])}`,
-              ]}
-              lead={dayFmt(data[hover.at.key].date)}
-            />
-          </Tooltip>
-        )
-      }
-    >
+    <Plot>
       {(width) => {
+        const scale = scaleLinear().domain([lowest, highest]);
+        const ticks = scale.ticks(5);
+
         const m = {
           bottom: 30 + noteSpace(props.unitNote, width - 12, 20),
           left: 4,
-          right: 8,
+          right: scaleRoom(ticks, props.unit),
           top: 10,
         };
 
         const floor = height - m.bottom;
         const step = (width - m.left - m.right) / Math.max(1, data.length - 1);
         const x = (i: number) => m.left + i * step;
-
-        const y = scaleLinear()
-          .domain([Math.min(...lows), Math.max(...data.map((d) => d.value))])
-          .range([floor - 6, m.top + 22]);
-
+        const y = scale.range([floor - 6, m.top + 22]);
         const dotSize: DotSize = step >= 8 ? "sm" : "xs";
 
         const labelX = spreadLabels(
@@ -282,60 +348,87 @@ export const BarcodeLollipop = (props: BarcodeLollipopProps) => {
 
         const onMove = (e: PointerEvent<SVGSVGElement>) => {
           const px = e.clientX - e.currentTarget.getBoundingClientRect().left;
+          const i = dayUnder(px, m.left, step, data.length);
 
-          if (px < m.left - step || px > width - m.right + step) {
+          if (i === null) {
             hover.clear();
 
             return;
           }
 
-          const i = clamp(Math.round((px - m.left) / step), 0, data.length - 1);
           hover.show(i, x(i), y(data[i].value) - DOT[dotSize] - 6);
         };
 
         return (
           <>
             {props.glyphKey === false ? null : (
-              <TideKey data={data} day={dayFmt} format={format} width={width} />
-            )}
-            <ChartSvg
-              height={height}
-              label={`Daily high and low water over ${data.length} days. Highest high water: ${[...top].map((i) => `${dayFmt(data[i].date)} ${format(data[i].value)}`).join(", ")}`}
-              leave={hover.clear}
-              onPointerMove={onMove}
-              title="One hairline per day, a lollipop at each day's high water"
-              width={width}
-            >
-              <Barcode
+              <TideKey
                 data={data}
-                floor={floor}
-                hover={hover.key}
-                top={m.top}
-                x={x}
+                day={dayFmt}
+                ends={[highName, lowName]}
+                format={format}
+                width={width}
               />
-              {data.map((d, i) => (
-                <DayMark
-                  datum={d}
-                  dim={hover.dim(i)}
-                  dotSize={dotSize}
-                  format={format}
-                  i={i}
-                  hero={i === peak}
-                  isTop={top.has(i)}
-                  labelX={labelX.get(i)}
-                  key={`day-${d.date.toISOString()}`}
-                  low={lows[i]}
-                  x={x(i)}
+            )}
+            <div className="relative">
+              <ChartSvg
+                height={height}
+                label={`Daily ${highName.toLowerCase()} and ${lowName.toLowerCase()} over ${data.length} days. Highest: ${[...top].map((i) => `${dayFmt(data[i].date)} ${format(data[i].value)}`).join(", ")}`}
+                leave={hover.clear}
+                onPointerMove={onMove}
+                title={
+                  props.title ??
+                  "One hairline per day, a lollipop at each value"
+                }
+                width={width}
+              >
+                <Barcode
+                  data={data}
+                  floor={floor}
+                  hover={hover.key}
+                  top={m.top}
+                  x={x}
+                />
+                <ValueScale
+                  right={m.right}
+                  ticks={ticks}
+                  unit={props.unit}
+                  width={width}
                   y={y}
                 />
-              ))}
-              <PlotNote
-                text={props.unitNote}
-                width={width - m.left - m.right}
-                x={(m.left + width - m.right) / 2}
-                y={height - 6}
-              />
-            </ChartSvg>
+                {data.map((d, i) => (
+                  <DayMark
+                    datum={d}
+                    dim={hover.dim(i)}
+                    dotSize={dotSize}
+                    format={format}
+                    i={i}
+                    hero={i === peak}
+                    isTop={top.has(i)}
+                    labelX={labelX.get(i)}
+                    key={`day-${d.date.toISOString()}`}
+                    low={lows[i]}
+                    x={x(i)}
+                    y={y}
+                  />
+                ))}
+                <PlotNote
+                  text={props.unitNote}
+                  width={width - m.left - m.right}
+                  x={(m.left + width - m.right) / 2}
+                  y={height - 6}
+                />
+              </ChartSvg>
+              {hover.at === null ? null : (
+                <DayTip
+                  day={data[hover.at.key]}
+                  ends={[highName, lowName]}
+                  format={format}
+                  x={hover.at.x}
+                  y={hover.at.y}
+                />
+              )}
+            </div>
           </>
         );
       }}

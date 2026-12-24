@@ -1,5 +1,6 @@
 import { scaleBand } from "d3-scale";
 
+import { fmtNumber } from "../../lib/format";
 import type { NoteProps } from "../../schema/options";
 import { Plot, Tooltip } from "../core";
 import { useHover } from "../hooks";
@@ -181,7 +182,7 @@ export const RungWaterfall = (props: RungWaterfallProps) => {
   const cols = resolve(props.data);
   const unit = props.unit ?? 1;
   const height = props.height ?? 440;
-  const format = props.format ?? String;
+  const format = props.format ?? fmtNumber;
   const hasNote = hasText(props.unitNote);
   const hover = useHover<number>();
   const ids = useTextureIds("waterfall");

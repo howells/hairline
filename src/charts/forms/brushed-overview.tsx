@@ -5,7 +5,7 @@ import { utcFormat } from "d3-time-format";
 import { useState } from "react";
 import type { PointerEvent } from "react";
 
-import { dayTickLabels, fmtDegC, monthTickLabels } from "../../lib/format";
+import { dayTickLabels, fmtNumber, monthTickLabels } from "../../lib/format";
 import { crisp } from "../axes";
 import { Plot, Tooltip } from "../core";
 import { useHover } from "../hooks";
@@ -24,15 +24,12 @@ import type { DayValue } from "./brushed-overview.data";
 
 const fmtDay = utcFormat("%a %-d %b");
 
-/** A difference in degrees, always signed ("+15.6 °C", "−2.1 °C"). */
-const fmtSigned = (v: number) => {
-  const t = Math.abs(v).toFixed(1);
+/** A difference from the average, always signed ("+15.6", "−2.1"). */
+const signed = (v: number, format: (v: number) => string) => {
+  const t = format(Math.abs(v));
 
-  return `${v < 0 && t !== "0.0" ? "−" : "+"}${t} °C`;
+  return `${v < 0 && t !== format(0) ? "−" : "+"}${t}`;
 };
-
-/** Value rules at whole degrees need no decimal ("30 °C"). */
-const fmtTick = (v: number) => fmtDegC(v).replace(".0 °C", " °C");
 
 /** Days either side of the window's centre when it opens. */
 const OPEN_HALF = 31;
@@ -55,6 +52,8 @@ const tickLabels = (dates: Date[]) =>
 
 interface DetailProps {
   data: DayValue[];
+  format: (v: number) => string;
+  formatTick: (v: number) => string;
   hover: Hover<number>;
   mean: number[];
   span: Span;
@@ -161,11 +160,11 @@ const Detail = (props: DetailProps) => {
   const onMove = (e: PointerEvent<SVGSVGElement>) => {
     const px = e.clientX - e.currentTarget.getBoundingClientRect().left;
     const i = clamp(Math.round(x.invert(px)), a, b);
-    const top = Math.min(y(props.data[i].value), y(props.mean[i]));
-    props.hover.show(i, x(i), top - 6);
+    // The tip reads from the upper corner away from the day, over no stems.
+    props.hover.show(i, x(i) < x1 * 0.4 ? x1 : X0, 0);
   };
 
-  const label = `Daily maximum temperature, ${fmtDay(props.data[a].date)} to ${fmtDay(props.data[b].date)}, with the 7-day average: hottest ${fmtDegC(props.data[peak].value)} on ${fmtDay(props.data[peak].date)}`;
+  const label = `Daily values, ${fmtDay(props.data[a].date)} to ${fmtDay(props.data[b].date)}, with the 7-day average: highest ${props.format(props.data[peak].value)} on ${fmtDay(props.data[peak].date)}`;
 
   return (
     <ChartSvg
@@ -184,7 +183,7 @@ const Detail = (props: DetailProps) => {
       <ValueGrid
         floor={floor}
         ticks={y.ticks(4)}
-        format={fmtTick}
+        format={props.formatTick}
         side="right"
         x0={X0}
         x1={props.width}
@@ -234,22 +233,30 @@ const Detail = (props: DetailProps) => {
         x={clamp(x(peak), X0 + 16, x1 - 16)}
         y={y(props.data[peak].value) - 10}
       >
-        {fmtDegC(props.data[peak].value)}
+        {props.format(props.data[peak].value)}
       </Label>
     </ChartSvg>
   );
 };
 
 /**
- * O8 Overview and detail. A year of daily maximum temperatures as a thin
+ * O8 Overview and detail. A year of daily values as a thin
  * strip, drawn as its 7-day average so the year reads as one smooth
  * silhouette; the outlined window on it chooses the days the detail above
  * draws: the average as a calm line, each day a stem off it, the window's
- * hottest day in ink, read off a right-hand scale. Opens on a two-month
- * window centred on the year's hottest day.
+ * highest day in ink, read off a right-hand scale. Opens on a two-month
+ * window centred on the year's highest day.
  */
-export const BrushedOverview = (props: { data: DayValue[] }) => {
+export const BrushedOverview = (props: {
+  data: DayValue[];
+  /** How a value prints; a grouped number by default. */
+  format?: (v: number) => string;
+  /** How a value rule prints; `format` by default. */
+  formatTick?: (v: number) => string;
+}) => {
   const { data } = props;
+  const format = props.format ?? fmtNumber;
+  const formatTick = props.formatTick ?? format;
 
   const mean = weeklyMean(
     data.map((d) => d.value),
@@ -271,11 +278,11 @@ export const BrushedOverview = (props: { data: DayValue[] }) => {
     <Plot
       overlay={
         hover.at === null ? null : (
-          <Tooltip x={hover.at.x} y={hover.at.y}>
+          <Tooltip place="below" x={hover.at.x} y={hover.at.y}>
             <TipText
               facts={[
-                fmtDegC(data[hover.at.key].value),
-                `${fmtSigned(data[hover.at.key].value - mean[hover.at.key])} vs 7-day average`,
+                format(data[hover.at.key].value),
+                `${signed(data[hover.at.key].value - mean[hover.at.key], format)} vs 7-day average`,
               ]}
               lead={fmtDay(data[hover.at.key].date)}
             />
@@ -287,6 +294,8 @@ export const BrushedOverview = (props: { data: DayValue[] }) => {
         <div className="flex flex-col gap-4">
           <Detail
             data={data}
+            format={format}
+            formatTick={formatTick}
             hover={hover}
             mean={mean}
             span={span}

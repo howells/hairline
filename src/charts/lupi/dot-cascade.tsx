@@ -1,4 +1,6 @@
-import { fmtKInt } from "../../lib/format";
+import { tickStep } from "d3-array";
+
+import { fmtInt } from "../../lib/format";
 import type { HeroContext } from "../../schema/hero";
 import type { NoteProps } from "../../schema/options";
 import { Plot, Tooltip } from "../core";
@@ -14,7 +16,7 @@ import type { DotCascadeDatum } from "./dot-cascade.data";
 
 interface DotCascadeProps extends NoteProps {
   data: DotCascadeDatum[];
-  /** Puzzles per tick. */
+  /** Value one tick stands for. Defaults to a round step, about 20 ticks to the largest. */
   unit?: number;
   /** Sort ascending (the staircase). Default true. */
   sort?: boolean;
@@ -22,6 +24,8 @@ interface DotCascadeProps extends NoteProps {
   format?: (v: number) => string;
   /** Words after the value in the tooltip, e.g. "puzzles". */
   noun?: string;
+  /** The drawing's accessible title. */
+  title?: string;
   /** Labels of the columns drawn in ink, above the rest. Defaults to the last (largest). */
   hero?: string[];
   /** How the other columns are drawn: a pale `grey` (default), or `opacity`, the ink at low opacity. */
@@ -40,6 +44,8 @@ interface CascadeLayout {
   pitch: number;
   /** Width of each 1px unit tick. */
   tickW: number;
+  /** How steeply the names run up to their columns, degrees. */
+  tilt: number;
 }
 
 const cascadeLayout = (
@@ -49,14 +55,32 @@ const cascadeLayout = (
   labels: string[],
   noteH: number
 ): CascadeLayout => {
-  const pitch = clamp((width - 40) / counts.length, 16, 38);
-  const x0 = (width - pitch * counts.length) / 2 + pitch / 2;
+  // Room left of the first column for the names that run out past it.
+  const lead = (p: number) =>
+    Math.max(
+      0,
+      ...labels.map((l, i) => sansWidth(l, 11) * 0.65 - (i + 0.5) * p)
+    );
+
+  let pitch = clamp((width - 40) / counts.length, 16, 38);
+
+  while (pitch > 16 && pitch * counts.length + lead(pitch) > width) {
+    pitch -= 0.25;
+  }
+
+  const spare = width - pitch * counts.length;
+  const x0 = Math.max(lead(pitch), spare / 2) + pitch / 2;
   const colX = (i: number) => x0 + i * pitch;
+  // One shallow angle for every name, steeper only where columns crowd.
+  const tilt = pitch < 26 ? 55 : 45;
+  const rad = (tilt * Math.PI) / 180;
 
   // The floor sits as low as the rotated labels hanging off it allow.
   const drop = Math.max(
     0,
-    ...labels.map((l, i) => 10 + sansWidth(l, 11) - (colX(i) - x0) * 0.32)
+    ...labels.map(
+      (l, i) => 16 + sansWidth(l, 11) * Math.sin(rad) - (colX(i) - x0) * 0.32
+    )
   );
 
   const floor0 = height - 6 - noteH - drop;
@@ -87,6 +111,7 @@ const cascadeLayout = (
     height: height - slack,
     pitch,
     tickW: Math.round(Math.min(pitch * 0.4, 9)),
+    tilt,
   };
 };
 
@@ -113,7 +138,7 @@ const Column = ({
   layout,
   onEnter,
 }: ColumnProps) => {
-  const { capW, colX, dy, floorY, gap, pitch, tickW } = layout;
+  const { capW, colX, dy, floorY, gap, pitch, tickW, tilt } = layout;
   const x = colX(i);
   const base = Math.round(floorY(x) - gap);
   const topY = base - (count - 1) * dy;
@@ -165,7 +190,7 @@ const Column = ({
         anchor="end"
         middle
         muted
-        transform={`translate(${x},${floorY(x) + 10}) rotate(-90)`}
+        transform={`translate(${x},${floorY(x) + 10}) rotate(${-tilt})`}
         voice="label"
       >
         {datum.label}
@@ -176,7 +201,7 @@ const Column = ({
 
 /**
  * L2 Named mates. Ranked counts as columns of 1px unit ticks (one tick =
- * `unit` puzzles) at one even pitch, rising off a slanted floor, so the
+ * `unit`) at one even pitch, rising off a slanted floor, so the
  * ranking reads as a staircase. A 2px cap tops each column, its value above.
  */
 export const DotCascade = (props: DotCascadeProps) => {
@@ -185,10 +210,11 @@ export const DotCascade = (props: DotCascadeProps) => {
   const data =
     props.sort === false ? raw : raw.toSorted((a, b) => a.value - b.value);
 
-  const unit = props.unit ?? 10_000;
+  const unit =
+    props.unit ?? tickStep(0, Math.max(...data.map((d) => d.value)), 20);
+
   const height = props.height ?? 440;
-  const format = props.format ?? fmtKInt;
-  const noun = props.noun ?? "puzzles";
+  const format = props.format ?? fmtInt;
   const hover = useHover<number>();
   const last = data.at(-1)?.label;
   const heroes = heroKeys(props.hero, last === undefined ? [] : [last]);
@@ -200,7 +226,11 @@ export const DotCascade = (props: DotCascadeProps) => {
         hover.at === null ? null : (
           <Tooltip x={hover.at.x} y={hover.at.y}>
             <TipText
-              facts={[`${format(data[hover.at.key].value)} ${noun}`]}
+              facts={[
+                [format(data[hover.at.key].value), props.noun]
+                  .filter(Boolean)
+                  .join(" "),
+              ]}
               lead={data[hover.at.key].label}
             />
           </Tooltip>
@@ -222,9 +252,9 @@ export const DotCascade = (props: DotCascadeProps) => {
         return (
           <ChartSvg
             height={layout.height}
-            label={`Puzzles by mate: ${data.map((d) => `${d.label} ${format(d.value)}`).join(", ")}`}
+            label={`Ranked counts: ${data.map((d) => `${d.label} ${format(d.value)}`).join(", ")}`}
             leave={hover.clear}
-            title="Puzzles by named mate as stacked unit ticks"
+            title={props.title ?? "Ranked counts as stacked unit ticks"}
             width={width}
           >
             <PixelLine

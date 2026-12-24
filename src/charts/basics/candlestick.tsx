@@ -3,16 +3,16 @@ import type { ScaleBand, ScaleLinear } from "d3-scale";
 
 import {
   dayTickLabels,
+  fixedFormat,
   fmtDay,
-  fmtMoney,
-  fmtPrice as fmtPrice2,
+  fmtNumber,
 } from "../../lib/format";
 import type { NoteProps } from "../../schema/options";
-import { Plot, Tooltip } from "../core";
-import { useHover } from "../hooks";
+import { Plot } from "../core";
 import { DimGroup, HitRect } from "../hover";
 import { MARK_WEIGHT } from "../marks";
 import { FootNote } from "../plot-note";
+import { Pointer } from "../pointer";
 import { HRule, Stem, Tick } from "../rules";
 import { ChartSvg } from "../svg";
 import { Label } from "../text";
@@ -26,15 +26,16 @@ import { inkWidth } from "./util-b";
 
 interface CandlestickProps extends NoteProps {
   data: CandleDatum[];
-  /** Formats prices on the value axis. Defaults to the house money format. */
+  /** Formats prices on the value axis; a grouped number by default. */
   format?: (v: number) => string;
   /**
    * Formats an exact price: the labelled highest high and lowest low, the
-   * tooltip and the description. Defaults to dollars and cents, which an
-   * exact price needs and the whole-dollar money format would round away.
+   * tooltip and the description. Two decimals by default.
    */
   formatPrice?: (v: number) => string;
   height?: number;
+  /** What the prices are in or of, e.g. "USD"; heads the axis and the tip. */
+  unit?: string;
 }
 
 interface Layout {
@@ -121,7 +122,7 @@ const buildLayout = (
     // Room under the lowest wick for its price label.
     y: scaleLinear()
       .domain(domain)
-      .range([axisY - 28, 30]),
+      .range([axisY - 28, 40]),
   };
 };
 
@@ -162,7 +163,6 @@ interface CandleProps {
   hero: boolean;
   index: number;
   layout: Layout;
-  onHover: (x: number, y: number) => void;
 }
 
 /** Body outline: hairline, or the 2px emphasis width on the hero. */
@@ -187,12 +187,7 @@ const Candle = (props: CandleProps) => {
   const hollow = props.hero ? "fill-paper stroke-hero" : "fill-paper stroke-l3";
 
   return (
-    <DimGroup
-      dim={props.dim}
-      onPointerEnter={() => {
-        props.onHover(cx, y(datum.high) - 8);
-      }}
-    >
+    <DimGroup dim={props.dim}>
       <HitRect
         height={y(datum.low) - y(datum.high) + 12}
         width={bw + 2}
@@ -230,9 +225,8 @@ const Candle = (props: CandleProps) => {
 export const Candlestick = (props: CandlestickProps) => {
   const { data } = props;
   const height = props.height ?? 420;
-  const format = props.format ?? fmtMoney;
-  const fmtPrice = props.formatPrice ?? fmtPrice2;
-  const hover = useHover<number>();
+  const format = props.format ?? fmtNumber;
+  const fmtPrice = props.formatPrice ?? fixedFormat(2);
   const ids = useTextureIds("candle");
   const lo = Math.min(...data.map((d) => d.low));
   const hi = Math.max(...data.map((d) => d.high));
@@ -242,22 +236,11 @@ export const Candlestick = (props: CandlestickProps) => {
   const scale = scaleLinear().domain([lo, hi]).nice(5);
   const [d0 = lo, d1 = hi] = scale.domain();
   const ticks = scale.ticks(5);
-  const label = `Daily prices, ${data.length} days, from ${fmtPrice(data[0]?.open ?? 0)} to ${fmtPrice(data.at(-1)?.close ?? 0)}; high ${fmtPrice(hi)}, low ${fmtPrice(lo)}`;
+  const inUnit = props.unit === undefined ? "" : ` (${props.unit})`;
+  const label = `Daily prices${inUnit}, ${data.length} days, from ${fmtPrice(data[0]?.open ?? 0)} to ${fmtPrice(data.at(-1)?.close ?? 0)}; high ${fmtPrice(hi)}, low ${fmtPrice(lo)}`;
 
   return (
-    <Plot
-      overlay={
-        hover.at === null ? null : (
-          <Tooltip x={hover.at.x} y={hover.at.y}>
-            <b>{fmtDay(data[hover.at.key].date)}</b> · O{" "}
-            {fmtPrice(data[hover.at.key].open)} · H{" "}
-            {fmtPrice(data[hover.at.key].high)} · L{" "}
-            {fmtPrice(data[hover.at.key].low)} · C{" "}
-            {fmtPrice(data[hover.at.key].close)}
-          </Tooltip>
-        )
-      }
-    >
+    <Plot>
       {(width) => {
         const layout = buildLayout(
           width,
@@ -270,63 +253,92 @@ export const Candlestick = (props: CandlestickProps) => {
           )
         );
 
+        const stops = data.map((d, i) => ({
+          bare: true,
+          clear: layout.x.bandwidth(),
+          key: i,
+          lead: fmtDay(d.date),
+          rows: [
+            { name: "Open", value: fmtPrice(d.open) },
+            { name: "High", value: fmtPrice(d.high) },
+            { name: "Low", value: fmtPrice(d.low) },
+            { name: "Close", value: fmtPrice(d.close) },
+          ],
+          x: centre(layout, d),
+          y: layout.y(d.high),
+        }));
+
         return (
-          <ChartSvg
+          <Pointer
+            axis="x"
             height={height}
-            label={label}
-            leave={hover.clear}
+            reach={layout.x.step()}
+            stops={stops}
             width={width}
           >
-            <defs>
-              <Hatch id={ids("hatch")} tone="fill-l3" />
-            </defs>
-            <ValueGrid
-              labelFloor
-              side="right"
-              floor={layout.axisY}
-              format={format}
-              ticks={ticks}
-              x0={layout.left}
-              x1={layout.right}
-              y={layout.y}
-            />
-            <DayAxis data={data} layout={layout} />
-            {data.map((d, i) => (
-              <Candle
-                hatch={ids("hatch")}
-                datum={d}
-                hero={i === data.length - 1}
-                dim={hover.dim(i)}
-                index={i}
-                key={keyOf(d)}
-                layout={layout}
-                onHover={hover.showAt(i)}
-              />
-            ))}
-            {top === undefined ? null : (
-              <Label
-                anchor="middle"
-                order={10}
-                voice="axis"
-                x={centre(layout, top)}
-                y={layout.y(hi) - 10}
+            {(pointer) => (
+              <ChartSvg
+                height={height}
+                label={label}
+                width={width}
+                {...pointer.svg}
               >
-                {fmtPrice(hi)}
-              </Label>
+                <defs>
+                  <Hatch id={ids("hatch")} tone="fill-l3" />
+                </defs>
+                <ValueGrid
+                  labelFloor
+                  side="right"
+                  floor={layout.axisY}
+                  format={format}
+                  ticks={ticks}
+                  x0={layout.left}
+                  x1={layout.right}
+                  y={layout.y}
+                />
+                {props.unit === undefined ? null : (
+                  <Label anchor="end" voice="axis" x={layout.right} y={11}>
+                    {props.unit}
+                  </Label>
+                )}
+                <DayAxis data={data} layout={layout} />
+                {data.map((d, i) => (
+                  <Candle
+                    hatch={ids("hatch")}
+                    datum={d}
+                    hero={i === data.length - 1}
+                    dim={pointer.key !== null && pointer.key !== i}
+                    index={i}
+                    key={keyOf(d)}
+                    layout={layout}
+                  />
+                ))}
+                {top === undefined ? null : (
+                  <Label
+                    anchor="middle"
+                    order={10}
+                    voice="axis"
+                    x={centre(layout, top)}
+                    y={layout.y(hi) - 10}
+                  >
+                    {fmtPrice(hi)}
+                  </Label>
+                )}
+                {bottom === undefined ? null : (
+                  <Label
+                    anchor="middle"
+                    order={10}
+                    voice="axis"
+                    x={centre(layout, bottom)}
+                    y={layout.y(lo) + 18}
+                  >
+                    {fmtPrice(lo)}
+                  </Label>
+                )}
+                <FootNote height={height} text={props.unitNote} width={width} />
+              </ChartSvg>
             )}
-            {bottom === undefined ? null : (
-              <Label
-                anchor="middle"
-                order={10}
-                voice="axis"
-                x={centre(layout, bottom)}
-                y={layout.y(lo) + 18}
-              >
-                {fmtPrice(lo)}
-              </Label>
-            )}
-            <FootNote height={height} text={props.unitNote} width={width} />
-          </ChartSvg>
+          </Pointer>
         );
       }}
     </Plot>

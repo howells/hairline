@@ -1,22 +1,23 @@
-import { hierarchy, treemap, treemapDice, treemapSquarify } from "d3-hierarchy";
+import { hierarchy, treemap, treemapSquarify } from "d3-hierarchy";
 import type { HierarchyRectangularNode } from "d3-hierarchy";
+import { useState } from "react";
 import type { ReactNode } from "react";
 
 import { fmtInt } from "../../lib/format";
 import { Plot, Tooltip } from "../core";
 import { useHover } from "../hooks";
-import { DimGroup, TipText } from "../hover";
+import { DimGroup } from "../hover";
 import { ChartSvg } from "../svg";
 import { Label } from "../text";
 import { Hatch, PlateLabel, Rules, Stipple } from "../texture";
 import { paint, useTextureIds } from "../texture-ids";
-import { sansWidth, stagger, sum } from "../util";
+import { NOTE_LINE, noteLines, sansWidth, stagger, sum } from "../util";
 import type { TreemapGroup } from "./nested-treemap.data";
 import { maxIndex } from "./util-b";
 
 interface NestedTreemapProps {
   data: TreemapGroup[];
-  /** Formats a leaf's value, bare: the chart's name carries the unit. */
+  /** Formats a leaf's value; a grouped number by default. */
   format?: (v: number) => string;
   height?: number;
   /** Leaf to draw in the hero colour, as "Group/Leaf" or a leaf name. Defaults to the largest leaf. */
@@ -83,14 +84,48 @@ const TreeTextures = (props: { ids: (name: Texture) => string }) => (
   </defs>
 );
 
+interface Group {
+  children: TreeNode[];
+  name: string;
+  total: number;
+}
+
+/** The groups' and tiles' gaps, wide and narrow. */
+const GAPS = {
+  narrow: { group: 12, tile: 4 },
+  wide: { group: 18, tile: 7 },
+} as const;
+
+/**
+ * Where each group's tiles go. Wide, the groups stand side by side as
+ * columns; narrow, they stack at full width, each as tall as its share of the
+ * tile area, so the headings take nothing from a small group.
+ */
+const groupBoxes = (width: number, height: number, groups: Group[]) => {
+  const narrow = width < 520;
+  const gap = narrow ? GAPS.narrow.group : GAPS.wide.group;
+  const gaps = gap * Math.max(0, groups.length - 1);
+  const total = sum(groups.map((g) => g.total));
+
+  const room = narrow ? height - BAND * groups.length - gaps : width - gaps;
+
+  return groups.map((g, i) => {
+    const before = sum(groups.slice(0, i).map((p) => p.total));
+    const at = Math.round((before / total) * room);
+    const size = Math.round(((before + g.total) / total) * room) - at;
+    const offset = at + i * gap;
+
+    return narrow
+      ? { h: size, w: width, x: 0, y: offset + (i + 1) * BAND }
+      : { h: height - BAND, w: size, x: offset, y: BAND };
+  });
+};
+
 const layoutTree = (
   width: number,
   height: number,
   data: TreemapGroup[]
 ): TreeLayout => {
-  const narrow = width < 520;
-  const squarify = treemapSquarify.ratio(1.2);
-
   // Largest first at both levels, so the biggest parent and tile lead.
   const groups = data
     .map((g) => ({
@@ -100,53 +135,41 @@ const layoutTree = (
     }))
     .toSorted((a, b) => b.total - a.total);
 
-  const root = hierarchy<TreeNode>({ children: groups, name: "root" }).sum(
-    (d) => d.value ?? 0
-  );
+  const total = sum(groups.map((g) => g.total));
+  const boxes = groupBoxes(width, height, groups);
+  const pad = width < 520 ? GAPS.narrow.tile : GAPS.wide.tile;
 
-  const laid: Rect = treemap<TreeNode>()
-    .size([width, height])
-    // Wide: parents stand side by side as columns under their title bands.
-    .tile((node, x0, y0, x1, y1) => {
-      if (node.depth === 0 && !narrow) {
-        treemapDice(node, x0, y0, x1, y1);
-      } else {
-        squarify(node, x0, y0, x1, y1);
-      }
-    })
-    .paddingInner((n) => {
-      if (n.depth === 0) {
-        return narrow ? 12 : 18;
-      }
-
-      return narrow ? 4 : 7;
-    })
-    .paddingTop((n) => (n.depth === 1 ? BAND : 0))
-    .round(true)(root);
-
-  const total = laid.value ?? 1;
-
-  const bands = (laid.children ?? []).map((g) => ({
-    name: g.data.name,
-    share: (g.value ?? 0) / total,
+  const bands = groups.map((g, i) => ({
+    name: g.name,
+    share: g.total / total,
     // Flush with the group's tiles: the name starts on their outline.
-    x: g.x0 + INSET,
-    y: g.y0 + BAND - 12,
+    x: boxes[i].x + INSET,
+    y: boxes[i].y - 12,
   }));
 
-  const tiles = laid.leaves().map((leaf) => {
-    const group = leaf.parent?.data.name ?? "";
+  const tiles = groups.flatMap((g, i) => {
+    const box = boxes[i];
 
-    return {
-      group,
+    const root: Rect = treemap<TreeNode>()
+      .size([box.w, box.h])
+      .tile(treemapSquarify.ratio(1.2))
+      .paddingInner(pad)
+      .round(true)(
+      hierarchy<TreeNode>({ children: g.children, name: g.name }).sum(
+        (d) => d.value ?? 0
+      )
+    );
+
+    return root.leaves().map((leaf) => ({
+      group: g.name,
       h: leaf.y1 - leaf.y0,
-      id: `${group}/${leaf.data.name}`,
+      id: `${g.name}/${leaf.data.name}`,
       name: leaf.data.name,
       value: leaf.value ?? 0,
       w: leaf.x1 - leaf.x0,
-      x: leaf.x0,
-      y: leaf.y0,
-    };
+      x: box.x + leaf.x0,
+      y: box.y + leaf.y0,
+    }));
   });
 
   return { bands, tiles };
@@ -181,6 +204,39 @@ const fitOf = (tile: Tile): Fit => {
   return "none";
 };
 
+/** One line of the key: a group's unnamed tiles, or one that wraps on. */
+interface KeyLine {
+  id: string;
+  text: string;
+}
+
+/**
+ * The tiles too small to name, listed under the map group by group, largest
+ * first as they are laid out.
+ */
+const keyLines = (
+  layout: TreeLayout,
+  width: number,
+  format: (v: number) => string
+): KeyLine[] =>
+  layout.bands.flatMap((band) => {
+    const small = layout.tiles.filter(
+      (t) => t.group === band.name && fitOf(t) === "none"
+    );
+
+    if (small.length === 0) {
+      return [];
+    }
+
+    const entries = small.map((t) => `${t.name} ${format(t.value)}`);
+    const [first, ...rest] = entries;
+
+    return noteLines(
+      [`${band.name}: ${first}`, ...rest].join(" · "),
+      width - 4
+    ).map((text) => ({ id: `${band.name}-${text}`, text }));
+  });
+
 /** A plate's height: name and value plates stack this far apart. */
 const PLATE = 15;
 
@@ -199,7 +255,6 @@ const TileLabel = (props: {
 }) => {
   const { tile } = props;
   const fit = fitOf(tile);
-  // Bare values in every tile: the chart's name carries the unit.
   const valueText = props.format(tile.value);
   const value = sansWidth(valueText, 11);
 
@@ -306,6 +361,7 @@ export const NestedTreemap = (props: NestedTreemapProps) => {
   const height = props.height ?? 420;
   const format = props.format ?? fmtInt;
   const hover = useHover<string>();
+  const [reach, setReach] = useState(0);
   const textures = useTextureIds("tree");
   const total = sum(data.flatMap((g) => g.children.map((c) => c.value)));
 
@@ -332,21 +388,21 @@ export const NestedTreemap = (props: NestedTreemapProps) => {
     <Plot
       overlay={
         hover.at === null || tipped === undefined ? null : (
-          <Tooltip x={hover.at.x} y={hover.at.y}>
-            <TipText
-              facts={[
-                format(tipped.value),
-                `${Math.round((tipped.value / total) * 100)}% of all`,
-                tipped.group,
-              ]}
-              lead={tipped.name}
-            />
+          <Tooltip clear={reach} place="beside" x={hover.at.x} y={hover.at.y}>
+            <b>{tipped.name}</b>
+            <span className="block">{format(tipped.value)}</span>
+            <span className="block">
+              {Math.round((tipped.value / total) * 100)}% of all
+            </span>
           </Tooltip>
         )
       }
     >
       {(width) => {
-        const { bands, tiles } = layoutTree(width, height, data);
+        const layout = layoutTree(width, height, data);
+        const { bands, tiles } = layout;
+        const key = keyLines(layout, width, format);
+        const keyRoom = key.length === 0 ? 0 : 8 + key.length * NOTE_LINE;
 
         const hero =
           props.highlight === undefined
@@ -357,7 +413,7 @@ export const NestedTreemap = (props: NestedTreemapProps) => {
 
         return (
           <ChartSvg
-            height={height}
+            height={height + keyRoom}
             label={label}
             leave={hover.clear}
             width={width}
@@ -379,11 +435,10 @@ export const NestedTreemap = (props: NestedTreemapProps) => {
               <DimGroup
                 dim={hover.dim(tile.id)}
                 key={tile.id}
-                onPointerEnter={hover.enter(
-                  tile.id,
-                  tile.x + tile.w / 2,
-                  tile.y + 10
-                )}
+                onPointerEnter={() => {
+                  setReach(tile.w / 2);
+                  hover.show(tile.id, tile.x + tile.w / 2, tile.y + tile.h / 2);
+                }}
               >
                 <TileMark
                   fill={paint(textures(textureOf(bands, tile.group)))}
@@ -399,6 +454,17 @@ export const NestedTreemap = (props: NestedTreemapProps) => {
                   />
                 </TileMark>
               </DimGroup>
+            ))}
+            {key.map((line, k) => (
+              <Label
+                key={line.id}
+                order={tiles.length}
+                voice="axis"
+                x={INSET}
+                y={height + 8 + (k + 1) * NOTE_LINE - 2}
+              >
+                {line.text}
+              </Label>
             ))}
           </ChartSvg>
         );

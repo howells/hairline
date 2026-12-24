@@ -1,5 +1,7 @@
 import { arc as d3arc } from "d3-shape";
+import type { ReactNode } from "react";
 
+import { fmtNumber } from "../../lib/format";
 import type { NoteProps } from "../../schema/options";
 import { Plot, Tooltip } from "../core";
 import { useHover } from "../hooks";
@@ -42,6 +44,9 @@ const TICK_TONES = ["stroke-l3", "stroke-l4", "stroke-l5", "stroke-l6"];
 
 /** Width of a label in the `t-label` role. */
 const labelWidth = (s: string) => sansWidth(s, 12);
+
+/** Room under the dial for the tip, clear of the ring and every label. */
+const TIP_STRIP = 44;
 
 /** Split 100 ticks across the values by largest remainder, so they always sum to 100. */
 const apportion = (values: number[]) => {
@@ -227,7 +232,7 @@ interface SourceProps {
   hero: boolean;
   /** The label, one entry per line. */
   lines: string[];
-  onEnter: (x: number, y: number) => void;
+  onEnter: () => void;
   rank: number;
   start: number;
 }
@@ -269,15 +274,8 @@ const Source = ({
     t: start + k,
   }));
 
-  const anchorPt = polar(dial, mid, dial.rOut);
-
   return (
-    <DimGroup
-      dim={dim}
-      onPointerEnter={() => {
-        onEnter(anchorPt.x, anchorPt.y - 8);
-      }}
-    >
+    <DimGroup dim={dim} onPointerEnter={onEnter}>
       <HitPath d={hit} transform={`translate(${dial.cx},${dial.cy})`} />
       {ticks.map((tick) => (
         <g
@@ -321,7 +319,9 @@ interface SvgProps {
   height: number;
   highlight: number | undefined;
   note: string | undefined;
-  show: (i: number, x: number, y: number) => void;
+  show: (i: number) => void;
+  /** The hovered source, and its value and share, for the tip. */
+  tip: ReactNode;
   width: number;
 }
 
@@ -335,6 +335,7 @@ const TickDonutSvg = ({
   highlight,
   note,
   show,
+  tip,
   width,
 }: SvgProps) => {
   const values = data.map((d) => d.value);
@@ -400,57 +401,66 @@ const TickDonutSvg = ({
 
   const label = `Shares of the whole: ${data.map((d) => `${d.label} ${format(d.value)}`).join(", ")}`;
 
+  const svgH = plotH + TIP_STRIP + noteH;
+
   return (
-    <ChartSvg height={plotH + noteH} label={label} leave={clear} width={width}>
-      <DotRing
-        className="fade"
-        tone="fill-l4"
-        cx={dial.cx}
-        cy={dial.cy}
-        r={dial.rIn - GUIDE_INSET}
-        step={RING_STEP.guide}
-      />
-      {data.map((d, i) => (
-        <Source
-          count={counts[i]}
-          datum={d}
-          dial={dial}
-          dim={dim(i)}
-          hero={(highlight ?? order.indexOf(0)) === i}
-          key={d.label}
-          lines={lines[i]}
-          onEnter={(x, y) => {
-            show(i, x, y);
-          }}
-          rank={order[i]}
-          start={starts[i]}
+    <>
+      <ChartSvg height={svgH} label={label} leave={clear} width={width}>
+        <DotRing
+          className="fade"
+          tone="fill-l4"
+          cx={dial.cx}
+          cy={dial.cy}
+          r={dial.rIn - GUIDE_INSET}
+          step={RING_STEP.guide}
         />
-      ))}
-      <Label
-        anchor="middle"
-        className="fade"
-        voice="figure"
-        x={dial.cx}
-        y={dial.cy + 6}
-      >
-        {center.value}
-      </Label>
-      {noteLines(dial.rIn < 56 ? "" : center.caption, dial.rIn * 1.7).map(
-        (line, k) => (
-          <Label
-            anchor="middle"
-            className="fade"
-            key={line}
-            voice="axis"
-            x={dial.cx}
-            y={dial.cy + 24 + k * NOTE_LINE}
-          >
-            {line}
-          </Label>
-        )
+        {data.map((d, i) => (
+          <Source
+            count={counts[i]}
+            datum={d}
+            dial={dial}
+            dim={dim(i)}
+            hero={(highlight ?? order.indexOf(0)) === i}
+            key={d.label}
+            lines={lines[i]}
+            onEnter={() => {
+              show(i);
+            }}
+            rank={order[i]}
+            start={starts[i]}
+          />
+        ))}
+        <Label
+          anchor="middle"
+          className="fade"
+          voice="figure"
+          x={dial.cx}
+          y={dial.cy + 6}
+        >
+          {center.value}
+        </Label>
+        {noteLines(dial.rIn < 56 ? "" : center.caption, dial.rIn * 1.7).map(
+          (line, k) => (
+            <Label
+              anchor="middle"
+              className="fade"
+              key={line}
+              voice="axis"
+              x={dial.cx}
+              y={dial.cy + 24 + k * NOTE_LINE}
+            >
+              {line}
+            </Label>
+          )
+        )}
+        <FootNote gutter={12} height={svgH} text={note} width={width} />
+      </ChartSvg>
+      {tip === null ? null : (
+        <Tooltip place="below" x={dial.cx} y={plotH - 10}>
+          {tip}
+        </Tooltip>
       )}
-      <FootNote gutter={12} height={plotH + noteH} text={note} width={width} />
-    </ChartSvg>
+    </>
   );
 };
 
@@ -462,29 +472,23 @@ const TickDonutSvg = ({
  */
 export const TickDonut = (props: TickDonutProps) => {
   const { data } = props;
-  const format = props.format ?? String;
+  const format = props.format ?? fmtNumber;
   const hover = useHover<number>();
   const total = data.reduce((a, d) => a + d.value, 0);
 
   const pct = (v: number) =>
     `${total > 0 ? Math.round((v / total) * 100) : 0}%`;
 
+  const tip =
+    hover.key === null ? null : (
+      <TipText
+        facts={[format(data[hover.key].value), pct(data[hover.key].value)]}
+        lead={data[hover.key].label}
+      />
+    );
+
   return (
-    <Plot
-      overlay={
-        hover.at === null ? null : (
-          <Tooltip x={hover.at.x} y={hover.at.y}>
-            <TipText
-              facts={[
-                format(data[hover.at.key].value),
-                pct(data[hover.at.key].value),
-              ]}
-              lead={data[hover.at.key].label}
-            />
-          </Tooltip>
-        )
-      }
-    >
+    <Plot>
       {(width) => (
         <TickDonutSvg
           center={
@@ -500,7 +504,10 @@ export const TickDonut = (props: TickDonutProps) => {
           height={props.height ?? 420}
           highlight={props.highlight}
           note={props.unitNote}
-          show={hover.show}
+          show={(i) => {
+            hover.show(i, 0, 0);
+          }}
+          tip={tip}
           width={width}
         />
       )}

@@ -4,6 +4,7 @@ import { Plot, Tooltip } from "../core";
 import { useHover } from "../hooks";
 import { DimGroup, HitCircle, TipText } from "../hover";
 import { Dot, Ring } from "../markers";
+import { DOT } from "../marks";
 import { FootNote } from "../plot-note";
 import { ChartSvg } from "../svg";
 import { Label } from "../text";
@@ -15,6 +16,8 @@ import type {
 
 interface ClusterFieldProps extends NoteProps {
   data: ClusterFieldData;
+  /** The drawing's accessible title. */
+  title?: string;
   /** Noun for one member, e.g. "variety". */
   noun?: string;
   /** Plural of `noun`, e.g. "varieties". */
@@ -44,8 +47,11 @@ interface FieldLayout {
 const frameR = (cluster: ClusterDatum, core: boolean) =>
   core ? 150 : 14 + 7 * Math.sqrt(cluster.members.length);
 
-/** Room below the lowest hub for its label. */
+/** Room above the highest hub and below the lowest for a label. */
 const LABEL_ROOM = 34;
+
+/** The core's caption stands this far along its leader from the hub, px. */
+const CAPTION_AT = 30;
 
 /**
  * The hubs at their frame positions, the frame cropped to the hubs (labels
@@ -102,10 +108,14 @@ const fieldLayout = (
     cluster: h.cluster,
     core: h.core,
     x: h.fx * s - lo,
-    y: (h.fy - y0) * s + 4,
+    y: (h.fy - y0) * s + LABEL_ROOM,
   }));
 
-  return { height: Math.round((y1 - y0) * s + 4 + LABEL_ROOM), placed, s };
+  return {
+    height: Math.round((y1 - y0) * s + 2 * LABEL_ROOM),
+    placed,
+    s,
+  };
 };
 
 const gcd = (a: number, b: number): number => (b === 0 ? a : gcd(b, a % b));
@@ -152,7 +162,70 @@ const members = (p: PlacedCluster) => {
   });
 };
 
+/**
+ * The core's caption beside its own hub, on a short leader that runs out
+ * through the gap between two spokes nearest to due right.
+ */
+const CoreCaption = ({ p }: { p: PlacedCluster }) => {
+  const n = p.cluster.members.length;
+  const gap = (Math.round((n * 90) / 360 - 0.5) + 0.5) * (360 / n);
+  const a = (gap * Math.PI) / 180;
+  const x = p.x + Math.sin(a) * CAPTION_AT;
+  const y = p.y - Math.cos(a) * CAPTION_AT;
+
+  return (
+    <g className="fade">
+      <line
+        className="rule shape-smooth"
+        x1={p.x + Math.sin(a) * (DOT.lg + 3)}
+        x2={x - 3}
+        y1={p.y - Math.cos(a) * (DOT.lg + 3)}
+        y2={y}
+      />
+      <Label middle voice="label" x={x} y={y}>
+        {p.cluster.label} · {n}
+      </Label>
+    </g>
+  );
+};
+
+/** A satellite's caption: under its island, or over it when every link leaves downward. */
+const Caption = ({ above, p }: { above: boolean; p: PlacedCluster }) => (
+  <Label
+    anchor="middle"
+    className="fade"
+    muted
+    voice="label"
+    x={p.x}
+    y={above ? p.y - p.R - 12 : p.y + p.R + 22}
+  >
+    {p.cluster.label} · {p.cluster.members.length}
+  </Label>
+);
+
+/** True when the cluster has links and every one leads to a lower hub. */
+const linksOnlyDown = (
+  p: PlacedCluster,
+  links: [string, string][],
+  placed: PlacedCluster[]
+) => {
+  const others = links.flatMap(([a, b]) => {
+    if (a === p.cluster.id) {
+      return [b];
+    }
+
+    return b === p.cluster.id ? [a] : [];
+  });
+
+  return (
+    others.length > 0 &&
+    others.every((id) => placed.some((q) => q.cluster.id === id && q.y > p.y))
+  );
+};
+
 interface ClusterProps {
+  /** The caption sits over the island, clear of its links. */
+  above: boolean;
   dim: boolean;
   /** The largest member's size anywhere: the biggest dot. */
   maxSize: number;
@@ -194,16 +267,7 @@ const Cluster = (props: ClusterProps) => {
       ) : (
         <Ring className="pop stroke-l2" cx={p.x} cy={p.y} size="sm" />
       )}
-      <Label
-        anchor="middle"
-        className="fade"
-        muted={!p.core}
-        voice="label"
-        x={p.x}
-        y={p.y + p.R + 22}
-      >
-        {p.cluster.label} · {p.cluster.members.length}
-      </Label>
+      {p.core ? <CoreCaption p={p} /> : <Caption above={props.above} p={p} />}
     </DimGroup>
   );
 };
@@ -258,9 +322,8 @@ export const ClusterField = (props: ClusterFieldProps) => {
     .at(0);
 
   const coreId = core === undefined ? "" : core.id;
-  const noun = props.noun ?? "variety";
-  const sizeNoun = props.sizeNoun ?? "ha";
-  const nouns = props.nouns ?? "varieties";
+  const noun = props.noun ?? "member";
+  const nouns = props.nouns ?? `${noun}s`;
   const maxSize = Math.max(1, ...data.clusters.flatMap((c) => c.members));
   const hover = useHover<string>();
 
@@ -277,7 +340,9 @@ export const ClusterField = (props: ClusterFieldProps) => {
             <TipText
               facts={[
                 `${tipCluster.members.length} ${tipCluster.members.length === 1 ? noun : nouns}`,
-                `${fmtInt(sum(tipCluster.members))} ${sizeNoun}`,
+                [fmtInt(sum(tipCluster.members)), props.sizeNoun]
+                  .filter(Boolean)
+                  .join(" "),
               ]}
               lead={tipCluster.label}
             />
@@ -295,14 +360,15 @@ export const ClusterField = (props: ClusterFieldProps) => {
         return (
           <ChartSvg
             height={height}
-            label={`Grape families: ${data.clusters.map((c) => `${c.label} ${c.members.length}`).join(", ")}`}
+            label={`${data.clusters.length} clusters: ${data.clusters.map((c) => `${c.label} ${c.members.length}`).join(", ")}`}
             leave={hover.clear}
-            title="Grape families as a core cluster with satellite islands"
+            title={props.title ?? "A core cluster with satellite islands"}
             width={width}
           >
             <Paths links={data.links} placed={layout.placed} />
             {layout.placed.map((p) => (
               <Cluster
+                above={linksOnlyDown(p, data.links, layout.placed)}
                 dim={hover.dim(p.cluster.id)}
                 key={p.cluster.id}
                 maxSize={maxSize}

@@ -34,7 +34,7 @@ describe("PlumbScatter hero and context", () => {
   it("draws every hero dot, on a paper ring, above every context dot", () => {
     const list = circles(scatter({ hero: ["Alder", "Elm"] }));
     const hero = list.flatMap((c, i) => (c.includes("fill-hero") ? [i] : []));
-    const context = list.flatMap((c, i) => (c.includes("fill-l5") ? [i] : []));
+    const context = list.flatMap((c, i) => (c.includes("fill-l4") ? [i] : []));
     expect(hero).toHaveLength(2);
     expect(context).toHaveLength(2);
     expect(Math.min(...hero)).toBeGreaterThan(Math.max(...context));
@@ -53,11 +53,11 @@ describe("PlumbScatter hero and context", () => {
   it("grey is a pale solid tone, opacity is the ink at low opacity", () => {
     const grey = circles(scatter({ hero: ["Alder"] }));
     const opacity = circles(scatter({ context: "opacity", hero: ["Alder"] }));
-    expect(grey.filter((c) => c === "pop fill-l5")).toHaveLength(3);
-    expect(opacity.filter((c) => c === "pop fill-ink opacity-25")).toHaveLength(
+    expect(grey.filter((c) => c === "pop fill-l4")).toHaveLength(3);
+    expect(opacity.filter((c) => c === "pop fill-ink opacity-35")).toHaveLength(
       3
     );
-    expect(opacity.some((c) => c.includes("fill-l5"))).toBe(false);
+    expect(opacity.some((c) => c.includes("fill-l4"))).toBe(false);
   });
 
   it("an empty hero list draws no hero; no list picks the highest", () => {
@@ -154,8 +154,8 @@ describe("HairlineLine hero and context", () => {
   it("context sets the line and the dots", () => {
     expect(line({})).toContain("stroke-l4");
     const html = line({ context: "opacity" });
-    expect(html).toContain("stroke-ink opacity-25");
-    expect(html).toContain("fill-ink opacity-25");
+    expect(html).toContain("stroke-ink opacity-35");
+    expect(html).toContain("fill-ink opacity-35");
     expect(html).not.toContain("stroke-l4");
   });
 
@@ -203,7 +203,7 @@ describe("JitterStrip hero and context", () => {
   it("grey rings are l4; opacity rings are the ink at low opacity", () => {
     expect(strip({ hero: ["Bo"] })).toContain("stroke-l4");
     const html = strip({ context: "opacity", hero: ["Bo"] });
-    expect(html).toContain("stroke-ink opacity-25");
+    expect(html).toContain("stroke-ink opacity-35");
     expect(html).not.toContain("stroke-l4");
   });
 });

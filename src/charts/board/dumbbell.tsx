@@ -20,6 +20,16 @@ const NAME_GAP = 20;
 /** Gap between a row's far dot and its change, px. */
 const VALUE_GAP = 14;
 
+/** Under this width, px, each row's name takes its own line over the plot. */
+const NARROW = 480;
+
+/** Room over the plot for the unit, px. */
+const UNIT_ROOM = 22;
+
+/** Where a stacked row's name and dots sit, from the row's middle, px. */
+const STACK_NAME = -9;
+const STACK_MARK = 8;
+
 /** How the scale's labels and each row's change are set. */
 interface Formats {
   tick: (v: number) => string;
@@ -67,14 +77,17 @@ const DumbbellRow = (props: {
   x: ScaleLinear<number, number>;
   y: ScaleBand<string>;
   width: number;
+  /** Where the name ends beside the plot, or starts over it. */
   labelX: number;
+  stacked: boolean;
   dim: boolean;
   delta: (v: number) => string;
   onHover: (name: string) => void;
 }) => {
   const { i, row: r, x, y } = props;
   const bh = y.bandwidth();
-  const cy = Math.round((y(r.name) ?? 0) + bh / 2);
+  const middle = (y(r.name) ?? 0) + bh / 2;
+  const cy = Math.round(middle + (props.stacked ? STACK_MARK : 0));
   const ink = props.worst ? "fill-alert" : "fill-hero";
 
   return (
@@ -88,9 +101,9 @@ const DumbbellRow = (props: {
       <text
         className={LABEL}
         x={props.labelX}
-        y={cy}
+        y={props.stacked ? Math.round(middle) + STACK_NAME : cy}
         dy="0.34em"
-        textAnchor="end"
+        textAnchor={props.stacked ? "start" : "end"}
         fill="var(--hl-muted)"
       >
         {r.name}
@@ -140,6 +153,8 @@ export const Dumbbell = (props: {
   tickFormat: (v: number) => string;
   /** The change printed past each row's far dot. */
   deltaFormat: (v: number) => string;
+  /** The measure's unit, printed once over the scale. */
+  unit?: string;
   /** Names of the two ends, for the key: earlier, then later. */
   ends: [string, string];
   label: string;
@@ -160,10 +175,14 @@ export const Dumbbell = (props: {
       }
     >
       {(width) => {
+        const stacked = width < NARROW;
+
         const m = {
           bottom: 28,
-          left: NAME_GAP + nameWidth(props.rows.map((r) => r.name)),
-          top: 8,
+          left: stacked
+            ? 0
+            : NAME_GAP + nameWidth(props.rows.map((r) => r.name)),
+          top: props.unit === undefined ? 8 : UNIT_ROOM,
         };
 
         const h = props.height;
@@ -192,6 +211,16 @@ export const Dumbbell = (props: {
             width={width}
           >
             <VGrid xs={props.ticks.map(x)} y0={m.top} y1={h - m.bottom} />
+            {props.unit === undefined ? null : (
+              <Label
+                anchor="middle"
+                voice="axis"
+                x={x(props.ticks[0]) + sansWidth(props.unit) / 2}
+                y={m.top - 10}
+              >
+                {props.unit}
+              </Label>
+            )}
             {thinTicks(
               props.ticks,
               x,
@@ -217,7 +246,8 @@ export const Dumbbell = (props: {
                 x={x}
                 y={y}
                 width={width}
-                labelX={m.left - NAME_GAP}
+                labelX={stacked ? x(props.ticks[0]) - 4 : m.left - NAME_GAP}
+                stacked={stacked}
                 dim={hover.dim(r.name)}
                 delta={props.deltaFormat}
                 onHover={(name) => {

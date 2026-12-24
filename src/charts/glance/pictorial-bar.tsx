@@ -1,3 +1,5 @@
+import { tickStep } from "d3-array";
+
 import type { NoteProps } from "../../schema/options";
 import { Plot, Tooltip } from "../core";
 import { useHover, useSvgId } from "../hooks";
@@ -9,11 +11,11 @@ import { Hatch } from "../texture";
 import { paint, useTextureIds } from "../texture-ids";
 import { noteSpace, stagger } from "../util";
 import type { PictorialDatum } from "./pictorial-bar.data";
-import { labelRoom, rankTones } from "./util-a";
+import { labelRoom, plain, rankTones } from "./util-a";
 
 interface PictorialBarProps extends NoteProps {
   data: PictorialDatum[];
-  /** Amount one icon stands for (same units as `value`). */
+  /** Amount one icon stands for (same units as `value`); a round step by default. */
   unit?: number;
   height?: number;
   format?: (v: number) => string;
@@ -47,7 +49,13 @@ interface Geometry {
 }
 
 /** Gap between a track's two lines of pages, px. */
-const LINE_GAP = 4;
+const LINE_GAP = 2;
+
+/** Clear space between two tracks on a phone, several times the line gap. */
+const TRACK_GAP = 22;
+
+/** The most icons the default `unit` lets a track hold. */
+const DEFAULT_SLOTS = 12;
 
 /** The page's proportions: 18 × 24, its top corner folded over. */
 const ICON_W = 18;
@@ -80,8 +88,6 @@ const valueWidth = (data: PictorialDatum[], format: (v: number) => string) =>
     data.map((d) => format(d.value)),
     "t-value"
   );
-
-const defaultFormat = (v: number) => `${v}k words`;
 
 /**
  * A page outline in a `w` × `h` box of whole pixels: a 1px rule on the
@@ -251,16 +257,19 @@ const TrackClips = (p: { g: Geometry; id: string; rows: Row[] }) => {
 };
 
 /**
- * G5 Long novels. Each row is a track of page glyphs; one page =
- * `unit`. Every page is a 1px outline; the counted pages are filled with
+ * G5 Each row is a track of page glyphs; one page = `unit`. Every page is a 1px outline; the counted pages are filled with
  * the row's hatch and the last is cut to the remainder. Only the biggest
  * row is inked; the others are engraved in one grey.
  */
 export const PictorialBar = (props: PictorialBarProps) => {
   const { data } = props;
-  const unit = props.unit ?? 50;
+
+  const unit =
+    props.unit ??
+    tickStep(0, Math.max(...data.map((d) => d.value)), DEFAULT_SLOTS);
+
   const height = props.height ?? 320;
-  const format = props.format ?? defaultFormat;
+  const format = props.format ?? plain;
   const id = useSvgId("pict");
   const tex = useTextureIds("pict");
   const hover = useHover<number>();
@@ -275,7 +284,7 @@ export const PictorialBar = (props: PictorialBarProps) => {
     props.highlight === undefined ? tones[i] === 0 : props.highlight === i;
 
   const slots = Math.ceil(Math.max(...data.map((d) => d.value)) / unit);
-  const label = `One page = ${unit}k words. ${data.map((d) => `${d.label} ${format(d.value)}`).join(", ")}`;
+  const label = `One icon = ${format(unit)}. ${data.map((d) => `${d.label} ${format(d.value)}`).join(", ")}`;
 
   return (
     <Plot
@@ -303,16 +312,18 @@ export const PictorialBar = (props: PictorialBarProps) => {
         const scale = Math.min(1.1, (pitch * 0.82) / ICON_W);
         const noteH = noteSpace(props.unitNote, width - 16, 22);
 
-        // Small icons on a phone sit closer together, so the rows close up.
-        const rowH = Math.min(
-          (height - 16 - noteH) / data.length,
-          width < 460 ? 64 : Number.POSITIVE_INFINITY
-        );
+        const ih = Math.round(ICON_H * scale);
+
+        // On a phone the two lines of one track sit close and the tracks apart.
+        const rowH =
+          width < 460
+            ? lines * ih + (lines - 1) * LINE_GAP + TRACK_GAP
+            : (height - 16 - noteH) / data.length;
 
         const svgH = 16 + rowH * data.length + noteH;
 
         const g: Geometry = {
-          ih: Math.round(ICON_H * scale),
+          ih,
           iw: Math.round(ICON_W * scale),
           lines,
           perLine,

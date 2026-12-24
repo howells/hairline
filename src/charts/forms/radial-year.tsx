@@ -2,7 +2,7 @@ import { scaleLinear } from "d3-scale";
 import { curveCatmullRomClosed, lineRadial } from "d3-shape";
 import type { PointerEvent } from "react";
 
-import { fmtDegC, fmtMonth, monthTickLabels } from "../../lib/format";
+import { fmtMonth, fmtNumber, monthTickLabels } from "../../lib/format";
 import { Plot, Tooltip } from "../core";
 import { useHover } from "../hooks";
 import { TipText } from "../hover";
@@ -14,43 +14,54 @@ import { DotRing, Hatch, PlateLabel } from "../texture";
 import { paint, useTextureIds } from "../texture-ids";
 import { stagger } from "../util";
 import type { MonthValue } from "./radial-year.data";
-import { angleOf, fmtRing, polar } from "./year-geometry";
+import { angleOf, polar } from "./year-geometry";
 import { YearKey } from "./year-key";
-
-const fmt = fmtDegC;
 
 /** Room outside the outer ring for the month names. */
 const EDGE = 30;
 
-/** Ring values sit just inside their rings, half a month past twelve o'clock. */
-const RING_LABEL = Math.PI / 12;
-
 interface DialProps {
   data: MonthValue[];
+  format: (v: number) => string;
+  formatTick: (v: number) => string;
   hover: number | null;
+  /** Tie the hovered month to the tip card in the corner. */
+  leader: boolean;
   r: (v: number) => number;
   rings: number[];
   outer: number;
 }
 
-/** Ring values sit this far inside their rings; a plate is 15px tall. */
+/** Ring values sit this far off their rings, and this far clear of the shape. */
 const RING_INSET = 10;
-const PLATE_HALF = 7.5;
+const RING_CLEAR = 12;
 
 /**
- * The year's radius along the ring labels' line, half a month past noon: the
- * midpoint of the smooth curve between the first two months.
+ * A dial under this size has no corner for the tip card: the card reads in a
+ * strip under it, with no leader. LEAD is half the card's width, so it sits
+ * about the middle.
  */
-const yearRadiusAtLabels = (props: DialProps) => {
+const SMALL = 380;
+const TIP_STRIP = 48;
+const LEAD = 74;
+
+/** How far in from its corner the tip's leader stops. */
+const CORNER = { x: 40, y: 48 };
+
+/**
+ * The year's radius half a month past month `k`: the midpoint of the smooth
+ * curve between it and the next.
+ */
+const yearRadiusAfter = (props: DialProps, k: number) => {
   const n = props.data.length;
 
   const at = (i: number) => {
-    const k = (i + n) % n;
+    const m = (i + n) % n;
 
-    return polar(angleOf(k, n), props.r(props.data[k].value));
+    return polar(angleOf(m, n), props.r(props.data[m].value));
   };
 
-  const [a, b, c, d] = [at(-1), at(0), at(1), at(2)];
+  const [a, b, c, d] = [at(k - 1), at(k), at(k + 1), at(k + 2)];
 
   return Math.hypot(
     (9 * (b.x + c.x) - a.x - d.x) / 16,
@@ -59,20 +70,53 @@ const yearRadiusAtLabels = (props: DialProps) => {
 };
 
 /**
- * Evenly dotted rings, the chart's one dotted system, with their values up
- * the twelve o'clock line; months round the edge. A value that falls on the
- * hatched year sits on a plate; off it, on its halo.
+ * A ring value's distance from the centre at a half month: just inside its
+ * ring, or just outside it where the year's outline covers the inside. The
+ * outer ring's stays in, clear of the month names.
+ */
+const ringLabelRadius = (props: DialProps, v: number, year: number) => {
+  const inside = props.r(v) - RING_INSET;
+  const outer = props.r(v) >= props.outer;
+
+  return outer || inside - year >= RING_CLEAR
+    ? inside
+    : props.r(v) + RING_INSET;
+};
+
+/**
+ * Where the ring values go: the half month, between two month names, where
+ * every one of them stands furthest outside the year's shape.
+ */
+const ringLabels = (props: DialProps) => {
+  const n = props.data.length;
+
+  const options = Array.from({ length: n }, (_, k) => {
+    const year = yearRadiusAfter(props, k);
+    const at = props.rings.map((v) => ringLabelRadius(props, v, year));
+
+    return {
+      angle: angleOf(k + 0.5, n),
+      at,
+      clear: Math.min(...at.map((r) => r - year)),
+    };
+  });
+
+  return options.toSorted((a, b) => b.clear - a.clear)[0];
+};
+
+/**
+ * Evenly dotted rings, the chart's one dotted system, with their values along
+ * the clearest half month; months round the edge.
  */
 const Furniture = (props: DialProps) => {
   const n = props.data.length;
   const names = monthTickLabels(props.data.map((d) => d.date));
-  const year = yearRadiusAtLabels(props);
+  const line = ringLabels(props);
 
   return (
     <g>
-      {props.rings.map((v) => {
-        const at = polar(RING_LABEL, props.r(v) - RING_INSET);
-        const onYear = year > props.r(v) - RING_INSET - PLATE_HALF;
+      {props.rings.map((v, k) => {
+        const at = polar(line.angle, line.at[k]);
 
         return (
           <g key={v}>
@@ -83,18 +127,12 @@ const Furniture = (props: DialProps) => {
               step={RING_STEP.guide}
               tone="fill-l4"
             />
-            {onYear ? (
-              <PlateLabel
-                className="t-axis"
-                text={fmtRing(v)}
-                x={at.x}
-                y={at.y}
-              />
-            ) : (
-              <Label anchor="middle" middle voice="axis" x={at.x} y={at.y}>
-                {fmtRing(v)}
-              </Label>
-            )}
+            <PlateLabel
+              className="t-axis"
+              text={props.formatTick(v)}
+              x={at.x}
+              y={at.y}
+            />
           </g>
         );
       })}
@@ -134,6 +172,7 @@ const YearFill = (props: DialProps & { hatch: string }) => (
 const Trace = (props: DialProps & { peak: number }) => {
   const n = props.data.length;
   const path = yearPath(props);
+  const corner = props.outer + EDGE;
   const peak = props.data[props.peak];
   const pp = polar(angleOf(props.peak, n), props.r(peak.value));
 
@@ -150,7 +189,18 @@ const Trace = (props: DialProps & { peak: number }) => {
         pathLength={1}
       />
       {hp === null ? null : (
-        <Dot className="fill-l2" cx={hp.x} cy={hp.y} size="sm" />
+        <g>
+          {props.leader ? (
+            <line
+              className="rule shape-smooth"
+              x1={hp.x}
+              x2={Math.sign(hp.x || 1) * (corner - CORNER.x)}
+              y1={hp.y}
+              y2={Math.sign(hp.y || 1) * (corner - CORNER.y)}
+            />
+          ) : null}
+          <Dot className="fill-l2" cx={hp.x} cy={hp.y} size="sm" />
+        </g>
       )}
       <Dot
         className="pop fill-hero"
@@ -169,24 +219,36 @@ const Trace = (props: DialProps & { peak: number }) => {
         x={pp.x}
         y={pp.y}
       >
-        {fmt(peak.value)}
+        {props.format(peak.value)}
       </Label>
     </g>
   );
 };
 
+interface RadialYearProps {
+  data: MonthValue[];
+  /** How a value prints; a grouped number by default. */
+  format?: (v: number) => string;
+  /** How a ring's value prints; `format` by default. */
+  formatTick?: (v: number) => string;
+  /** Draw one month large above the chart, its parts named (default true). */
+  glyphKey?: boolean;
+  /** What a month's value measures, said after it in the key. */
+  measure?: string;
+  /** The accessible name. */
+  title?: string;
+}
+
 /**
  * O7 Year in the round. Twelve months as one closed, hatched shape under
  * evenly dotted rings; the peak month is the single ink mark, with its value.
  */
-export const RadialYear = (props: {
-  data: MonthValue[];
-  /** Draw one month large above the chart, its parts named (default true). */
-  glyphKey?: boolean;
-}) => {
+export const RadialYear = (props: RadialYearProps) => {
   const { data } = props;
   const hover = useHover<number>();
   const hatch = useTextureIds("year")("hatch");
+  const format = props.format ?? fmtNumber;
+  const formatTick = props.formatTick ?? format;
   const values = data.map((d) => d.value);
   const peak = values.indexOf(Math.max(...values));
 
@@ -194,9 +256,9 @@ export const RadialYear = (props: {
     <Plot
       overlay={
         hover.at === null ? null : (
-          <Tooltip x={hover.at.x} y={hover.at.y}>
+          <Tooltip place="beside" x={hover.at.x} y={hover.at.y}>
             <TipText
-              facts={[`${fmt(data[hover.at.key].value)} mean daily maximum`]}
+              facts={[format(data[hover.at.key].value)]}
               lead={fmtMonth(data[hover.at.key].date)}
             />
           </Tooltip>
@@ -215,7 +277,10 @@ export const RadialYear = (props: {
         const rings = scale.ticks(3).filter((v) => v > 0);
         const cx = Math.round(width / 2);
         const cy = Math.round(size / 2);
-        const label = `Mean daily maximum temperature by month, 2022: warmest ${fmt(data[peak].value)} in ${fmtMonth(data[peak].date)}`;
+
+        const label =
+          props.title ??
+          `Values by month: highest ${format(data[peak].value)} in ${fmtMonth(data[peak].date)}`;
 
         const onMove = (e: PointerEvent<SVGSVGElement>) => {
           const box = e.currentTarget.getBoundingClientRect();
@@ -227,12 +292,28 @@ export const RadialYear = (props: {
             Math.round((turn / (Math.PI * 2)) * data.length) % data.length;
 
           const p = polar(angleOf(i, data.length), scale(data[i].value));
-          hover.show(i, cx + p.x, cy + p.y - 10);
+          // The tip stands outside the ring, in the dial's corner on the
+          // month's side; a leader ties it to the month. It is placed in the whole frame, which the key shares.
+          const frame = e.currentTarget.parentElement?.getBoundingClientRect();
+          const above = frame === undefined ? 0 : box.top - frame.top;
+
+          if (size < SMALL) {
+            hover.show(i, cx - LEAD, above + size + TIP_STRIP / 2);
+          } else {
+            hover.show(
+              i,
+              cx + Math.sign(p.x || 1) * (size / 2),
+              above + cy + Math.sign(p.y || 1) * (size / 2)
+            );
+          }
         };
 
         const dial: DialProps = {
           data,
+          format,
+          formatTick,
           hover: hover.key,
+          leader: size >= SMALL,
           outer: scale(scale.domain()[1]),
           r: scale,
           rings,
@@ -241,11 +322,19 @@ export const RadialYear = (props: {
         return (
           <>
             {props.glyphKey === false ? null : (
-              <YearKey data={data} width={width} />
+              <div className="mx-auto" style={{ width: size }}>
+                <YearKey
+                  data={data}
+                  format={format}
+                  formatTick={formatTick}
+                  measure={props.measure}
+                  width={size}
+                />
+              </div>
             )}
             <ChartSvg
               className="touch-pan-y"
-              height={size}
+              height={size < SMALL ? size + TIP_STRIP : size}
               label={label}
               leave={hover.clear}
               onPointerMove={onMove}

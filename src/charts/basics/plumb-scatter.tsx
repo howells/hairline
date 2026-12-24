@@ -27,37 +27,96 @@ import { ReferenceBands, ReferenceOverlay } from "../references";
 import { HRule, Stem } from "../rules";
 import { chartTable, plotOptions, scoped } from "../shared-options";
 import { ChartSvg } from "../svg";
-import { Label } from "../text";
+import { Label, XLabels } from "../text";
 import { DottedLine } from "../texture";
 import { TEXTURE_PITCH } from "../texture-ids";
-import { NOTE_LINE, hasText, noteLines, stagger } from "../util";
+import { NOTE_LINE, hasText, noteLines, sansWidth, stagger } from "../util";
 import { EDGE, namesOf } from "./plumb-names";
 import type { Placement } from "./plumb-names";
 
-interface FloorProps {
+/** Clear space a printed scale value keeps from a dot or a reference line, px. */
+const TICK_CLEAR = 14;
+
+interface ScalesProps {
+  data: PlumbDatum[];
   floor: number;
-  highName: string;
-  lowName: string;
-  x0: number;
-  x1: number;
-  yLabel: string;
+  format: (v: number) => string;
+  formatX: (v: number) => string;
+  /** The printed names, which a scale value gives way to. */
+  names: Avoid;
+  props: PlumbScatterProps;
+  x: ScaleLinear<number, number>;
+  y: ScaleLinear<number, number>;
 }
 
-/** The floor: one hairline with the axis names; the y name sits top left. */
-const Floor = ({ floor, highName, lowName, x0, x1, yLabel }: FloorProps) => (
-  <g>
-    <HRule x0={Math.round(x0)} x1={Math.round(x1)} y={floor} />
-    <Label voice="axis" x={x0} y={floor + 20}>
-      {lowName}
-    </Label>
-    <Label anchor="end" voice="axis" x={x1} y={floor + 20}>
-      {highName}
-    </Label>
-    <Label voice="axis" x={x0} y={20}>
-      {yLabel}
-    </Label>
-  </g>
-);
+/**
+ * The two scales: quiet gridlines with y's values at their right ends, and
+ * the floor with x's values under it, or its two ends named by `xLabels`. A
+ * y value that would sit on a name, a dot or a reference line is left out.
+ */
+const Scales = ({
+  data,
+  floor,
+  format,
+  formatX,
+  names,
+  props,
+  x,
+  y,
+}: ScalesProps) => {
+  const [x0, x1] = x.range();
+  const ends = props.xLabels;
+
+  const free = (v: number) => {
+    const at = y(v);
+    const left = x1 - sansWidth(format(v), 11, props.metrics) - 4;
+
+    return (
+      names(left, x1).every(
+        ([top, bottom]) => bottom < at - TICK_CLEAR || top > at
+      ) &&
+      data.every((d) => x(d.x) < left || Math.abs(y(d.y) - at) > TICK_CLEAR) &&
+      referenceValues(props.references).every(
+        (r) => Math.abs(y(r) - at) > TICK_CLEAR
+      )
+    );
+  };
+
+  return (
+    <g>
+      {y.ticks(4).map((v) => (
+        <g key={v}>
+          <HRule kind="grid" x0={x0} x1={x1} y={y(v)} />
+          {free(v) ? (
+            <Label anchor="end" voice="axis" x={x1} y={y(v) - 4}>
+              {format(v)}
+            </Label>
+          ) : null}
+        </g>
+      ))}
+      <HRule x0={Math.round(x0)} x1={Math.round(x1)} y={floor} />
+      {ends === undefined ? (
+        <XLabels
+          flush
+          ticks={x.ticks(4).map((v) => ({ label: formatX(v), x: x(v) }))}
+          y={floor + 20}
+        />
+      ) : (
+        <>
+          <Label voice="axis" x={x0} y={floor + 20}>
+            {ends[0]}
+          </Label>
+          <Label anchor="end" voice="axis" x={x1} y={floor + 20}>
+            {ends[1]}
+          </Label>
+        </>
+      )}
+      <Label voice="axis" x={x0} y={20}>
+        {props.yLabel}
+      </Label>
+    </g>
+  );
+};
 
 /** A point's tone: by whether it clears the reference lines that ask for ink, else the context's. */
 const dotClass = (
@@ -65,7 +124,7 @@ const dotClass = (
   context: HeroContext | undefined
 ) => {
   if (clearing !== undefined) {
-    return clearing ? "pop fill-hero" : "pop fill-l5";
+    return clearing ? "pop fill-hero" : "pop fill-l4";
   }
 
   return `pop ${contextClass(context, "fill")}`;
@@ -337,7 +396,6 @@ const PlumbScatterSvg = ({
   props,
   width,
 }: SvgProps) => {
-  const [lowName, highName] = props.xLabels ?? ["Low", "High"];
   const plotW = Math.min(width - EDGE * 2, 600);
   const x0 = (width - plotW) / 2;
   const floor = floorOf(props, { height, width });
@@ -346,9 +404,7 @@ const PlumbScatterSvg = ({
     .domain(domains.x)
     .range([x0, x0 + plotW]);
 
-  const y = scaleLinear()
-    .domain(domains.y)
-    .range([floor - 14, 46]);
+  const y = scaleLinear().domain(domains.y).range([floor, 46]);
 
   const plane = { x0, x1: x0 + plotW, y0: 30, y1: floor };
 
@@ -374,14 +430,20 @@ const PlumbScatterSvg = ({
           width={width}
           {...pointer.svg}
         >
-          <Floor
-            floor={floor}
-            highName={highName}
-            lowName={lowName}
-            x0={x0}
-            x1={x0 + plotW}
-            yLabel={props.yLabel ?? "Higher ↑"}
-          />
+          {data.length === 0 ? (
+            <HRule x0={Math.round(x0)} x1={Math.round(x0 + plotW)} y={floor} />
+          ) : (
+            <Scales
+              data={data}
+              floor={floor}
+              format={format}
+              formatX={formatX}
+              names={names}
+              props={props}
+              x={x}
+              y={y}
+            />
+          )}
           <ReferenceBands
             along="y"
             plane={plane}
@@ -455,11 +517,6 @@ const PlumbScatterPlot = (props: PlumbScatterProps) => {
   const height = props.height ?? 440;
   const format = resolveFormat(props.format);
 
-  const formatX =
-    props.formatX === undefined
-      ? (v: number) => `${Math.round(v)}`
-      : resolveFormat(props.formatX);
-
   const ys = data.map((d) => d.y);
   const xs = data.map((d) => d.x);
   const keys = reactKeys(data);
@@ -487,6 +544,8 @@ const PlumbScatterPlot = (props: PlumbScatterProps) => {
   const xDomain =
     props.xDomain ??
     defaultXDomain([...xs, ...referenceValues(props.xReferences)]);
+
+  const formatX = resolveFormat(props.formatX);
 
   const yDomain =
     props.yDomain ??
@@ -550,6 +609,7 @@ const PlumbScatterPlot = (props: PlumbScatterProps) => {
 /**
  * F8 Stem scatter. Up to twenty points, each on a stem to the floor so x can
  * be read where the stem lands: dotted at pitch 3, solid ink for the hero.
+ * Both axes print their values; `xLabels` names x's two ends in words instead.
  * The highest point is the hero unless `hero` lists others; the highest and
  * lowest are named. `context` sets how the rest are drawn, `heroLabel` names
  * the hero group.

@@ -21,6 +21,7 @@ import { noteSpace } from "../util";
 import { ValueGrid } from "../value-grid";
 import { ControlSlot } from "./control-slot";
 import type { StreamFeed } from "./dynamic-stream.data";
+import { plain } from "./util-a";
 import { CONTROL_SLOT_H } from "./util-b";
 
 interface DynamicStreamProps extends NoteProps {
@@ -36,7 +37,7 @@ interface DynamicStreamProps extends NoteProps {
   format?: (v: number) => string;
 }
 
-const whole = (v: number) => `${Math.round(v)}`;
+const whole = (v: number) => plain(Math.round(v));
 
 const domainOf = (feed: StreamFeed): [number, number] => {
   let lo = Number.POSITIVE_INFINITY;
@@ -125,6 +126,8 @@ const StreamLayer = (p: LayerProps) => (
     />
     <ValueGrid
       floor={p.floor}
+      // The head's value stands in for a tick it would sit beside.
+      clear={[{ x0: p.right, x1: p.width, y0: p.headY - 6, y1: p.headY + 6 }]}
       ticks={p.y.ticks(4)}
       format={p.format}
       side="right"
@@ -149,7 +152,7 @@ const StreamLayer = (p: LayerProps) => (
 );
 
 /**
- * G17 Rolling swell. A line that keeps moving: a new value arrives every
+ * G17 A line that keeps moving: a new value arrives every
  * `interval` ms and the window scrolls left to make room. The latest value is
  * printed beside the head, and the scale reads at the right, each value on its
  * rule. Runs only while on screen; the Running control pauses and resumes.
@@ -180,7 +183,7 @@ export const DynamicStream = (props: DynamicStreamProps) => {
       <ControlSlot>
         <Control
           onClick={clock.handleToggle}
-          label={clock.playing ? "Pause the swell" : "Resume the swell"}
+          label={clock.playing ? "Pause the line" : "Resume the line"}
         >
           <LiveDot playing={clock.playing} />
           {clock.playing ? "Running" : "Paused"}

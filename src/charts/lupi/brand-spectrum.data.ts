@@ -21,6 +21,10 @@
  * 1 to 13). Script: reference/scripts/L7/hills.py.
  */
 export interface SpectrumRow {
+  /** What the scale measures, named over the rail. */
+  label?: string;
+  /** The values at the two ends of the rail, as printed: [left, right]. */
+  range?: [string, string];
   left: string;
   right: string;
   /** The inked hill's position, 0 = fully left pole, 1 = fully right pole. */
@@ -39,38 +43,50 @@ export const brandSpectrumCompetitors = [
 /** Where each hill sits on six measures, across all the hills in the database. */
 export const brandSpectrumDemo: SpectrumRow[] = [
   {
+    label: "Height",
     left: "Low",
     others: [0.81, 0.73, 0.63],
+    range: ["2 m", "1,345 m"],
     right: "High",
     us: 1,
   },
   {
+    label: "Drop",
     left: "Minor",
     others: [0.77, 0.68, 0.61],
+    range: ["0 m", "1,345 m"],
     right: "Prominent",
     us: 1,
   },
   {
+    label: "Col height",
     left: "Low col",
     others: [0.04, 0.05, 0.02],
+    range: ["0 m", "1,276 m"],
     right: "High col",
     us: 0,
   },
   {
+    label: "Latitude",
     left: "Southern",
     others: [0.33, 0.45, 0.43],
+    range: ["49.17°", "60.86°"],
     right: "Northern",
     us: 0.65,
   },
   {
+    label: "Longitude",
     left: "Western",
     others: [0.53, 0.6, 0.38],
+    range: ["−10.65°", "1.74°"],
     right: "Eastern",
     us: 0.46,
   },
   {
+    label: "Lists",
     left: "Few lists",
     others: [0.67, 1, 0.58],
+    range: ["1", "13"],
     right: "Many lists",
     us: 0.58,
   },

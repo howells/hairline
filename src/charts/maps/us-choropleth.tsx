@@ -2,9 +2,10 @@ import { geoAlbersUsa } from "d3-geo";
 import type { FeatureCollection } from "geojson";
 import { useMemo } from "react";
 
-import { fmtInt } from "../../lib/format";
 import type { NoteProps } from "../../schema/options";
+import { plain } from "../glance/util-a";
 import { Choropleth } from "./choropleth";
+import { compact, fifths } from "./scale";
 import { usStates } from "./us-choropleth.data";
 import type { StateDatum } from "./us-choropleth.data";
 
@@ -15,58 +16,47 @@ interface USChoroplethProps extends NoteProps {
   format?: (v: number) => string;
   /** Upper cap on the map height; otherwise the map keeps its own aspect. */
   height?: number;
-  /** Postal code(s) printed on the map; defaults to the three states that cut most. */
+  /** Postal code(s) printed on the map; defaults to the three highest. */
   highlight?: string | string[];
   /** Short value for legend and labels, e.g. 96k. */
   short?: (v: number) => string;
-  /** Four ascending breaks between the five shades. */
+  /** Four ascending breaks between the five shades; fifths of the data by default. */
   thresholds?: [number, number, number, number];
-  /** Unit after the tooltip value, e.g. "trees". */
+  /** Unit of the values, on the key and after the tooltip value. */
   unit?: string;
+  /** The accessible name; the default reads the data. */
+  title?: string;
 }
-
-/** Breaks for trees cut: ten thousand, fifty thousand, a quarter of a million, a million. */
-const BREAKS: [number, number, number, number] = [
-  10_000, 50_000, 250_000, 1_000_000,
-];
-
-/** The states printed on the map by default, most trees first. */
-const LABELLED = ["OR", "NC", "MI"];
 
 const project = (size: [number, number], outlines: FeatureCollection) =>
   geoAlbersUsa().fitSize(size, outlines);
 
-/** Trees in thousands or millions ("10k", "4.8m"). */
-const treesShort = (v: number) =>
-  v >= 1_000_000
-    ? `${Number((v / 1_000_000).toFixed(1))}m`
-    : `${Math.round(v / 1000)}k`;
-
 /**
- * M1 Christmas trees. Real state outlines (Alaska and Hawaii inset lower left),
+ * M1 Real state outlines (Alaska and Hawaii inset lower left),
  * value as a dot screen in five steps, 1px outlines, a hover tooltip
  * and a legend scale that isolates a step.
  */
 export const USChoropleth = (props: USChoroplethProps) => {
   const { data } = props;
-  const format = props.format ?? fmtInt;
+  const format = props.format ?? plain;
 
   const rows = useMemo(
     () => data.map((d) => ({ key: d.state, value: d.value })),
     [data]
   );
 
-  const labels =
-    props.highlight === undefined ? LABELLED : [props.highlight].flat();
+  const ranked = data.toSorted((a, b) => b.value - a.value);
 
-  const top = data
-    .toSorted((a, b) => b.value - a.value)
-    .slice(0, 5)
-    .map((d) => `${d.state} ${format(d.value)}`);
+  const labels =
+    props.highlight === undefined
+      ? ranked.slice(0, 3).map((d) => d.state)
+      : [props.highlight].flat();
+
+  const top = ranked.slice(0, 5).map((d) => `${d.state} ${format(d.value)}`);
 
   return (
     <Choropleth
-      ariaLabel={`Christmas trees cut in 2022 by state, most: ${top.join(", ")}`}
+      ariaLabel={props.title ?? `Map of US states, highest: ${top.join(", ")}`}
       aspect={0.7}
       data={rows}
       emptyLabel={props.emptyLabel ?? "No data"}
@@ -76,8 +66,8 @@ export const USChoropleth = (props: USChoroplethProps) => {
       note={props.unitNote}
       project={project}
       regions={usStates}
-      short={props.short ?? treesShort}
-      thresholds={props.thresholds ?? BREAKS}
+      short={props.short ?? compact}
+      thresholds={props.thresholds ?? fifths(data.map((d) => d.value))}
       unit={props.unit}
     />
   );

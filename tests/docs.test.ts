@@ -345,9 +345,9 @@ describe("the README is accurate where that can be checked", () => {
     }
   });
 
-  it("describes the install as forthcoming and gives the local build", () => {
-    expect(readme).toMatch(/not yet published to npm/iu);
-    expect(readme).toContain("pnpm build:lib");
+  it("gives the npm install, and no longer calls it forthcoming", () => {
+    expect(readme).toContain("npm install @howells/hairline");
+    expect(readme).not.toMatch(/not yet published/iu);
   });
 
   it("no longer describes Fieldnote data or the old example", () => {

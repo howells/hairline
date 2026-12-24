@@ -10,23 +10,21 @@ import { FootNote } from "../plot-note";
 import { ChartSvg } from "../svg";
 import { Label } from "../text";
 import { CrossHatch, DotScreen } from "../texture";
-import {
-  HALFTONE_R,
-  TEXTURE_PITCH,
-  paint,
-  useTextureIds,
-} from "../texture-ids";
+import { TEXTURE_PITCH, paint, useTextureIds } from "../texture-ids";
 import { noteSpace, stagger } from "../util";
 import type { DayDatum } from "./calendar-heat.data";
+import { CalendarKey } from "./calendar-key";
+import { KEY_LINE, keyEntries, placeKey } from "./calendar-key-layout";
+import { STEP_RADII, stepOf, thresholdsOf } from "./calendar-scale";
 
 interface CalendarHeatProps extends NoteProps {
   data: DayDatum[];
   /** Plural noun for the count, e.g. "births". */
   unit?: string;
-  /** Ignored: the busiest-day callout text is no longer drawn. */
-  annotation?: string;
   /** Upper bound on the overall height; the cells shrink to fit. */
   height?: number;
+  /** The drawing's accessible title. */
+  title?: string;
 }
 
 interface Day extends DayDatum {
@@ -51,6 +49,8 @@ interface Grid {
   bandH: number;
   narrow: boolean;
   max: number;
+  /** Where one dot step ends and the next begins. */
+  breaks: number[];
   /**
    * Where a cell starts inside its own pattern space, so every cell's
    * halftone sits centred with an even margin.
@@ -65,10 +65,7 @@ const GUTTER = 3;
 
 /** Months per stacked band: half-years on wide screens, thirds on narrow. */
 const WIDE_MONTHS = 6;
-const NARROW_MONTHS = 4;
-
-/** Halftone dot radius per step of the day's count, quietest first: the shared ladder. */
-const RADII = HALFTONE_R;
+const NARROW_MONTHS = 3;
 
 /** Smallest gap between a cell's edge and its outermost dot centre. */
 const MARGIN = 2.5;
@@ -126,52 +123,32 @@ const lineX = (g: Grid, col: number) => g.x0 + g.pitch * col - 2;
 const lineY = (g: Grid, band: number, row: number) =>
   g.top + band * g.bandH + g.pitch * row - 2;
 
-/** The halftone step for a day: -1 for none, RADII.length for the busiest. */
-const stepOf = (g: Grid, v: number) => {
-  if (v <= 0) {
-    return -1;
-  }
+/** The pattern of a step: its dot screen, or the busiest day's crosshatch. */
+const screenId = (breaks: number[], step: number) =>
+  step > breaks.length ? "peak" : `step-${step}`;
 
-  if (v >= g.max) {
-    return RADII.length;
-  }
-
-  return Math.min(RADII.length - 1, Math.floor((v / g.max) * RADII.length));
-};
-
-const screenId = (weekend: boolean, step: number) =>
-  `${weekend ? "end" : "week"}-${step}`;
-
-/** The engraved screens: one per step, quieter on weekends; the peak crosshatched. */
+/** The engraved screens: one per step, and the peak crosshatched. */
 const Screens = ({ ids }: { ids: (name: string) => string }) => (
   <defs>
-    {[false, true].flatMap((weekend) =>
-      RADII.map((r, k) => (
-        <DotScreen
-          id={ids(screenId(weekend, k))}
-          key={screenId(weekend, k)}
-          r={r}
-          tone={weekend ? "fill-l4" : "fill-l3"}
-        />
-      ))
-    )}
+    {STEP_RADII.map((r, k) => (
+      <DotScreen id={ids(`step-${k}`)} key={r} r={r} tone="fill-l3" />
+    ))}
     <CrossHatch id={ids("peak")} tone="fill-hero" />
   </defs>
 );
 
 /** Fill and rule for one day's cell; a day with none is left as paper. */
 const lookOf = (g: Grid, d: Day, ids: (name: string) => string) => {
-  const step = stepOf(g, d.value);
+  const step = stepOf(g.breaks, g.max, d.value);
 
   if (step < 0) {
     return null;
   }
 
-  if (step >= RADII.length) {
-    return { fill: paint(ids("peak")), rule: "stroke-ink" };
-  }
-
-  return { fill: paint(ids(screenId(d.dow >= 5, step))), rule: "" };
+  return {
+    fill: paint(ids(screenId(g.breaks, step))),
+    rule: step > g.breaks.length ? "stroke-ink" : "",
+  };
 };
 
 const Cell = (props: { d: Day; g: Grid; ids: (name: string) => string }) => {
@@ -326,7 +303,8 @@ const layout = (
   days: Day[],
   max: number,
   extra: number,
-  height: number | undefined
+  height: number | undefined,
+  breaks: number[]
 ): Grid & { svgH: number } => {
   const narrow = width < 640;
   // Room for the weekday names, "Mon" to "Sun", beside the grid.
@@ -346,6 +324,7 @@ const layout = (
 
   return {
     bandH: pitch * 7 + gap,
+    breaks,
     cell,
     inset: SCREEN_CENTRE - margin,
     max,
@@ -360,8 +339,9 @@ const layout = (
 /**
  * L17 A year of births. A year as an engraved almanac: week columns × weekday
  * rows in stacked bands of months, each day a square halftone whose dot
- * steps with its count (quieter on weekends, an empty box for none), each
- * month ringed by a stepped 1px contour, the busiest day crosshatched in ink.
+ * steps with its count (paper for none), each month ringed by a stepped 1px
+ * contour, the busiest day crosshatched in ink, and a key giving each dot's
+ * range.
  */
 export const CalendarHeat = (props: CalendarHeatProps) => {
   const { data } = props;
@@ -376,7 +356,19 @@ export const CalendarHeat = (props: CalendarHeatProps) => {
         const days = toDays(data, width < 640 ? NARROW_MONTHS : WIDE_MONTHS);
         const peak = days.find((d) => d.value === max);
         const extra = 6 + noteSpace(props.unitNote, width - 16, 24);
-        const g = layout(width, days, max, extra, props.height);
+
+        const breaks = thresholdsOf(
+          data.map((d) => d.value),
+          max
+        );
+
+        const entries = placeKey(
+          keyEntries(breaks, max, unit, (k) => ids(screenId(breaks, k))),
+          width - 16
+        );
+
+        const keyH = 20 + ((entries.at(-1)?.line ?? 0) + 1) * KEY_LINE;
+        const g = layout(width, days, max, extra + keyH, props.height, breaks);
 
         const index = new Map(
           days.map((d, i) => [keyOf(d.band, d.col, d.dow), i])
@@ -393,10 +385,15 @@ export const CalendarHeat = (props: CalendarHeatProps) => {
               onPointerMove={(e) => {
                 hover.set(dayAt(e, g, index));
               }}
-              title={`Daily ${unit}`}
+              title={props.title ?? `Daily ${unit}`}
               width={width}
             >
               <Screens ids={ids} />
+              <CalendarKey
+                entries={entries}
+                x={g.x0}
+                y={g.svgH - extra - keyH + 22}
+              />
               <Frame days={days} g={g} />
               <DimGroup dim={hover.key !== null}>
                 {days.map((d) => (

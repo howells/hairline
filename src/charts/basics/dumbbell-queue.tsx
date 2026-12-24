@@ -21,7 +21,7 @@ import { HRule } from "../rules";
 import { chartTable, plotOptions, scoped } from "../shared-options";
 import { ChartSvg } from "../svg";
 import { Label } from "../text";
-import { stagger, countingUnit } from "../util";
+import { countingUnit, sansWidth, stagger } from "../util";
 import { buildLayout, describe, reactKeys, summary } from "./before-after";
 import type { Layout, SideLabels } from "./before-after";
 import { maxIndex } from "./util-b";
@@ -152,7 +152,7 @@ const ChangeRungs = (props: {
 /** The after dot: ink for the hero, or by whether it clears a reference line, else grey. */
 const afterTone = (clearing: boolean | undefined, hero: boolean) => {
   if (clearing !== undefined) {
-    return clearing ? "fill-hero" : "fill-l5";
+    return clearing ? "fill-hero" : "fill-l4";
   }
 
   return hero ? "fill-hero" : "fill-l3";
@@ -255,6 +255,31 @@ const Row = (props: RowProps) => {
   );
 };
 
+/** Which dot is which: an open and a filled one, each with its name, top left. */
+const DotKey = (props: {
+  labels: [string, string];
+  props: DumbbellQueueProps;
+}) => {
+  const second = 22 + sansWidth(props.labels[0], 11, props.props.metrics) + 14;
+
+  return (
+    <g>
+      <Ring className="stroke-l3" cx={7} cy={8.5} size="md" />
+      <Label middle voice="axis" x={16} y={8}>
+        {props.labels[0]}
+      </Label>
+      <Dot className="fill-l3" cx={second} cy={8.5} size="md" />
+      <Label middle voice="axis" x={second + 9} y={8}>
+        {props.labels[1]}
+      </Label>
+    </g>
+  );
+};
+
+/** Room above the rows, and what the dot key adds to it, px. */
+const TOP = 36;
+const KEY_ROOM = 20;
+
 interface SvgProps {
   alert: NonNullable<DumbbellQueueProps["alert"]>;
   data: DumbbellDatum[];
@@ -289,7 +314,7 @@ const DumbbellSvg = ({
     data,
     props.unitNote !== undefined,
     sideLabels(format),
-    36,
+    TOP + (props.labels === undefined ? 0 : KEY_ROOM),
     props.metrics,
     referenceValues(props.references)
   );
@@ -326,6 +351,9 @@ const DumbbellSvg = ({
       leave={hover.clear}
       width={width}
     >
+      {props.labels === undefined ? null : (
+        <DotKey labels={props.labels} props={props} />
+      )}
       <ReferenceBands
         along="x"
         plane={plane}
@@ -421,6 +449,8 @@ const DumbbellQueuePlot = (props: DumbbellQueueProps) => {
           .map((d) => `${d.label}: ${format(d.before)} to ${format(d.after)}`)
           .join(", "));
 
+  const periods = props.labels ?? ["Before", "After"];
+
   return (
     <Plot
       {...plotOptions(props)}
@@ -428,7 +458,7 @@ const DumbbellQueuePlot = (props: DumbbellQueueProps) => {
       table={chartTable(
         props,
         props.title ?? "Before and after",
-        ["Label", "Before", "After"],
+        ["Label", ...periods],
         [
           ...data.map((d) => [d.label, format(d.before), format(d.after)]),
           ...referenceRows(props.references, format, {

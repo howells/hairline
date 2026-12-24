@@ -30,7 +30,7 @@ export const BubbleMark = (props: BubbleMarkProps) => {
   return (
     <>
       <circle
-        className={hero ? "stroke-hero" : "fill-l4 stroke-l5"}
+        className={hero ? "stroke-hero" : "fill-l4 stroke-l3"}
         cx={cx}
         cy={cy}
         fill={hero ? paint(props.screen) : undefined}
@@ -45,7 +45,7 @@ export const BubbleMark = (props: BubbleMarkProps) => {
           cy={cy}
           r={r + RING_GAP}
           step={RING_STEP.mark}
-          tone="fill-l4"
+          tone="fill-l2"
         />
       ) : null}
       {props.coreR > 0 ? (
@@ -68,6 +68,9 @@ const exemplarOf = (data: AlmanacCell[]) => {
 };
 
 interface BubbleKeyProps {
+  coreName: string;
+  coreUnit: string;
+  flagLabel: string;
   data: AlmanacCell[];
   format: (v: number) => string;
   noun: string;
@@ -118,14 +121,15 @@ export const BubbleKey = (props: BubbleKeyProps) => {
       parts={[
         {
           at: [box.cx + rim, box.cy - rim],
-          detail: `${props.format(cell.value)} ${props.noun}`,
+          detail: `${props.format(cell.value)} ${props.noun}`.trim(),
           name: "Circle area",
         },
         ...(coreR > 0
           ? [
               {
                 at: [box.cx, box.cy] as const,
-                detail: `Yield ${props.format(cell.core)} t/ha`,
+                detail:
+                  `${props.coreName} ${props.format(cell.core)} ${props.coreUnit}`.trim(),
                 name: "Dark core",
               },
             ]
@@ -134,7 +138,7 @@ export const BubbleKey = (props: BubbleKeyProps) => {
           ? [
               {
                 at: [box.cx - ring, box.cy + ring] as const,
-                detail: "Down on the year before",
+                detail: props.flagLabel,
                 name: "Dotted ring",
               },
             ]

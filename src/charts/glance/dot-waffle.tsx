@@ -10,13 +10,14 @@ import { CrossHatch, Hatch, KeySwatch, Rules, Stipple } from "../texture";
 import { paint, useTextureIds } from "../texture-ids";
 import { dimClass, noteSpace, ranks, stagger } from "../util";
 import type { WaffleDatum } from "./dot-waffle.data";
-import { labelRoom } from "./util-a";
+import { labelRoom, plain } from "./util-a";
 
 interface DotWaffleProps extends NoteProps {
   data: WaffleDatum[];
   height?: number;
   format?: (v: number) => string;
-  /** Footnote under the grid. */
+  /** The accessible name; the default reads the data. */
+  title?: string;
   /** Index of the category to draw in the hero colour. */
   highlight?: number;
 }
@@ -95,8 +96,6 @@ const apportion = (values: number[], total: number) => {
 
   return out;
 };
-
-const defaultFormat = (v: number) => `${v}%`;
 
 /** Width of one legend entry: swatch, widest name, a gap and the widest share; at least 130. */
 const entryWidth = (data: WaffleDatum[], format: (v: number) => string) =>
@@ -219,7 +218,7 @@ const WaffleCells = ({ dim, dots, looks, onEnter, side }: CellsProps) => (
 );
 
 /**
- * G4 Pollen in honey. A 10 × 10 grid of small squares, one square = 1% of the
+ * G4 A 10 × 10 grid of small squares, one square = 1% of the
  * whole, filled row by row in data order. The largest share is solid ink;
  * each other category is engraved in its own grammar (crosshatch, hatch,
  * rules, stipple) inside a crisp outline. The legend is one line per
@@ -228,7 +227,7 @@ const WaffleCells = ({ dim, dots, looks, onEnter, side }: CellsProps) => (
 export const DotWaffle = (props: DotWaffleProps) => {
   const { data } = props;
   const height = props.height ?? 340;
-  const format = props.format ?? defaultFormat;
+  const format = props.format ?? plain;
   const hover = useHover<number>();
   const enter = hover.show;
   const tex = useTextureIds("waffle");
@@ -243,7 +242,9 @@ export const DotWaffle = (props: DotWaffleProps) => {
     100
   ).flatMap((c, i) => Array.from({ length: c }, () => i));
 
-  const label = `Share of the pollen in honey, one square for each per cent: ${data.map((d) => `${d.label} ${format(d.value)}`).join(", ")}`;
+  const label =
+    props.title ??
+    `Waffle, one square for each per cent of the total: ${data.map((d) => `${d.label} ${format(d.value)}`).join(", ")}`;
 
   return (
     <Plot

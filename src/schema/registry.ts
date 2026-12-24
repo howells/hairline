@@ -58,7 +58,7 @@ export const charts = {
   "dumbbell-queue": entry({
     component: "DumbbellQueue",
     dataShape:
-      'data: { label: string; before: number; after: number; id?: string }[], one row each; optional emphasis (a row\'s id or label), alert ("rise", "fall" or "none": the direction drawn in the alert colour), unit (change per rung), ends (two axis labels), format, unitNote.',
+      'data: { label: string; before: number; after: number; id?: string }[], one row each; optional emphasis (a row\'s id or label), alert ("rise", "fall" or "none": the direction drawn in the alert colour), unit (change per rung), ends (two axis labels), labels (names the two dots, e.g. two years), format, unitNote.',
     jobs: ["deviation", "change-over-time"],
     kind: "dumbbell-queue",
     limits: { categories: { max: 12, min: 1 }, series: { max: 2, min: 2 } },
@@ -97,13 +97,12 @@ export const charts = {
   "plumb-scatter": entry({
     component: "PlumbScatter",
     dataShape:
-      "data: { label: string; x: number; y: number; id?: string }[], one point each; optional hero (points' ids or labels, drawn in ink above the rest; defaults to the highest), context (grey or opacity: how the rest are drawn), heroLabel (names the hero group on the chart), labelled (points' ids or labels), format and formatX, xDomain, yDomain, xLabels [low, high], yLabel, unitNote.",
+      "data: { label: string; x: number; y: number; id?: string }[], one point each; optional hero (points' ids or labels, drawn in ink above the rest; defaults to the highest), context (grey or opacity: how the rest are drawn), heroLabel (names the hero group on the chart), labelled (points' ids or labels), format and formatX, xDomain, yDomain, xLabels [low, high] (words printed instead of x's values), yLabel (what y measures), unitNote (say what x measures here).",
     jobs: ["correlation", "ranking"],
     kind: "plumb-scatter",
     limits: { categories: { max: 20, min: 1 }, series: { max: 1, min: 1 } },
     schema: plumbScatterSchema,
-    whenNotToUse:
-      "More than about twenty points, several series, or when the reader needs to read y off a scale rather than from a stem and a name: the stems carry x, the height carries y.",
+    whenNotToUse: "More than about twenty points, or several series.",
     whenToUse:
       "A dozen or so named things measured on two quantities, to show whether they move together and which stand apart.",
   }),

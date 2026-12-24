@@ -11,7 +11,7 @@ import { HRule } from "../rules";
 import { ChartSvg } from "../svg";
 import { Label } from "../text";
 import { TEXTURE_PITCH, paint } from "../texture-ids";
-import { noteSpace, sansWidth, stagger } from "../util";
+import { noteSpace, sansWidth, stagger, wrapWords } from "../util";
 import type { StageDatum } from "./hourglass-stream.data";
 import { vCurve } from "./util-b";
 
@@ -21,6 +21,10 @@ interface HourglassStreamProps extends NoteProps {
   format?: (v: number) => string;
   /** Index of the stage drawn in the hero colour. Defaults to the last. */
   highlight?: number;
+  /** Heads the shares, and says their basis in the tip: "Of the band before". */
+  shareLabel?: string;
+  /** The drawing's accessible title. */
+  title?: string;
 }
 
 interface Bar {
@@ -159,8 +163,52 @@ const StageRow = ({
   </>
 );
 
+/** A stage's share of the one before it, as a whole per cent. */
+const shareOf = (data: StageDatum[], i: number) =>
+  `${Math.round(((data[i]?.value ?? 0) / (data[i - 1]?.value ?? 1)) * 100)}%`;
+
+/** A stage's tip, in the gutter beside its strip, clear of the threads. */
+const StageTip = (props: {
+  at: number;
+  data: StageDatum[];
+  format: (v: number) => string;
+  shareLabel: string;
+  strip: Strip | undefined;
+  x: number;
+  y: number;
+}) => {
+  const stage = props.data[props.at];
+
+  if (stage === undefined) {
+    return null;
+  }
+
+  return (
+    <Tooltip
+      clear={(props.strip?.w ?? 0) / 2 + 16}
+      place="beside"
+      x={props.x}
+      y={props.y}
+    >
+      <TipText
+        facts={[
+          props.format(stage.value),
+          ...(props.at > 0
+            ? [
+                `${shareOf(props.data, props.at)} ${props.shareLabel.toLowerCase()}`,
+              ]
+            : []),
+        ]}
+        lead={stage.label}
+      />
+    </Tooltip>
+  );
+};
+
 interface StepProps {
   data: StageDatum[];
+  /** The shares' column heading, wrapped to the margin. */
+  heading: string[];
   left: number;
   strips: Strip[];
   yOf: (i: number) => number;
@@ -172,12 +220,16 @@ interface StepProps {
  * middle halfway between the two strips' first bars), mirroring the stage
  * leaders on the right.
  */
-const StepShares = ({ data, left, strips, yOf }: StepProps) => (
+const StepShares = ({ data, heading, left, strips, yOf }: StepProps) => (
   <g>
+    {heading.map((line, k) => (
+      <Label key={line} voice="axis" x={left} y={yOf(0) - 2 + k * 14}>
+        {line}
+      </Label>
+    ))}
     {data.slice(1).map((d, j) => {
-      const prev = data[j]?.value ?? 1;
       const y = (yOf(j) + yOf(j + 1)) / 2;
-      const share = `${Math.round((d.value / prev) * 100)}%`;
+      const share = shareOf(data, j + 1);
       const from = left + sansWidth(share, 11) + 10;
 
       const fan =
@@ -240,6 +292,7 @@ export const HourglassStream = (props: HourglassStreamProps) => {
   const format = props.format ?? fmtInt;
   const hover = useHover<number>();
   const flow = useSvgId("flow");
+  const shareLabel = props.shareLabel ?? "Of the stage before";
   const max = Math.max(...data.map((d) => d.value));
 
   return (
@@ -281,19 +334,22 @@ export const HourglassStream = (props: HourglassStreamProps) => {
           stripFor(d, max, cx, Math.floor((a1 - a0) / PITCH))
         );
 
-        const tip = hover.key === null ? undefined : data[hover.key];
         // The stage whose steps lead: the hovered one, else the hero.
         const heroAt = props.highlight ?? data.length - 1;
         const active = hover.key ?? heroAt;
-        const [first] = data;
+
+        // Within the margin left of the widest strip.
+        const heading = wrapWords(shareLabel, a0 - left - 6, (t) =>
+          sansWidth(t, 10.4)
+        );
 
         return (
           <div className="relative">
             <ChartSvg
               height={height}
-              label={`Payments by size: ${data.map((d) => `${d.label} ${format(d.value)}`).join(", ")}`}
+              label={`${data.length} stages: ${data.map((d) => `${d.label} ${format(d.value)}`).join(", ")}`}
               leave={hover.clear}
-              title="Library earnings"
+              title={props.title ?? "Funnel of stages"}
               width={width}
             >
               <StepGradients data={data} flow={flow} h={h} yOf={yOf} />
@@ -310,7 +366,13 @@ export const HourglassStream = (props: HourglassStreamProps) => {
                   />
                 ))}
               </g>
-              <StepShares data={data} left={left} strips={strips} yOf={yOf} />
+              <StepShares
+                data={data}
+                heading={heading}
+                left={left}
+                strips={strips}
+                yOf={yOf}
+              />
               {data.map((d, i) => (
                 <DimGroup
                   key={d.label}
@@ -336,20 +398,16 @@ export const HourglassStream = (props: HourglassStreamProps) => {
                 y={height - 6}
               />
             </ChartSvg>
-            {tip !== undefined && hover.key !== null && first !== undefined && (
-              <Tooltip x={cx} y={yOf(hover.key) - h / 2 - 4}>
-                <TipText
-                  facts={[
-                    format(tip.value),
-                    ...(hover.key > 0
-                      ? [
-                          `${Math.round((tip.value / first.value) * 100)}% of ${first.label.toLowerCase()}`,
-                        ]
-                      : []),
-                  ]}
-                  lead={tip.label}
-                />
-              </Tooltip>
+            {hover.key !== null && (
+              <StageTip
+                at={hover.key}
+                data={data}
+                format={format}
+                shareLabel={shareLabel}
+                strip={strips[hover.key]}
+                x={cx}
+                y={yOf(hover.key)}
+              />
             )}
           </div>
         );

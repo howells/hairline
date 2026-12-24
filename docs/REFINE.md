@@ -44,7 +44,7 @@ Never open, read, copy or translate anything under `/tmp/lieflat-charts`. The sc
 
 **Grid.** Solid 1px hairlines: the new `grid-line` utility (`stroke: var(--grid)`, crisp) for gridlines, `hairline` (`--rule`) for baselines and axes. **No dotted or dashed gridlines, rings or guides.** A dash is allowed only where it encodes meaning (forecast, target, a missing period), never as decoration. Remove `grid-dotted`, `dash-dot`, and `strokeDasharray` that are decorative.
 
-**Tone.** Resting tones are **solid** ramp colours (`fill-l3`, `stroke-l5`, `heat-*`). Do not make tones from `opacity`, `strokeOpacity`, `fillOpacity` or `color-mix`. Opacity is only for interaction (hover dimming via `dimClass`, `opacity-25`/`30` on non-focused marks).
+**Tone.** Resting tones are **solid** ramp colours (`fill-l3`, `stroke-l5`, `heat-*`). Do not make tones from `opacity`, `strokeOpacity`, `fillOpacity` or `color-mix`. Opacity is only for interaction (hover dimming via `dimClass`, `opacity-50` on non-focused marks, so what is not under the pointer can still be read).
 
 **Shape.** Dot radii from one small scale: 2, 3, 4.5, 6 (plus radii that encode a value). Rounded rects: `rx` 2 for small cells, 4 for large tiles; nested corners concentric. Line caps and joins round on data lines (`cap-round`).
 
@@ -126,7 +126,7 @@ The owner approved mockups where ink is the data rather than the one emphasis. T
 Three exceptions, each for one job and nowhere else:
 
 - **Ribbon gradients.** A ribbon with a source and a target (ChordRing, AggregateSankey, HourglassStream) is filled with one gradient of the ink, `gradientUnits="userSpaceOnUse"`, from the middle of its source end to the middle of its target end, dark at the source. Never two hues. The flows that lead are drawn as they are; the rest sit at `opacity-40`. Ids come from `useSvgId`, one per ribbon, so no two charts on a page share one (`FlowGradient` in `src/charts/flow.tsx`). The gradient is the direction; there is no animated flow.
-- **Context in ink at low opacity.** A hero group against its context (`hero` and `context` on PlumbScatter, HairlineLine, JitterStrip and DotCascade): `context: "grey"` is a solid ramp tone (`l5`, `l4` for lines and rings), and `context: "opacity"` is the ink at `opacity-25`, so overlapping context builds density. The hero is `fill-hero` on a 1px paper ring, drawn above the context. One context tone per chart.
+- **Context in ink at low opacity.** A hero group against its context (`hero` and `context` on PlumbScatter, HairlineLine, JitterStrip and DotCascade): `context: "grey"` is a solid ramp tone (`l4`, which still shows in Dark where `l5` does not), and `context: "opacity"` is the ink at `opacity-35`, so overlapping context builds density. The hero is `fill-hero` on a 1px paper ring, drawn above the context. One context tone per chart.
 - **Selection fades.** Choosing a node (hover, tap, arrow keys, or the `selected` prop) tones ForceGraph, ForceGalaxy and both CircularGraphs by links: the node and its direct links in ink, two steps in `l3`, the rest in `l5` at `opacity-40`. The change is a transition of opacity only, and none under reduced motion. The node is named in its caption with its reach, "2 direct, 5 at two steps", on a `t-halo` and in the label voice.
 
 ## Chrome and label type (overrides earlier type notes)
@@ -198,6 +198,13 @@ Repeat at `set viewport 390 900 2` for `<ID>-narrow.png`. Read every screenshot.
 
 ## Amendment 6: reference marks and intervals
 
-- **Reference lines and bands** (`references` on the typed charts): the line is the one dash, because it means a target; its name sits on it on a `t-halo`. A band is a solid quiet ramp tone (`l6`) behind the marks with 1px `l5` edges and its name inside it. A line can ask for ink (`emphasis: "above" | "below"`): the marks that clear it stay ink and the rest step back to `l5`. This is the approved exception of ink-for-clearing beside the single hero; it replaces the hero tone while a line asks.
+- **Reference lines and bands** (`references` on the typed charts): the line is the one dash, because it means a target; its name sits on it on a `t-halo`. A band is a solid quiet ramp tone (`l6`) behind the marks with 1px `l5` edges and its name inside it. A line can ask for ink (`emphasis: "above" | "below"`): the marks that clear it stay ink and the rest step back to `l4` (dots) or `l5` (rungs, which still count off). This is the approved exception of ink-for-clearing beside the single hero; it replaces the hero tone while a line asks.
 - **Intervals** (`intervals`, `forecast`): bands are solid ramp tones (`l6` for the widest, `l5` for the next), never opacity, each named at its end in words from its coverage. A forecast is a dashed line after a dotted rule; dashes are for forecasts and targets only.
 - **Open dots** in `RangeDots`: a row whose interval is too wide to rank is an open dot, whisker and labels in a quieter tone.
+
+## Amendment 7: after the 0.5.0 review
+
+- **Words come from the data's owner.** A published chart prints no unit, noun, currency or period of its own: they are props, and the gallery entry passes them. A default is neutral (a plain grouped number, "Before" and "After").
+- **Name what is measured.** Every chart says what its numbers count, once: in `unitNote`, an axis name or the values themselves.
+- **Tips keep off printed words.** A tip stands beside its mark, and steps round it when it would cover a label.
+- **Two states, two dots.** Where an open and a filled dot stand for two dates, a small key at the top left names them.

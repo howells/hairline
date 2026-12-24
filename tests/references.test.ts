@@ -137,7 +137,7 @@ describe("references on every typed chart", () => {
     );
 
     expect(html).toContain("Six");
-    expect(html).toContain("fill-l5");
+    expect(html).toContain("fill-l4");
     expect(html).toContain("Reference line: Six");
   });
 

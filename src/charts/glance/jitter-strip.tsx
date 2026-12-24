@@ -18,7 +18,7 @@ import { ChartSvg } from "../svg";
 import { Label } from "../text";
 import { noteSpace, stagger } from "../util";
 import type { JitterGroup } from "./jitter-strip.data";
-import { labelRoom, textWidth } from "./util-a";
+import { labelRoom, plain, textWidth } from "./util-a";
 
 interface JitterStripProps extends NoteProps {
   data: JitterGroup[];
@@ -79,7 +79,7 @@ interface BandProps {
   labelX: number;
 }
 
-const plain = (v: number) => `${Math.round(v * 10) / 10}`;
+const oneDp = (v: number) => plain(Math.round(v * 10) / 10);
 
 /** Gridlines at round steps, ending on the first one at or past the largest value. */
 const gridTicks = (max: number) => {
@@ -212,15 +212,26 @@ const Band = (p: BandProps) => {
         );
       })}
       {p.med === undefined ? null : (
-        <line
-          className={`fade ${p.heroRow ? "stroke-ink" : "stroke-rule"}`}
-          style={stagger(8 + p.g)}
-          x1={Math.round(p.x(p.med))}
-          x2={Math.round(p.x(p.med))}
-          y1={Math.round(p.top + p.band * 0.04)}
-          y2={Math.round(p.top + p.band * 0.96)}
-          strokeWidth={MARK_WEIGHT}
-        />
+        <g className="fade" style={stagger(8 + p.g)}>
+          {/* A paper edge parts the tick from the dots it stands in. */}
+          {[
+            { tone: "stroke-paper", weight: MARK_WEIGHT * 3 },
+            {
+              tone: p.heroRow ? "stroke-ink" : "stroke-l2",
+              weight: MARK_WEIGHT,
+            },
+          ].map((l) => (
+            <line
+              className={l.tone}
+              key={l.tone}
+              x1={Math.round(p.x(p.med ?? 0))}
+              x2={Math.round(p.x(p.med ?? 0))}
+              y1={Math.round(p.top + p.band * 0.04)}
+              y2={Math.round(p.top + p.band * 0.96)}
+              strokeWidth={l.weight}
+            />
+          ))}
+        </g>
       )}
       {p.marked.map((k) => (
         <MarkedDot
@@ -239,16 +250,16 @@ const Band = (p: BandProps) => {
 };
 
 /**
- * G15 Easter dates. One hollow ring per record, set on a lattice: values
+ * G15 One hollow ring per record, set on a lattice: values
  * snap to equal-pitch columns and stack outward from each band's centre
  * line, so pile-ups read as taller columns, evenly spaced, with no random
  * jitter. The hero row's median (the first group, or the highlight) is a
- * 2px ink tick; every other median is a quiet 2px rule.
+ * 2px ink tick; every other median is a 2px grey tick on a paper edge.
  */
 export const JitterStrip = (props: JitterStripProps) => {
   const { data } = props;
   const height = props.height ?? 420;
-  const format = props.format ?? plain;
+  const format = props.format ?? oneDp;
   const unit = props.unit ?? "record";
   const tickFormat = props.tickFormat ?? format;
   const [hover, setHover] = useState<Hit | null>(null);

@@ -5,7 +5,7 @@ import { crisp } from "../axes";
 import { Plot, Tooltip } from "../core";
 import { DimGroup, HitCircle, TipText } from "../hover";
 import { Dot, Ring } from "../markers";
-import { KEY, TICK } from "../marks";
+import { DOT, KEY, TICK } from "../marks";
 import { FootNote } from "../plot-note";
 import { HRule, Stem } from "../rules";
 import { ChartSvg } from "../svg";
@@ -13,7 +13,6 @@ import { Label } from "../text";
 import { EngravedRect, Hatch, KeySwatch } from "../texture";
 import { paint, useTextureIds } from "../texture-ids";
 import { clamp, dimClass, noteSpace, sansWidth, stagger, sum } from "../util";
-import { brandSpectrumCompetitors } from "./brand-spectrum.data";
 import type { SpectrumRow } from "./brand-spectrum.data";
 
 interface BrandSpectrumProps extends NoteProps {
@@ -157,6 +156,51 @@ const GapBar = ({ fill, from, lit, r, to, y }: GapBarProps) => {
   );
 };
 
+/** One pole: its name beside the rail's end, and the value there under it. */
+const Pole = (props: {
+  layout: SpectrumLayout;
+  row: SpectrumRow;
+  /** 0 the left pole, 1 the right. */
+  side: 0 | 1;
+  y: number;
+}) => {
+  const { layout, row, side, y } = props;
+  const { narrow, x0, x1 } = layout;
+  const value = row.range?.[side];
+  const end = side === 0 ? x0 : x1;
+  const beside = side === 0 ? x0 - 30 : x1 + 30;
+  // Beside the rail the names face it; above a narrow one they face inward.
+  const anchor = (side === 0) === narrow ? "start" : "end";
+  const x = narrow ? end : beside;
+  const lift = value === undefined ? 0 : 7;
+
+  return (
+    <>
+      <Label
+        anchor={anchor}
+        middle
+        muted
+        voice="label"
+        x={x}
+        y={narrow ? y - 16 : y - lift}
+      >
+        {side === 0 ? row.left : row.right}
+      </Label>
+      {value === undefined ? null : (
+        <Label
+          anchor={anchor}
+          middle
+          voice="axis"
+          x={x}
+          y={narrow ? y + 16 : y + lift}
+        >
+          {value}
+        </Label>
+      )}
+    </>
+  );
+};
+
 interface AxisRowProps {
   /** Pattern id of the gap bar's hatch. */
   gap: string;
@@ -168,12 +212,11 @@ interface AxisRowProps {
 }
 
 const AxisRow = ({ gap, hover, layout, onHover, r, row }: AxisRowProps) => {
-  const { narrow, rowY, x0, x1 } = layout;
+  const { rowY, x0, x1 } = layout;
   // The rail is a 1px rule on the half pixel; every mark centres on it.
   const y = crisp(rowY(r));
   const at = (v: number) => x0 + (x1 - x0) * clamp(v, 0, 1);
   const lit = (series: number) => hover === null || hover.series === series;
-  const ly = narrow ? y - 16 : y;
 
   const marks = [
     ...row.others.map((v, k) => ({
@@ -203,26 +246,13 @@ const AxisRow = ({ gap, hover, layout, onHover, r, row }: AxisRowProps) => {
         from={at(row.us)}
         y={y}
       />
-      <Label
-        anchor={narrow ? "start" : "end"}
-        middle
-        muted
-        voice="label"
-        x={narrow ? x0 : x0 - 30}
-        y={ly}
-      >
-        {row.left}
-      </Label>
-      <Label
-        anchor={narrow ? "end" : "start"}
-        middle
-        muted
-        voice="label"
-        x={narrow ? x1 : x1 + 30}
-        y={ly}
-      >
-        {row.right}
-      </Label>
+      <Pole layout={layout} row={row} side={0} y={y} />
+      <Pole layout={layout} row={row} side={1} y={y} />
+      {row.label === undefined ? null : (
+        <Label anchor="middle" voice="label" x={(x0 + x1) / 2} y={y - 16}>
+          {row.label}
+        </Label>
+      )}
       {marks.map((m) => {
         const us = m.series === 0;
         const cx = at(m.v);
@@ -241,6 +271,10 @@ const AxisRow = ({ gap, hover, layout, onHover, r, row }: AxisRowProps) => {
             }}
           >
             <HitCircle cx={cx} cy={y} r={us ? 12 : 7} />
+            {us ? null : (
+              // Paper under the ring, clear of the gap bar's hatch.
+              <circle className="fill-paper" cx={cx} cy={y} r={DOT.sm + 2} />
+            )}
             {us ? (
               <Dot
                 className="pop fill-hero"
@@ -341,8 +375,8 @@ const SpectrumKey = (props: {
  */
 export const BrandSpectrum = (props: BrandSpectrumProps) => {
   const { data } = props;
-  const competitors = props.competitors ?? brandSpectrumCompetitors;
-  const usName = props.us ?? "Ben Nevis";
+  const competitors = props.competitors ?? [];
+  const usName = props.us ?? "Selected";
   const gapLabel = props.gapLabel ?? "Gap to their mean";
   const describe = props.describe ?? lean;
   const height = props.height ?? 440;
@@ -396,8 +430,7 @@ export const BrandSpectrum = (props: BrandSpectrumProps) => {
               setHover(null);
             }}
             title={
-              props.title ??
-              "Where one hill sits between opposing poles, against others"
+              props.title ?? "Positions between opposing poles, against others"
             }
             width={width}
           >

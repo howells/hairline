@@ -31,6 +31,8 @@ export interface YAxis {
    * its gridline, beside the latest data. For single-series charts.
    */
   side?: "left" | "right";
+  /** The measure's name, printed once over a left-hand scale. */
+  title?: string;
 }
 
 /** Width of the right-hand scale's gutter, px. */
@@ -62,9 +64,17 @@ export type Shade = "hatch" | "stipple" | "rules" | "screen";
 
 /**
  * Values at the cursor: a key above the plot, a lone number over the cursor,
- * one big figure at the top left, or a name-and-value tag beside each dot.
+ * one big figure at the top left, a name-and-value tag beside each dot, or
+ * one tip pooling every series under the date, for more series than a key
+ * can hold.
  */
-export type Readout = "legend" | "value" | "figure" | "tags" | "none";
+export type Readout =
+  | "legend"
+  | "value"
+  | "figure"
+  | "tags"
+  | "pooled"
+  | "none";
 
 /**
  * Past the cursor, lines turn evenly dotted (the one "beyond the cursor"

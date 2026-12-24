@@ -57,21 +57,21 @@ export const ArcKey = (props: ArcKeyProps) => {
   return (
     <GlyphKey
       box={box}
-      label={`How to read one bubble: ${row}, ${col}, ${props.format(cell.v)} ${props.noun}`}
+      label={`How to read one bubble: ${row}, ${col}, ${props.format(cell.v)} ${props.noun}`.trim()}
       parts={[
         {
           at: [box.cx + rim, box.cy - rim],
-          detail: `${props.format(cell.v)} ${props.noun}`,
+          detail: `${props.format(cell.v)} ${props.noun}`.trim(),
           name: "Bubble area",
         },
         {
           at: [left + 6, rowY],
-          detail: `${row}, bowed like a horizon`,
+          detail: row,
           name: "Row",
         },
         {
           at: [box.cx + rim, box.cy + rim],
-          detail: "The largest cell is inked",
+          detail: "Largest value",
           name: "Ink",
         },
       ]}

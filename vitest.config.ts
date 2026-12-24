@@ -4,5 +4,10 @@ import { defineConfig } from "vitest/config";
 // "@howells/hairline" resolves through package.json exports. `pnpm test`
 // builds first.
 export default defineConfig({
-  test: { include: ["tests/*.test.ts"] },
+  // Bounded, so parallel sessions on one machine do not starve each other.
+  test: {
+    fsModuleCache: true,
+    include: ["tests/*.test.ts"],
+    maxWorkers: 2,
+  },
 });

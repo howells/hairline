@@ -1,7 +1,7 @@
 /*
  * Which component draws which kind: the registry says what a chart is, this
  * table says how to draw one from a payload. The docs site and the acceptance
- * suite both draw through it, so a seventh chart is added here once.
+ * suite both draw through it, so a new chart is added here once.
  */
 import { createElement } from "react";
 import type { ComponentType, ReactElement } from "react";

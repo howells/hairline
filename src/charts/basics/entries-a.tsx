@@ -11,7 +11,7 @@ import { plumbScatterDemo } from "./plumb-scatter.data";
 import { RungWaterfall } from "./rung-waterfall";
 import { rungWaterfallDemo } from "./rung-waterfall.data";
 import { StackedRungs } from "./stacked-rungs";
-import { stackedRungsDemo } from "./stacked-rungs.data";
+import { stackedRungsDemo, stackedRungsSeries } from "./stacked-rungs.data";
 import { TickDonut } from "./tick-donut";
 import { tickDonutDemo } from "./tick-donut.data";
 import { TickRows } from "./tick-rows";
@@ -47,7 +47,7 @@ export const entries: GalleryEntry[] = [
         extreme="trough"
         format={fmtDollars}
         notes={[
-          { at: "2022-09-12", detail: "$1.1701", title: "Month's high" },
+          { at: "2022-09-12", detail: "$1.17", title: "Month's high" },
           {
             at: "2022-09-23",
             detail: "Tax cuts announced",
@@ -99,14 +99,21 @@ export const entries: GalleryEntry[] = [
     id: "F6",
     name: "Getting to work",
     render: () => (
-      <PairedRungs data={pairedRungsDemo} format={(v) => `${v}%`} unit={1} />
+      <PairedRungs
+        data={pairedRungsDemo}
+        format={(v) => `${v}%`}
+        periods={["2011", "2021"]}
+        unit={1}
+      />
     ),
   },
   {
     family: "basics",
     id: "F7",
     name: "Medals by Games",
-    render: () => <StackedRungs data={stackedRungsDemo} />,
+    render: () => (
+      <StackedRungs data={stackedRungsDemo} series={stackedRungsSeries} />
+    ),
   },
   {
     family: "basics",
@@ -116,10 +123,11 @@ export const entries: GalleryEntry[] = [
       <PlumbScatter
         data={plumbScatterDemo}
         format={(v) => `${v} t/ha`}
-        formatX={(v) => `${v}k ha`}
+        formatX={(v) => (v === 0 ? "0" : `${v}k ha`)}
+        unitNote="Area of orchard harvested, 2024"
         xDomain={[0, 340]}
-        xLabels={["Smaller", "Larger"]}
-        yLabel="Yield ↑"
+        yDomain={[0, 55]}
+        yLabel="Yield"
       />
     ),
   },

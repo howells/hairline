@@ -1,9 +1,9 @@
 import { scaleBand, scaleLinear } from "d3-scale";
 
 import type { NoteProps } from "../../schema/options";
-import { Plot, Tooltip } from "../core";
+import { Plot } from "../core";
 import { useHover } from "../hooks";
-import { DimGroup, HitRect, TipText } from "../hover";
+import { DimGroup, HitRect } from "../hover";
 import { Bar } from "../markers";
 import { FootNote } from "../plot-note";
 import { HRule } from "../rules";
@@ -13,7 +13,7 @@ import { Hatch } from "../texture";
 import { paint, useTextureIds } from "../texture-ids";
 import { noteSpace, stagger } from "../util";
 import type { ChunkyDatum } from "./chunky-bars.data";
-import { rankTones } from "./util-a";
+import { plain, rankTones } from "./util-a";
 
 interface ChunkyBarsProps extends NoteProps {
   data: ChunkyDatum[];
@@ -49,11 +49,8 @@ const BarMark = (p: BarMarkProps) => (
   />
 );
 
-/** The data is in pence: 477 reads £4.77. */
-const defaultFormat = (v: number) => `£${(v / 100).toFixed(2)}`;
-
 /**
- * G3 A pint over time. A handful of wide bars, squared off with a 2px corner,
+ * G3 A handful of wide bars, squared off with a 2px corner,
  * standing on a hairline baseline with the value above each. The leader is
  * solid ink; the rest are engraved: 45° hatching in one grey inside a crisp
  * 1px outline.
@@ -61,7 +58,7 @@ const defaultFormat = (v: number) => `£${(v / 100).toFixed(2)}`;
 export const ChunkyBars = (props: ChunkyBarsProps) => {
   const { data } = props;
   const height = props.height ?? 400;
-  const format = props.format ?? defaultFormat;
+  const format = props.format ?? plain;
   const hover = useHover<number>();
   const tex = useTextureIds("bars");
   const hatch = tex("hatch");
@@ -75,18 +72,7 @@ export const ChunkyBars = (props: ChunkyBarsProps) => {
   const label = data.map((d) => `${d.label} ${format(d.value)}`).join(", ");
 
   return (
-    <Plot
-      overlay={
-        hover.at === null ? null : (
-          <Tooltip x={hover.at.x} y={hover.at.y}>
-            <TipText
-              facts={[format(data[hover.at.key].value)]}
-              lead={data[hover.at.key].label}
-            />
-          </Tooltip>
-        )
-      }
-    >
+    <Plot>
       {(width) => {
         const narrow = width < 460;
 
@@ -128,7 +114,7 @@ export const ChunkyBars = (props: ChunkyBarsProps) => {
                 <DimGroup
                   dim={hover.dim(i)}
                   key={d.label}
-                  onPointerEnter={hover.enter(i, cx, top - 34)}
+                  onPointerEnter={hover.enter(i)}
                 >
                   <HitRect
                     height={floor - m.top + 60}

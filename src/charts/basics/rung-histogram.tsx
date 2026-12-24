@@ -1,6 +1,7 @@
 import { scaleLinear } from "d3-scale";
 import type { ScaleLinear } from "d3-scale";
 
+import { fmtNumber } from "../../lib/format";
 import type { NoteProps } from "../../schema/options";
 import { Plot, Tooltip } from "../core";
 import { useHover } from "../hooks";
@@ -20,7 +21,7 @@ import { maxIndex } from "./util-b";
 interface RungHistogramProps extends NoteProps {
   data: HistBin[];
   format?: (v: number) => string;
-  /** Formats bin edges on the axis, e.g. 210 → "3:30". */
+  /** Formats bin edges on the axis; a grouped number by default. */
   formatX?: (v: number) => string;
   height?: number;
   /** Label every nth bin edge (doubled when bins are under 34px wide). */
@@ -31,10 +32,6 @@ interface RungHistogramProps extends NoteProps {
   /** Records per rung. */
   unit?: number;
 }
-
-/** Minutes as h:mm, so 210 reads 3:30. */
-const hoursMinutes = (v: number) =>
-  `${Math.floor(v / 60)}:${String(v % 60).padStart(2, "0")}`;
 
 interface Layout {
   floor: number;
@@ -148,7 +145,7 @@ const Bin = (props: BinProps) => {
     >
       <HitRect height={layout.floor - hitTop} width={bw} x={left} y={hitTop} />
       <Rungs
-        accent={props.peak ? "fill-hero" : "fill-l2"}
+        accent={props.peak ? "fill-hero" : ""}
         className={props.peak ? "fill-hero" : "fill-l4"}
         floor={layout.floor}
         id={`bin-${bin.x0}`}
@@ -203,14 +200,14 @@ const Marker = (props: { label: string; layout: Layout; value: number }) => {
 
 /**
  * F14 Finish times. Binned counts drawn as stacks of 2px rungs at one pitch, one
- * per record, every fifth darker; the tallest bin in ink with its count, and an evenly dotted guide where half the records are in.
+ * per record, all one quiet tone; the tallest bin in ink with its count, and an evenly dotted guide where half the records are in.
  */
 export const RungHistogram = (props: RungHistogramProps) => {
   const { data } = props;
   const height = props.height ?? 440;
   const unit = props.unit ?? 1;
-  const formatX = props.formatX ?? hoursMinutes;
-  const format = props.format ?? String;
+  const formatX = props.formatX ?? fmtNumber;
+  const format = props.format ?? fmtNumber;
   const marker = props.marker === undefined ? binMedian(data) : props.marker;
   const peak = maxIndex(data.map((d) => d.count));
   const hover = useHover<number>();

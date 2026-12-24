@@ -1,4 +1,9 @@
+import { format } from "d3-format";
+
 import { ranks, sansWidth } from "../util";
+
+/** A format's neutral default: a grouped number, no unit ("1,234.5", "−5"). */
+export const plain = format(",.12~r");
 
 const widths = new Map<string, number>();
 let probe: SVGTextElement | null = null;

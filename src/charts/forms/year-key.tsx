@@ -1,16 +1,20 @@
 import { scaleLinear } from "d3-scale";
 
-import { fmtDegC, fmtMonth } from "../../lib/format";
+import { fmtMonth } from "../../lib/format";
 import { glyphBox } from "../glyph-box";
 import { GlyphKey } from "../glyph-key";
 import { Dot } from "../markers";
 import { RING_STEP } from "../marks";
 import { DotRing } from "../texture";
 import type { MonthValue } from "./radial-year.data";
-import { angleOf, fmtRing, polar } from "./year-geometry";
+import { angleOf, polar } from "./year-geometry";
 
 interface YearKeyProps {
   data: MonthValue[];
+  format: (v: number) => string;
+  formatTick: (v: number) => string;
+  /** What a month's value measures, e.g. "mean". */
+  measure: string | undefined;
   width: number;
 }
 
@@ -50,11 +54,14 @@ export const YearKey = (props: YearKeyProps) => {
   return (
     <GlyphKey
       box={box}
-      label={`How to read one month: ${fmtMonth(month.date)}, ${fmtDegC(month.value)}`}
+      label={`How to read one month: ${fmtMonth(month.date)}, ${props.format(month.value)}`}
       parts={[
         {
           at: at(scale(month.value), angle),
-          detail: `${fmtDegC(month.value)} mean daily maximum`,
+          detail:
+            props.measure === undefined
+              ? props.format(month.value)
+              : `${props.format(month.value)} ${props.measure}`,
           name: "Distance from centre",
         },
         {
@@ -64,7 +71,7 @@ export const YearKey = (props: YearKeyProps) => {
         },
         {
           at: at(scale(ring), angle + Math.PI / 2),
-          detail: fmtRing(ring),
+          detail: props.formatTick(ring),
           name: "Dotted ring",
         },
       ]}

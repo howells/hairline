@@ -19,13 +19,16 @@ import { Hatch, Rules } from "../texture";
 import { paint, useTextureIds } from "../texture-ids";
 import { noteSpace, stagger } from "../util";
 import type { RainfallDatum } from "./rainfall-dual-area.data";
-import { labelRoom } from "./util-a";
+import { labelRoom, plain, textWidth } from "./util-a";
 
 interface RainfallDualAreaProps extends NoteProps {
   data: RainfallDatum[];
   height?: number;
   formatInput?: (v: number) => string;
   formatOutput?: (v: number) => string;
+  /** Units, printed once on each scale and after each value in the tooltip. */
+  inputUnit?: string;
+  outputUnit?: string;
   /** Names for the two series, used in the tooltip. */
   inputName?: string;
   outputName?: string;
@@ -47,9 +50,15 @@ interface Frame {
   tex: (name: string) => string;
 }
 
-/** Rain is in millimetres, river flow in cubic metres a second. */
-const defaultIn = (v: number) => `${v} mm`;
-const defaultOut = (v: number) => `${v} m³/s`;
+/** A value with its unit, when there is one. */
+const withUnit = (text: string, unit: string | undefined) =>
+  unit === undefined ? text : `${text} ${unit}`;
+
+/** The year on the first date tick, so the run can be dated. */
+const datedTicks = (dates: Date[]) =>
+  dayTickLabels(dates).map((t, k) =>
+    k === 0 ? `${t} ${dates[0].getUTCFullYear()}` : t
+  );
 
 /** About four friendly steps on the hanging scale, from 0 to a round floor. */
 const inputTicks = (max: number) =>
@@ -63,7 +72,15 @@ const rainLabels = (ticks: number[]) =>
   );
 
 /** Rain bars hanging from a hairline top rule. */
-const Rain = ({ f, fmt }: { f: Frame; fmt: (v: number) => string }) => {
+const Rain = ({
+  f,
+  fmt,
+  unit,
+}: {
+  f: Frame;
+  fmt: (v: number) => string;
+  unit: string | undefined;
+}) => {
   const bw = f.x.bandwidth();
 
   return (
@@ -77,7 +94,7 @@ const Rain = ({ f, fmt }: { f: Frame; fmt: (v: number) => string }) => {
           x={f.left - 10}
           y={f.yIn(v)}
         >
-          {fmt(v)}
+          {v === f.inTicks.at(-1) ? withUnit(fmt(v), unit) : fmt(v)}
         </Label>
       ))}
       {f.data.map((d, i) =>
@@ -108,9 +125,11 @@ const Flow = ({
   fmt,
   clip,
   narrow,
+  unit,
 }: {
   f: Frame;
   fmt: (v: number) => string;
+  unit: string | undefined;
   clip: string;
   narrow: boolean;
 }) => {
@@ -129,7 +148,11 @@ const Flow = ({
   // on the first tick and where it changes.
   const every = narrow ? 6 : 3;
   const ticks = f.data.flatMap((d, i) => (i % every === 0 ? [{ d, i }] : []));
-  const tickLabels = dayTickLabels(ticks.map((t) => t.d.date));
+  const tickLabels = datedTicks(ticks.map((t) => t.d.date));
+
+  // A dated first tick is long: the next one gives way if it would touch it.
+  const firstEnd =
+    f.cx(0) - f.x.bandwidth() / 2 + textWidth(tickLabels[0] ?? "", "t-axis");
 
   return (
     <g>
@@ -138,7 +161,7 @@ const Flow = ({
         clipPath={`url(#${clip})`}
         d={areaGen(f.data) ?? ""}
       />
-      {f.yOut.ticks(narrow ? 4 : 6).map((v) => (
+      {f.yOut.ticks(narrow ? 4 : 6).map((v, _, all) => (
         <g key={v}>
           <HRule
             kind={v === 0 ? "hairline" : "grid"}
@@ -153,7 +176,7 @@ const Flow = ({
             x={f.left - 10}
             y={f.yOut(v)}
           >
-            {fmt(v)}
+            {v === all.at(-1) ? withUnit(fmt(v), unit) : fmt(v)}
           </Label>
         </g>
       ))}
@@ -167,23 +190,25 @@ const Flow = ({
           strokeLinecap="round"
         />
       </g>
-      {ticks.map((t, k) => (
-        <Label
-          anchor={k === 0 ? "start" : "middle"}
-          dx={k === 0 ? -f.x.bandwidth() / 2 : 0}
-          key={t.d.date.toISOString()}
-          voice="axis"
-          x={f.cx(t.i)}
-          y={f.floor + 16}
-        >
-          {tickLabels[k]}
-        </Label>
-      ))}
+      {ticks.map((t, k) =>
+        k > 0 && f.cx(t.i) - 16 < firstEnd + 8 ? null : (
+          <Label
+            anchor={k === 0 ? "start" : "middle"}
+            dx={k === 0 ? -f.x.bandwidth() / 2 : 0}
+            key={t.d.date.toISOString()}
+            voice="axis"
+            x={f.cx(t.i)}
+            y={f.floor + 16}
+          >
+            {tickLabels[k]}
+          </Label>
+        )
+      )}
     </g>
   );
 };
 
-/** The scrub cursor: a hairline drop from the day's rain to the floor, ringed at the river. */
+/** The scrub cursor: a hairline drop from the input to the floor, ringed at the output. */
 const Cursor = (p: { datum: RainfallDatum; f: Frame; i: number }) => (
   <g pointerEvents="none">
     <Stem
@@ -203,22 +228,25 @@ const Cursor = (p: { datum: RainfallDatum; f: Frame; i: number }) => (
 );
 
 /**
- * G8 Rain and river. Hatched input bars hang from a hairline top rule like
- * rain (millimetres a day); the output rises below as an area engraved in fine
- * horizontal rules (river flow) under a 2px ink line. Two scales, stacked, one
+ * G8 Hatched input bars hang from a hairline top rule like
+ * rain; the output rises below as an area engraved in fine
+ * horizontal rules under a 2px ink line. Two scales, stacked, one
  * shared time axis. Scrub to read a day.
  */
 export const RainfallDualArea = (props: RainfallDualAreaProps) => {
   const { data } = props;
   const height = props.height ?? 420;
-  const fIn = props.formatInput ?? defaultIn;
-  const fOut = props.formatOutput ?? defaultOut;
-  const inName = props.inputName ?? "rain";
-  const outName = props.outputName ?? "flow";
+  const fIn = props.formatInput ?? plain;
+  const fOut = props.formatOutput ?? plain;
+  const inName = props.inputName ?? "input";
+  const outName = props.outputName ?? "output";
+  const { inputUnit, outputUnit } = props;
+  const inText = (v: number) => withUnit(fIn(v), inputUnit);
+  const outText = (v: number) => withUnit(fOut(v), outputUnit);
   const tex = useTextureIds("rain");
   const hover = useHover<number>();
   const last = data.at(-1);
-  const label = `${inName} hanging from the top and ${outName} rising below over ${data.length} days${last === undefined ? "" : `; last: ${fIn(last.input)}, ${fOut(last.output)}`}`;
+  const label = `${inName} hanging from the top and ${outName} rising below over ${data.length} readings${last === undefined ? "" : `; last: ${inText(last.input)}, ${outText(last.output)}`}`;
 
   return (
     <Plot>
@@ -233,7 +261,7 @@ export const RainfallDualArea = (props: RainfallDualAreaProps) => {
 
         const m = {
           bottom: 24 + noteSpace(props.unitNote, width - 16, 20),
-          left: labelRoom([fIn(inTop ?? 0), fOut(outTop)], "t-axis") + 12,
+          left: labelRoom([inText(inTop ?? 0), outText(outTop)], "t-axis") + 12,
           right: 0,
           top: 6,
         };
@@ -263,10 +291,10 @@ export const RainfallDualArea = (props: RainfallDualAreaProps) => {
           x,
           yIn: scaleLinear()
             .domain([0, inTicks.at(-1) ?? 1])
-            .range([m.top, m.top + innerH * 0.3]),
+            .range([m.top, m.top + innerH * 0.27]),
           yOut: scaleLinear()
             .domain([0, Math.max(...data.map((d) => d.output))])
-            .range([floor, m.top + innerH * 0.4])
+            .range([floor, m.top + innerH * 0.43])
             .nice(6),
         };
 
@@ -301,19 +329,25 @@ export const RainfallDualArea = (props: RainfallDualAreaProps) => {
                   />
                 </clipPath>
               </defs>
-              <Rain f={f} fmt={fIn} />
-              <Flow f={f} fmt={fOut} clip={tex("sweep")} narrow={width < 460} />
+              <Rain f={f} fmt={fIn} unit={inputUnit} />
+              <Flow
+                f={f}
+                fmt={fOut}
+                clip={tex("sweep")}
+                narrow={width < 460}
+                unit={outputUnit}
+              />
               {hover.key !== null && h !== undefined ? (
                 <Cursor datum={h} f={f} i={hover.key} />
               ) : null}
               <FootNote height={height} text={props.unitNote} width={width} />
             </ChartSvg>
             {hover.key !== null && h !== undefined ? (
-              <Tooltip x={cx(hover.key)} y={f.yOut(h.output) - 8}>
+              <Tooltip x={cx(hover.key)} y={m.top + innerH * 0.43}>
                 <TipText
                   facts={[
-                    `${fIn(h.input)} ${inName}`,
-                    `${fOut(h.output)} ${outName}`,
+                    `${inText(h.input)} ${inName}`,
+                    `${outText(h.output)} ${outName}`,
                   ]}
                   lead={fmtDay(h.date)}
                 />

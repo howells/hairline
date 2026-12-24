@@ -80,6 +80,13 @@ export const dumbbellQueueSchema = z
       .describe(
         "Responsive mode only: the width of the first render, before measuring."
       ),
+    /** Names the two dots, before then after, e.g. ["2019", "2025"]. */
+    labels: z
+      .tuple([z.string(), z.string()])
+      .optional()
+      .describe(
+        'Names the two dots, before then after, e.g. ["2019", "2025"].'
+      ),
     /** Size of one rung in data units: the gap counts off in these. */
     unit: z
       .number()

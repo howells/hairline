@@ -188,6 +188,7 @@ describe("the registry", () => {
       "height",
       "idPrefix",
       "initialWidth",
+      "labels",
       "metrics",
       "references",
       "replayKey",

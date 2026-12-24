@@ -1,8 +1,8 @@
+import { format as d3Format } from "d3-format";
 import { scaleLinear } from "d3-scale";
 import type { ScaleLinear } from "d3-scale";
 import { area, curveBasis, line } from "d3-shape";
 
-import { fmtDegC } from "../../lib/format";
 import type { NoteProps } from "../../schema/options";
 import { Plot, Tooltip } from "../core";
 import { useHover } from "../hooks";
@@ -17,7 +17,7 @@ import type { RidgeSeries } from "./ridgeline.data";
 
 interface RidgelineProps extends NoteProps {
   data: RidgeSeries[];
-  /** Value range of the shared x axis. */
+  /** Value range of the shared x axis. Defaults to the data's, rounded out. */
   domain?: [number, number];
   /** Kernel bandwidth in data units; defaults to 1/26 of the domain. */
   bandwidth?: number;
@@ -34,6 +34,8 @@ interface RidgelineProps extends NoteProps {
    * overlaps it, which the nearer ridge then hides. Defaults to 1.9.
    */
   overlap?: number;
+  /** The drawing's accessible title. */
+  title?: string;
 }
 
 interface Ridge {
@@ -52,8 +54,22 @@ interface Ridge {
 
 const SAMPLES = 120;
 
-/** Daily temperatures in °C, all to one decimal so a column of them aligns; zero has no unit. */
-const fmtTemperature = (v: number) => (v === 0 ? "0" : fmtDegC(v));
+const fmtGrouped = d3Format(",.2~f");
+
+/** Room over the stack, where a hovered ridge's tip stands clear of every curve. */
+const TIP_ROOM = 64;
+
+/** The data's range, a little air for the curves' tails, rounded out. */
+const domainOf = (data: RidgeSeries[]) => {
+  const values = data.flatMap((s) => s.values);
+  const [lo, hi] = [Math.min(...values), Math.max(...values)];
+  const air = (hi - lo) * 0.08;
+
+  return scaleLinear()
+    .domain([lo - air, hi + air])
+    .nice()
+    .domain();
+};
 
 /** Gaussian kernel density on an even grid, plus the peak and median. */
 const toRidge = (s: RidgeSeries, d0: number, d1: number, bw: number): Ridge => {
@@ -239,9 +255,9 @@ const Axis = ({ x, y, ticks, format }: AxisProps) => {
  */
 export const Ridgeline = (props: RidgelineProps) => {
   const { data } = props;
-  const [d0, d1] = props.domain ?? [-12, 12];
+  const [d0 = 0, d1 = 1] = props.domain ?? domainOf(data);
   const bw = props.bandwidth ?? (d1 - d0) / 26;
-  const format = props.format ?? fmtTemperature;
+  const format = props.format ?? fmtGrouped;
   const height = props.height ?? 440;
   const ticks = props.ticks ?? 4;
   const hover = useHover<number>();
@@ -281,7 +297,8 @@ export const Ridgeline = (props: RidgelineProps) => {
         const bottom = 34 + noteSpace(props.unitNote, noteW, 24);
 
         const rowGap =
-          (height - bottom - 30) / (Math.max(1, ridges.length) - 1 + overlap);
+          (height - bottom - TIP_ROOM) /
+          (Math.max(1, ridges.length) - 1 + overlap);
 
         const ridgeH = rowGap * overlap;
 
@@ -296,7 +313,7 @@ export const Ridgeline = (props: RidgelineProps) => {
               height={height}
               label={`Ridgeline of ${ridges.length} distributions; peaks: ${ridges.map((r) => `${r.label} ${format(r.peak)}`).join(", ")}`}
               leave={hover.clear}
-              title="January daily mean temperature by decade"
+              title={props.title ?? "Distributions, one ridge each"}
               width={width}
             >
               {ridges.map((r, i) => (
@@ -334,7 +351,7 @@ export const Ridgeline = (props: RidgelineProps) => {
               />
             </ChartSvg>
             {tip !== undefined && hover.key !== null && (
-              <Tooltip x={x(tip.peak)} y={baseOf(hover.key) - ridgeH * 0.5}>
+              <Tooltip x={x(tip.peak)} y={TIP_ROOM - 8}>
                 <TipText
                   facts={[
                     `peak ${format(tip.peak)}`,

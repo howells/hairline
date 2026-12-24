@@ -19,7 +19,7 @@ import { paint, useTextureIds } from "../texture-ids";
 import { noteSpace, sansWidth } from "../util";
 import type { RaceData, RaceSeries } from "./bar-race.data";
 import { ControlSlot } from "./control-slot";
-import { labelRoom, textWidth } from "./util-a";
+import { labelRoom, plain, textWidth } from "./util-a";
 import { CONTROL_SLOT_H } from "./util-b";
 
 interface BarRaceProps extends NoteProps {
@@ -37,7 +37,8 @@ interface Standing {
   v: number;
 }
 
-const millions = (v: number) => `${Math.round(v)}m`;
+/** Whole grouped numbers: the values pass through fractions as they race. */
+const whole = (v: number) => plain(Math.round(v));
 
 /**
  * Period labels in the broadsheet style, for the stops that show: "Q1 2025"
@@ -343,7 +344,7 @@ const margins = (data: RaceData, format: (v: number) => string) => ({
 });
 
 /**
- * G16 Busiest stations. A ranking that re-sorts as the values animate through
+ * G16 A ranking that re-sorts as the values animate through
  * the periods. Bars are squared with a 2px corner; the leader is solid ink
  * and the rest are hatched inside a crisp 1px outline. The scrubber's current period is the only date. Starts
  * when scrolled into view, pauses off-screen, and shows the final period
@@ -353,7 +354,7 @@ export const BarRace = (props: BarRaceProps) => {
   const { data } = props;
   // The plot's share of the height, under the control slot.
   const height = (props.height ?? 460) - CONTROL_SLOT_H;
-  const format = props.format ?? millions;
+  const format = props.format ?? whole;
   const last = data.periods.length - 1;
   const box = useRef<HTMLDivElement>(null);
   const tex = useTextureIds("race");

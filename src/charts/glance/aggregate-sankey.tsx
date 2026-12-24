@@ -14,13 +14,13 @@ import { Label } from "../text";
 import { paint } from "../texture-ids";
 import { noteSpace, ranks, stagger, wrapWords } from "../util";
 import type { AggregateSankeyData, SankeyFlow } from "./aggregate-sankey.data";
-import { textWidth } from "./util-a";
+import { plain, textWidth } from "./util-a";
 
 interface AggregateSankeyProps extends NoteProps {
   data: AggregateSankeyData;
   height?: number;
   format?: (v: number) => string;
-  /** Unit noun for the tooltip, e.g. "MPs". */
+  /** Unit noun for the tooltip. */
   unit?: string;
   /** Source label to keep in the hero colour. */
   highlight?: string;
@@ -53,12 +53,17 @@ interface Focus {
   flow: number | null;
   node: string | null;
   x: number;
-  y: number;
 }
 
 type Graph = SankeyGraph<NodeExtra, LinkExtra>;
 
-const round = (v: number) => Math.round(v).toLocaleString("en-GB");
+const whole = (v: number) => plain(Math.round(v));
+
+/** A band kept above the flows for the tip, so it never hides a route. */
+const READOUT = { narrow: 52, wide: 44 };
+
+/** Room over a phone's node for its label. */
+const HEAD_ROOM = 16;
 
 /** Node bar to label, and label to the svg edge. */
 const LABEL_GAP = 12;
@@ -87,7 +92,12 @@ const labelMargins = (
   narrow: boolean,
   valueOf: (name: string) => string
 ): Margins => {
-  const cap = Math.max(narrow ? 84 : 128, width * 0.4);
+  // A phone sets each label over its node, so the flows take the width.
+  if (narrow) {
+    return { left: 0, right: 0, sourceLines: new Map() };
+  }
+
+  const cap = Math.max(128, width * 0.4);
   const room = cap - LABEL_GAP - LABEL_EDGE;
 
   const sourceLines = new Map(
@@ -124,11 +134,7 @@ const labelMargins = (
   const needLeft = Math.ceil(widest) + LABEL_GAP + LABEL_EDGE;
   const needRight = Math.ceil(widestTarget) + LABEL_GAP + LABEL_EDGE;
 
-  const spare = Math.max(
-    0,
-    (narrow ? 84 : 128) - needLeft,
-    (narrow ? 52 : 92) - needRight
-  );
+  const spare = Math.max(0, 128 - needLeft, 92 - needRight);
 
   return {
     left: needLeft + spare,
@@ -145,7 +151,11 @@ const layoutGraph = (
   bottom: number,
   margins: Margins
 ): Graph => {
-  const m = { left: margins.left, right: margins.right, top: 8 };
+  const m = {
+    left: margins.left,
+    right: margins.right,
+    top: narrow ? READOUT.narrow + HEAD_ROOM : READOUT.wide,
+  };
 
   const nodes: NodeExtra[] = [
     ...data.sources.map((name, index) => ({
@@ -173,7 +183,7 @@ const layoutGraph = (
   return sankey<NodeExtra, LinkExtra>()
     .nodeId((d) => d.id)
     .nodeWidth(narrow ? 10 : 15)
-    .nodePadding(narrow ? 12 : 16)
+    .nodePadding(narrow ? HEAD_ROOM + 8 : 16)
     .nodeSort((a, b) => a.index - b.index)
     .extent([
       [m.left, m.top],
@@ -259,12 +269,7 @@ const Ribbons = (p: RibbonsProps) => {
           className={`draw fill-none ${flowClass(lead)}`}
           d={ribbon(l) ?? ""}
           onPointerEnter={() => {
-            p.onFocus({
-              flow: k,
-              node: null,
-              x: p.midX,
-              y: ((l.y0 ?? 0) + (l.y1 ?? 0)) / 2 - (l.width ?? 0) / 2 - 4,
-            });
+            p.onFocus({ flow: k, node: null, x: p.midX });
           }}
           pathLength={1}
           stroke={paint(p.flowId(k))}
@@ -282,6 +287,8 @@ interface NodeProps {
   /** Source label lines; the last is the value when the label wraps. */
   lines: string[];
   lit: boolean;
+  /** Set the label over the node: a phone has no room beside it. */
+  over: boolean;
   node: SankeyNode<NodeExtra, LinkExtra>;
   onEnter: (focus: Focus) => void;
   valueText: string;
@@ -332,7 +339,44 @@ const SourceLabel = (p: SourceLabelProps) => {
   );
 };
 
-/** A node bar plus its label: "name · value" on the left, "name value" on the right. */
+/** Beside its bar, or over it: "name · value" for a source, "name value" for a target. */
+const NodeLabel = (p: NodeProps & { x0: number; x1: number; y: number }) => {
+  const source = p.node.side === "source";
+
+  if (source && !p.over) {
+    return (
+      <SourceLabel
+        lines={p.lines}
+        name={p.node.name}
+        valueText={p.valueText}
+        x={p.x0 - LABEL_GAP}
+        y={p.y}
+      />
+    );
+  }
+
+  const beside = p.x1 + LABEL_GAP;
+  const over = source ? p.x0 : p.x1;
+
+  return (
+    <Label
+      anchor={p.over && !source ? "end" : "start"}
+      dy="0.36em"
+      voice="label"
+      x={p.over ? over : beside}
+      y={p.y}
+    >
+      {p.node.name}
+      {p.valueText === "" ? null : (
+        <tspan className="t-value" dx={6}>
+          {p.valueText}
+        </tspan>
+      )}
+    </Label>
+  );
+};
+
+/** A node bar plus its label. */
 const NodeMark = (p: NodeProps) => {
   const x0 = p.node.x0 ?? 0;
   const x1 = p.node.x1 ?? 0;
@@ -348,7 +392,6 @@ const NodeMark = (p: NodeProps) => {
           flow: null,
           node: p.node.name,
           x: (x0 + x1) / 2,
-          y: y0 - 6,
         });
       }}
     >
@@ -361,30 +404,13 @@ const NodeMark = (p: NodeProps) => {
         height={Math.max(2, Math.round(y1 - y0) - 1)}
         rx={2}
       />
-      {p.node.side === "source" ? (
-        <SourceLabel
-          lines={p.lines}
-          name={p.node.name}
-          valueText={p.valueText}
-          x={x0 - LABEL_GAP}
-          y={mid}
-        />
-      ) : (
-        <Label dy="0.36em" voice="label" x={x1 + LABEL_GAP} y={mid}>
-          {p.node.name}
-          {p.valueText === "" ? null : (
-            <tspan className="t-value" dx={6}>
-              {p.valueText}
-            </tspan>
-          )}
-        </Label>
-      )}
+      <NodeLabel {...p} x0={x0} x1={x1} y={p.over ? y0 - 9 : mid} />
     </DimGroup>
   );
 };
 
 /**
- * G22 Free vote. Two columns: sources on the left, destinations on
+ * G22 Two columns: sources on the left, destinations on
  * the right; ribbon width = amount. Every ribbon is a gradient of the ink,
  * dark at its source and fading to its target, so direction reads without
  * arrows; the biggest source (or the highlight) is the one ink node and its
@@ -395,8 +421,12 @@ const NodeMark = (p: NodeProps) => {
 export const AggregateSankey = (props: AggregateSankeyProps) => {
   const { data } = props;
   const height = props.height ?? 420;
-  const format = props.format ?? round;
-  const unit = props.unit ?? "MPs";
+  const format = props.format ?? whole;
+  const { unit } = props;
+
+  const amount = (v: number) =>
+    unit === undefined ? format(v) : `${format(v)} ${unit}`;
+
   const totals = props.totals ?? true;
   const [focus, setFocus] = useState<Focus | null>(null);
 
@@ -430,17 +460,15 @@ export const AggregateSankey = (props: AggregateSankeyProps) => {
       width={props.width}
       overlay={
         focus === null ? null : (
-          <Tooltip x={focus.x} y={focus.y}>
+          <Tooltip x={focus.x} y={READOUT.wide - 2}>
             {focus.flow === null ? (
               <TipText
-                facts={
-                  totals ? [`${format(total(focus.node ?? ""))} ${unit}`] : []
-                }
+                facts={totals ? [amount(total(focus.node ?? ""))] : []}
                 lead={focus.node ?? ""}
               />
             ) : (
               <TipText
-                facts={[`${format(data.flows[focus.flow].value)} ${unit}`]}
+                facts={[amount(data.flows[focus.flow].value)]}
                 lead={`${data.flows[focus.flow].from} → ${data.flows[focus.flow].to}`}
               />
             )}
@@ -496,6 +524,7 @@ export const AggregateSankey = (props: AggregateSankeyProps) => {
                 i={i}
                 lines={margins.sourceLines.get(n.name) ?? []}
                 lit={nodeLit(focus, data, n.name)}
+                over={narrow}
                 node={n}
                 onEnter={setFocus}
                 valueText={totals ? format(n.value ?? 0) : ""}

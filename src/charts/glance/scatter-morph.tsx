@@ -17,12 +17,15 @@ import { Hatch } from "../texture";
 import { paint, useTextureIds } from "../texture-ids";
 import { noteSpace, sansWidth, stagger } from "../util";
 import { ControlSlot } from "./control-slot";
-import { placeNames } from "./scatter-labels";
+import { Buried } from "./scatter-buried";
+import { placeNames, relax } from "./scatter-labels";
+import type { Seat } from "./scatter-labels";
 import type { MorphDatum } from "./scatter-morph.data";
 import {
   blendPts,
   circlePts,
   labelRoom,
+  plain,
   ptsPath,
   rankTones,
   rectPts,
@@ -35,6 +38,8 @@ interface ScatterMorphProps extends NoteProps {
   data: MorphDatum[];
   height?: number;
   format?: (v: number) => string;
+  /** Unit after a value in the tooltip, e.g. "km". */
+  unit?: string;
   /** Axis names for the scatter view. */
   xLabel?: string;
   yLabel?: string;
@@ -90,10 +95,6 @@ const MORPH = DURATION.long;
 
 /** Corner radius (the radius scale's small step), drawn as a round-joined stroke around an inset outline. */
 const ROUND = 2;
-
-const defaultFormat = (v: number) => `${v} km`;
-const defaultFx = (v: number) => `${v}°`;
-const defaultFy = (v: number) => v.toFixed(2);
 
 const scatterLayout = (c: Ctx): Layout => {
   const yDomain = [
@@ -163,11 +164,11 @@ const scatterLayout = (c: Ctx): Layout => {
 
   return {
     furniture,
-    labels: placeNames(c.data, { left: m.left, right: c.width }, (d) => [
-      xs(d.x),
-      ys(d.y),
-      rad(d.value),
-    ]),
+    labels: placeNames(
+      c.data,
+      { bottom: c.h - m.bottom, left: m.left, right: c.width },
+      (d) => [xs(d.x), ys(d.y), rad(d.value)]
+    ),
     marks: c.data.map((d) => circlePts(xs(d.x), ys(d.y), rad(d.value) - ROUND)),
     tips: c.data.map((d): Pt => [xs(d.x), ys(d.y) - rad(d.value)]),
   };
@@ -228,53 +229,6 @@ const barsLayout = (c: Ctx): Layout => {
     ),
     tips: c.data.map((d, i): Pt => [cxOf(i), yv(d.value) - 18]),
   };
-};
-
-/** Minimum vertical pitch between two ring labels on one side, px. */
-const LABEL_PITCH = 14;
-
-interface Seat {
-  /** Index into the data. */
-  i: number;
-  y: number;
-}
-
-/**
- * One relaxation pass over a column of labels sorted top to bottom: each is
- * pushed away from its neighbour until they sit LABEL_PITCH apart, upward in
- * the top half of the ring and downward in the bottom half (away from the
- * ring's waist), then held inside [lo, hi].
- */
-const relax = (seats: Seat[], mid: number, lo: number, hi: number) => {
-  const ys = seats.map((s) => s.y);
-  const top = ys.filter((y) => y < mid).length;
-
-  // Top half: from its lowest label up, then back down from the top bound.
-  for (let k = top - 2; k >= 0; k -= 1) {
-    ys[k] = Math.min(ys[k], ys[k + 1] - LABEL_PITCH);
-  }
-
-  if (top > 0) {
-    ys[0] = Math.max(lo, ys[0]);
-  }
-
-  // Then everything down from the top, which also settles the bottom half.
-  for (let k = 1; k < ys.length; k += 1) {
-    ys[k] = Math.max(ys[k], ys[k - 1] + LABEL_PITCH);
-  }
-
-  // Out of room at the bottom: pull back up from the bottom bound.
-  const last = ys.length - 1;
-
-  if (last >= 0 && ys[last] > hi) {
-    ys[last] = hi;
-
-    for (let k = last - 1; k >= 0; k -= 1) {
-      ys[k] = Math.min(ys[k], ys[k + 1] - LABEL_PITCH);
-    }
-  }
-
-  return new Map(seats.map((s, k) => [s.i, ys[k]]));
 };
 
 const ringLayout = (c: Ctx): Layout => {
@@ -430,6 +384,8 @@ interface MarkProps {
   fill?: string;
   i: number;
   onPointerEnter: () => void;
+  /** Cut the mark out of its neighbours with a paper edge. */
+  separated: boolean;
 }
 
 /**
@@ -446,6 +402,13 @@ const MorphMark = ({ onPointerEnter, ...p }: MarkProps) => (
     strokeLinejoin="round"
     onPointerEnter={onPointerEnter}
   >
+    {p.separated ? (
+      <path
+        className="stroke-paper fill-paper"
+        d={p.d}
+        strokeWidth={ROUND * 4}
+      />
+    ) : null}
     {p.fill === undefined ? (
       <path className="fill-hero stroke-hero" d={p.d} strokeWidth={ROUND * 2} />
     ) : (
@@ -535,6 +498,7 @@ interface MorphPlotProps {
   reduced: boolean;
   shown: boolean;
   tones: number[];
+  unit: string | undefined;
   width: number;
   xName: string;
   yName: string;
@@ -578,8 +542,13 @@ const MorphPlot = (p: MorphPlotProps) => {
     ? b.marks
     : blendMarks(fromMarks, b.marks, morph.t);
 
-  const label = `${p.data.length} items shown as ${VIEW_NAMES[view].toLowerCase()}: ${p.order.map((i) => `${p.data[i].label} ${p.format(p.data[i].value)}`).join(", ")}`;
+  const label = `${p.data.length} items shown as ${VIEW_NAMES[view].toLowerCase()}: ${p.order.map((i) => `${p.data[i].label} ${p.format(p.data[i].value)}${p.unit === undefined ? "" : ` ${p.unit}`}`).join(", ")}`;
   const tip = hover.key === null ? undefined : b.tips[hover.key];
+
+  // The hero is drawn last, so no neighbour crosses its silhouette.
+  const drawOrder = p.data
+    .map((d, i) => [d, i] as const)
+    .toSorted(([, a], [, z]) => p.tones[z] - p.tones[a]);
 
   return (
     <>
@@ -606,9 +575,10 @@ const MorphPlot = (p: MorphPlotProps) => {
               {b.furniture}
             </g>
           ) : null}
-          {p.data.map((d, i) => (
+          {drawOrder.map(([d, i]) => (
             <MorphMark
               key={d.label}
+              separated={view === "scatter" && p.tones[i] === 0}
               d={ptsPath(marks[i])}
               dim={hover.dim(i)}
               fill={p.tones[i] === 0 ? undefined : paint(tex("hatch"))}
@@ -616,6 +586,9 @@ const MorphPlot = (p: MorphPlotProps) => {
               onPointerEnter={hover.enter(i)}
             />
           ))}
+          {morph.settled && view === "scatter" ? (
+            <Buried enter={hover.enter} marks={marks} tones={p.tones} />
+          ) : null}
           {morph.settled ? (
             <MorphLabels
               key={`l-${view}`}
@@ -629,7 +602,7 @@ const MorphPlot = (p: MorphPlotProps) => {
           <Tooltip x={tip[0]} y={tip[1]}>
             <TipText
               facts={[
-                p.format(p.data[hover.key].value),
+                `${p.format(p.data[hover.key].value)}${p.unit === undefined ? "" : ` ${p.unit}`}`,
                 `${p.fx(p.data[hover.key].x)} ${p.xName.toLowerCase()}`,
                 `${p.fy(p.data[hover.key].y)} ${p.yName.toLowerCase()}`,
               ]}
@@ -643,7 +616,7 @@ const MorphPlot = (p: MorphPlotProps) => {
 };
 
 /**
- * G9 Largest asteroids. One set of entities that cycles through three views,
+ * G9 One set of entities that cycles through three views,
  * scatter → bars → ring, every few seconds; each mark flies smoothly into its
  * new shape. Hover pauses the cycle; the view controls jump straight to a
  * view. The biggest item is solid ink; the rest are hatched on paper inside
@@ -653,11 +626,11 @@ const MorphPlot = (p: MorphPlotProps) => {
 export const ScatterMorph = (props: ScatterMorphProps) => {
   const { data } = props;
   const height = props.height ?? 380;
-  const format = props.format ?? defaultFormat;
-  const fx = props.formatX ?? defaultFx;
-  const fy = props.formatY ?? defaultFy;
-  const xName = props.xLabel ?? "Inclination";
-  const yName = props.yLabel ?? "Eccentricity";
+  const format = props.format ?? plain;
+  const fx = props.formatX ?? plain;
+  const fy = props.formatY ?? plain;
+  const xName = props.xLabel ?? "x";
+  const yName = props.yLabel ?? "y";
   const wrap = useRef<HTMLDivElement>(null);
   const shown = useReveal(wrap);
   const reduced = useReducedMotion();
@@ -693,6 +666,7 @@ export const ScatterMorph = (props: ScatterMorphProps) => {
             reduced={reduced}
             shown={shown}
             tones={tones}
+            unit={props.unit}
             width={width}
             xName={xName}
             yName={yName}

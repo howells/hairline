@@ -1,6 +1,7 @@
 import { scaleBand } from "d3-scale";
 import type { ScaleBand } from "d3-scale";
 
+import { fmtNumber } from "../../lib/format";
 import type { NoteProps } from "../../schema/options";
 import { Plot } from "../core";
 import { DimGroup } from "../hover";
@@ -154,8 +155,8 @@ interface PairRowProps {
 
 /**
  * One category as a row, for a chart too narrow for columns: the name and
- * both values on one line, then the current period as rungs along a track
- * and the earlier period as a hatched bar beneath them, on one scale.
+ * both values on one line, then the earlier period as a hatched bar
+ * and the current period as rungs along a track beneath it, on one scale.
  */
 const PairRow = ({
   datum,
@@ -172,7 +173,8 @@ const PairRow = ({
 }: PairRowProps) => {
   const n = Math.round(datum.current / unit);
   const pitch = unit * scale;
-  const base = top + 22 + ROW_RUNG;
+  const bar = top + 20;
+  const base = bar + ROW_BAR + 3 + ROW_RUNG;
   const prevW = Math.round(datum.previous * scale);
 
   const rungs = Array.from({ length: n }, (_, k) => ({
@@ -193,10 +195,8 @@ const PairRow = ({
         x={x1}
         y={top + 12}
       >
-        {format(datum.current)}
-        <tspan className="fill-muted" dx={6}>
-          {format(datum.previous)}
-        </tspan>
+        <tspan className="fill-muted">{format(datum.previous)}</tspan>
+        <tspan dx={6}>{format(datum.current)}</tspan>
       </Label>
       <HRule kind="rule" x0={x0} x1={x1} y={base} />
       {rungs.map((rung) => (
@@ -218,7 +218,7 @@ const PairRow = ({
           strokeWidth={1}
           width={prevW}
           x={x0 + 0.5}
-          y={base + 3.5}
+          y={bar + 0.5}
         />
       ) : null}
     </DimGroup>
@@ -335,12 +335,12 @@ const PairRows = ({
         <ChartSvg height={rowsH} label={label} width={width} {...pointer.svg}>
           <defs>
             <Hatch id={ids("hatch")} tone="fill-l4" />
-            <Rules id={ids("rules")} tone="fill-l3" />
+            <Rules angle="upright" id={ids("upright")} tone="fill-l3" />
           </defs>
           <SeriesKey
             items={[
-              { fill: paint(ids("rules")), name: curName },
               { fill: paint(ids("hatch")), name: prevName },
+              { fill: paint(ids("upright")), name: curName },
             ]}
             x={x0}
             y={16}
@@ -413,15 +413,15 @@ const columnsOf = (data: PairDatum[], width: number, unit: number) => {
  * 2px rungs (one per unit, every fifth darker). Only the leader's current
  * stack is in ink; a two-swatch key names the periods. Narrower than the
  * columns can stand, each category becomes a row: its values on one line,
- * the current rungs along a track and the earlier period hatched beneath, so
+ * the earlier period hatched over the current rungs, so
  * the chart grows taller instead of crowding.
  */
 export const PairedRungs = (props: PairedRungsProps) => {
   const { data } = props;
   const unit = props.unit ?? 1;
   const height = props.height ?? 440;
-  const format = props.format ?? String;
-  const [prevName, curName] = props.periods ?? ["2011", "2021"];
+  const format = props.format ?? fmtNumber;
+  const [prevName, curName] = props.periods ?? ["Previous", "Current"];
   const hasNote = hasText(props.unitNote);
   const ids = useTextureIds("paired");
   const label = pairsLabel(data, format, prevName, curName);

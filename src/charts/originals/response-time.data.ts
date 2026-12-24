@@ -19,10 +19,6 @@ export interface ChannelTimes {
   q: number[];
 }
 
-/** The percentiles kept: the 5–95 span, and every tenth between. */
-export const LEVELS = [0.05, 0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 0.95];
-export const MEDIAN = 5;
-
 /** Vote share by constituency at the 2024 general election, five parties. */
 export const responseTimes: ChannelTimes[] = [
   {

@@ -1,3 +1,4 @@
+import { fmtNumber } from "../../lib/format";
 import type { NoteProps } from "../../schema/options";
 import { Plot, Tooltip } from "../core";
 import { useHover } from "../hooks";
@@ -39,7 +40,7 @@ interface Grid {
   narrow: boolean;
   radius: (v: number) => number;
   rowH: number;
-  /** Top of the grid; the room above it holds the tooltip. */
+  /** Top of the grid. */
   top: number;
   x0: number;
 }
@@ -110,6 +111,9 @@ const dotClass = (v: number, span: Span, hero: boolean): string => {
   return share >= 1 / 3 ? "fill-l3" : "fill-l4";
 };
 
+/** Room a hovered cell keeps to the tip beside it, px. */
+const TIP_CLEAR = 8;
+
 /** Gap between the row names and the first column. */
 const NAME_GAP = 14;
 
@@ -140,8 +144,8 @@ const buildGrid = (
   hasNote: boolean,
   every: number
 ): Grid => {
-  // Room above the grid for the tooltip, so it never covers a dot.
-  const top = 40;
+  // Room above the grid for the peak's ring.
+  const top = 12;
   const bottom = hasNote ? 62 : 34;
   const n = data.columns.length;
   const last = data.values.map((row) => row[n - 1] ?? 0);
@@ -283,7 +287,7 @@ const Dots = (props: DotsProps) => {
           dim={props.dim(k)}
           key={cell.id}
           onPointerEnter={() => {
-            props.onHover(k, grid.cx(cell.c), grid.top - 2);
+            props.onHover(k, grid.cx(cell.c), grid.cy(cell.r));
           }}
         >
           <circle
@@ -309,12 +313,12 @@ const Dots = (props: DotsProps) => {
  * F10 Hour of birth. One dot per cell, its area and tone stretched across
  * the span from the smallest value to the largest (tone in thirds); the peak is the one dot in ink, inside an evenly dotted ring.
  * Empty cells keep a pinpoint so silence stays visible. The tooltip sits
- * above the grid, over the hovered column, clear of every dot.
+ * beside the hovered cell, flipping to stay inside the chart.
  */
 export const DotHeat = (props: DotHeatProps) => {
   const { data } = props;
   const height = props.height ?? 460;
-  const format = props.format ?? String;
+  const format = props.format ?? fmtNumber;
   const hover = useHover<number>();
 
   const cells: Cell[] = data.values.flatMap((row, r) =>
@@ -337,7 +341,12 @@ export const DotHeat = (props: DotHeatProps) => {
     <Plot
       overlay={
         hover.at === null ? null : (
-          <Tooltip x={hover.at.x} y={hover.at.y}>
+          <Tooltip
+            clear={TIP_CLEAR}
+            place="beside"
+            x={hover.at.x}
+            y={hover.at.y}
+          >
             <b>
               {data.rows[cells[hover.at.key].r]}{" "}
               {data.columns[cells[hover.at.key].c]}

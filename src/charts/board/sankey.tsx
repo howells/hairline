@@ -17,9 +17,9 @@ import { nameWidth } from "./room";
  * Each key has its hatch tone and the solid used when a link is too thin.
  */
 const LINK_INK = {
-  link: { solid: "var(--hl-l4)", tone: "fill-l4" },
+  link: { solid: "var(--hl-l4)", tone: "fill-l3" },
   "link-alert": { solid: "var(--hl-alert)", tone: "fill-alert" },
-  "link-hot": { solid: "var(--hl-l3)", tone: "fill-l3" },
+  "link-hot": { solid: "var(--hl-l2)", tone: "fill-l2" },
 } as const;
 
 type LinkKey = keyof typeof LINK_INK;
@@ -79,9 +79,9 @@ const linkPaint = (
 ) => (width < MIN_HATCH ? LINK_INK[key].solid : paint(tex(key)));
 
 /** Links off the hovered path recede; at rest every link is solid. */
-const linkOpacity = (lit: boolean) => (lit ? 1 : 0.3);
+const linkOpacity = (lit: boolean) => (lit ? 1 : 0.5);
 
-/** Where a node's label sits: beside it (final stage), or stacked over or under it. */
+/** Where a node's label sits: beside it (final stage), or stacked over or under it (a drop-off). */
 type Placement = "above" | "raised" | "below" | "beside";
 
 interface Box {
@@ -105,7 +105,10 @@ const TOP = 70;
 /** Bottom margin, px. */
 const BOTTOM = 8;
 
-/** Crowded funnels stack headings in two rows and labels in two tiers. */
+/** Room kept under a drop-off for its label, before the next one, px. */
+const DROP_ROW = 46;
+
+/** Crowded funnels stack labels in two tiers, and headings in two rows. */
 const TOP_CROWDED = 92;
 const HEADING_Y = [12, 26];
 
@@ -168,12 +171,20 @@ const endsHere = (n: FunnelNode, lastStage: number) =>
 /** A source has nothing flowing in, so its label goes high over it, clear of its own flows. */
 const isSource = (n: FunnelNode) => (n.targetLinks?.length ?? 0) === 0;
 
+/** A flow that ends before the last stage: a loss, or a drop-off. */
+const isDrop = (n: FunnelNode, lastStage: number) =>
+  n.stage !== lastStage && endsHere(n, lastStage);
+
 const defaultPlacement = (n: FunnelNode, lastStage: number): Placement => {
   if (isSource(n)) {
     return "raised";
   }
 
-  return endsHere(n, lastStage) ? "beside" : "above";
+  if (isDrop(n, lastStage)) {
+    return "below";
+  }
+
+  return n.stage === lastStage ? "beside" : "above";
 };
 
 /** Whether a label box hits another label or any node but its own. */
@@ -207,18 +218,13 @@ const labelsCollide = (nodes: FunnelNode[], lastStage: number) => {
   );
 };
 
-/**
- * Where a crowded label may go, in order of preference. A drop-off before the
- * last stage can fall back under its node, where its two short lines fit.
- */
+/** Where a crowded label may go, in order of preference. */
 const placementOptions = (n: FunnelNode, lastStage: number): Placement[] => {
   if (n.stage === lastStage) {
     return ["beside"];
   }
 
-  return endsHere(n, lastStage)
-    ? ["beside", "below", "above"]
-    : ["above", "raised", "below"];
+  return isDrop(n, lastStage) ? ["below"] : ["above", "raised", "below"];
 };
 
 /** Final-stage labels first, then other flow ends, then left to right. */
@@ -311,6 +317,46 @@ const layoutFunnel = (
   });
 };
 
+/**
+ * The funnel with every drop-off moved below the other flows, so its label
+ * stands under its own node, clear of every ribbon.
+ */
+const layoutDrops = (
+  data: FunnelData,
+  width: number,
+  height: number,
+  top: number
+) => {
+  const lastStage = data.stages.length - 1;
+  const full = layoutFunnel(data, width, height, top);
+  let room = 0;
+
+  for (const n of full.nodes) {
+    if (isDrop(n, lastStage)) {
+      room += nodeBox(n).y1 - nodeBox(n).y0 + DROP_ROW;
+    }
+  }
+
+  const graph = layoutFunnel(data, width, height - room, top);
+  const drops = graph.nodes.filter((n) => isDrop(n, lastStage));
+  const others = graph.nodes.filter((n) => !isDrop(n, lastStage));
+  let next = Math.max(...others.map((n) => nodeBox(n).y1)) + LABEL_GAP * 3;
+
+  for (const n of drops.toSorted((a, b) => (a.y0 ?? 0) - (b.y0 ?? 0))) {
+    const shift = next - (n.y0 ?? 0);
+    n.y0 = next;
+    n.y1 = (n.y1 ?? 0) + shift;
+
+    for (const l of n.targetLinks ?? []) {
+      l.y1 = (l.y1 ?? 0) + shift;
+    }
+
+    next = nodeBox(n).y1 + DROP_ROW;
+  }
+
+  return graph;
+};
+
 const FunnelLinks = (props: {
   tex: (name: string) => string;
   links: FunnelLink[];
@@ -361,12 +407,7 @@ const FunnelLinks = (props: {
 };
 
 /** Labels at flow ends sit beside the node; the rest stack over (or under) it. */
-const NodeLabel = (props: {
-  node: FunnelNode;
-  placement: Placement;
-  /** Set on paper, for a label that sits across other nodes' flows. */
-  plate: boolean;
-}) => {
+const NodeLabel = (props: { node: FunnelNode; placement: Placement }) => {
   const { node, placement } = props;
   const x0 = node.x0 ?? 0;
   const x1 = node.x1 ?? 0;
@@ -376,30 +417,16 @@ const NodeLabel = (props: {
   const name = node.label;
 
   if (placement === "beside") {
-    const box = labelBox(node, "beside");
-
     return (
-      <>
-        {props.plate && (
-          <rect
-            className="fade fill-paper"
-            x={box.x0 - 4}
-            y={box.y0}
-            width={box.x1 - box.x0 + 8}
-            height={box.y1 - box.y0}
-            rx={2}
-          />
-        )}
-        <text
-          className={`${LABEL} fade fill-text`}
-          x={x1 + 10}
-          y={(y0 + y1) / 2}
-          dy="0.34em"
-        >
-          <tspan fill="var(--hl-muted)">{name} </tspan>
-          <tspan className={valueClass}>{valueText(node)}</tspan>
-        </text>
-      </>
+      <text
+        className={`${LABEL} t-halo fade fill-text`}
+        x={x1 + 10}
+        y={(y0 + y1) / 2}
+        dy="0.34em"
+      >
+        <tspan fill="var(--hl-muted)">{name} </tspan>
+        <tspan className={valueClass}>{valueText(node)}</tspan>
+      </text>
     );
   }
 
@@ -464,7 +491,6 @@ const FunnelNodes = (props: {
           fill={nodeFill(n, heroId)}
         />
         <NodeLabel
-          plate={n.stage !== props.lastStage}
           node={n}
           placement={
             props.placements.get(n.id) ?? defaultPlacement(n, props.lastStage)
@@ -480,27 +506,24 @@ const stageXs = (data: FunnelData, nodes: FunnelNode[]) =>
 
 /**
  * The funnel's layout. When stage headings or node labels would collide
- * (narrow plots), headings split into two rows and labels are placed one by
- * one around their nodes; otherwise every label sits in its usual spot.
+ * (narrow plots), labels are placed one by one around their nodes, and the
+ * headings split into two rows only if they collide themselves.
  */
 const funnelLayout = (data: FunnelData, width: number, height: number) => {
   const lastStage = data.stages.length - 1;
-  const graph = layoutFunnel(data, width, height, TOP);
+  const graph = layoutDrops(data, width, height, TOP);
+  const split = headingsCollide(data.stages, stageXs(data, graph.nodes));
 
-  const crowded =
-    headingsCollide(data.stages, stageXs(data, graph.nodes)) ||
-    labelsCollide(graph.nodes, lastStage);
-
-  if (!crowded) {
-    return { crowded, graph, placements: new Map<string, Placement>() };
+  if (!split && !labelsCollide(graph.nodes, lastStage)) {
+    return { graph, placements: new Map<string, Placement>(), split };
   }
 
-  const tight = layoutFunnel(data, width, height, TOP_CROWDED);
+  const tight = layoutDrops(data, width, height, TOP_CROWDED);
 
   return {
-    crowded,
     graph: tight,
     placements: placeLabels(tight.nodes, lastStage, height),
+    split,
   };
 };
 
@@ -516,7 +539,7 @@ export const Sankey = (props: {
   return (
     <Chart>
       {(width) => {
-        const { crowded, graph, placements } = funnelLayout(
+        const { graph, placements, split } = funnelLayout(
           props.data,
           width,
           props.height
@@ -541,7 +564,7 @@ export const Sankey = (props: {
                 key={s}
                 voice="axis"
                 x={stageX[i]}
-                y={HEADING_Y[crowded ? i % 2 : 0]}
+                y={HEADING_Y[split ? i % 2 : 0]}
               >
                 {s}
               </Label>

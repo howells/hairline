@@ -3,8 +3,10 @@ import type { FeatureCollection } from "geojson";
 import { useMemo } from "react";
 
 import type { NoteProps } from "../../schema/options";
+import { plain } from "../glance/util-a";
 import { Choropleth } from "./choropleth";
 import { withoutRemoteIslets, withoutWrappedParts } from "./geo";
+import { compact, fifths } from "./scale";
 import { worldCountries } from "./world-choropleth.data";
 import type { CountryDatum } from "./world-choropleth.data";
 
@@ -15,24 +17,19 @@ interface WorldChoroplethProps extends NoteProps {
   format?: (v: number) => string;
   /** Upper cap on the map height; otherwise the map keeps its own aspect. */
   height?: number;
-  /** Countries (by name) printed on the map, with their code; defaults to five leaders. */
+  /** Countries (by name) printed on the map, with their code; defaults to the five highest. */
   highlight?: string | string[];
   short?: (v: number) => string;
+  /** Four ascending breaks between the five shades; fifths of the data by default. */
   thresholds?: [number, number, number, number];
+  /** Unit of the values, on the key and after the tooltip value. */
   unit?: string;
+  /** The accessible name; the default reads the data. */
+  title?: string;
 }
-
-const BREAKS: [number, number, number, number] = [1, 2, 3, 4];
-
-/** Countries printed on the map by default: the heaviest drinkers on four continents. */
-const LABELLED = ["Portugal", "France", "Italy", "Australia", "Argentina"];
 
 const project = (size: [number, number], outlines: FeatureCollection) =>
   geoEqualEarth().fitSize(size, outlines);
-
-/** Litres to the tenth, but whole numbers stay whole in the key ("2+"). */
-const litres = (v: number) => (Number.isInteger(v) ? String(v) : v.toFixed(1));
-const fmtLitres = (v: number) => v.toFixed(1);
 
 /**
  * Outlines without far-flung specks (Hawaii would be a stray dot in the
@@ -43,13 +40,13 @@ const regions = worldCountries.map((r) =>
 );
 
 /**
- * M2 Wine drinking. Equal Earth projection, value as a dot screen in five
+ * M2 Equal Earth projection, value as a dot screen in five
  * steps, countries with no figure as bare paper, 1px outlines, a hover tooltip and a
  * legend scale that isolates a step.
  */
 export const WorldChoropleth = (props: WorldChoroplethProps) => {
   const { data } = props;
-  const format = props.format ?? fmtLitres;
+  const format = props.format ?? plain;
 
   const rows = useMemo(
     () =>
@@ -63,17 +60,20 @@ export const WorldChoropleth = (props: WorldChoroplethProps) => {
     [data]
   );
 
-  const labels =
-    props.highlight === undefined ? LABELLED : [props.highlight].flat();
+  const ranked = data.toSorted((a, b) => b.value - a.value);
 
-  const top = data
-    .toSorted((a, b) => b.value - a.value)
+  const labels =
+    props.highlight === undefined
+      ? ranked.slice(0, 5).map((d) => d.country)
+      : [props.highlight].flat();
+
+  const top = ranked
     .slice(0, 5)
     .map((d) => `${d.code ?? d.country} ${format(d.value)}`);
 
   return (
     <Choropleth
-      ariaLabel={`World choropleth, highest: ${top.join(", ")}`}
+      ariaLabel={props.title ?? `World map, highest: ${top.join(", ")}`}
       aspect={0.46}
       data={rows}
       emptyLabel={props.emptyLabel ?? "No data"}
@@ -83,8 +83,8 @@ export const WorldChoropleth = (props: WorldChoroplethProps) => {
       note={props.unitNote}
       project={project}
       regions={regions}
-      short={props.short ?? litres}
-      thresholds={props.thresholds ?? BREAKS}
+      short={props.short ?? compact}
+      thresholds={props.thresholds ?? fifths(data.map((d) => d.value))}
       unit={props.unit}
     />
   );

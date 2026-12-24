@@ -10,10 +10,9 @@ import type { PointerEvent, RefObject } from "react";
 import { monthTickLabels } from "../../lib/format";
 import type { NoteProps } from "../../schema/options";
 import { Control } from "../control";
-import { Plot, Tooltip } from "../core";
+import { Plot } from "../core";
 import { useHover, useSvgId } from "../hooks";
 import type { HoverAt } from "../hooks";
-import { TipText } from "../hover";
 import { Dot, Ring } from "../markers";
 import { easeTravel } from "../motion";
 import { usePlayhead } from "../playback";
@@ -27,6 +26,7 @@ import { noteSpace } from "../util";
 import { ValueGrid } from "../value-grid";
 import { ControlSlot } from "./control-slot";
 import type { DrawInDatum } from "./draw-in.data";
+import { plain } from "./util-a";
 import { CONTROL_SLOT_H } from "./util-b";
 
 interface DrawInProps extends NoteProps {
@@ -41,8 +41,7 @@ interface DrawInProps extends NoteProps {
 
 const fmtDate = utcFormat("%-d %b");
 
-const plain = (v: number) => Math.round(v).toLocaleString("en-GB");
-const goalsOf = (v: number) => `${plain(v)} goals`;
+const whole = (v: number) => plain(Math.round(v));
 
 /** Progress 0 → 1 of the draw. Runs once revealed and on screen; reduced motion starts at 1. */
 const useDrawClock = (
@@ -114,7 +113,7 @@ const Curve = (p: CurveProps) => (
     <ValueGrid
       floor={p.floor}
       ticks={p.y.ticks(4)}
-      format={plain}
+      format={whole}
       side="right"
       x0={p.left}
       x1={p.width}
@@ -211,7 +210,7 @@ const valueAt = (data: DrawInDatum[], e: number) => {
 };
 
 /**
- * G18 Premier League goals. One cumulative 2px line over a dot-screened area,
+ * G18 One cumulative 2px line over a dot-screened area,
  * drawn left to right while the big number counts up in step with the tip of
  * the line. The scale reads at the right, each value on its rule.
  * Plays once when scrolled into view; Replay runs it again. Reduced motion
@@ -220,7 +219,7 @@ const valueAt = (data: DrawInDatum[], e: number) => {
 export const DrawIn = (props: DrawInProps) => {
   const { unitNote } = props;
   const { data } = props;
-  const format = props.format ?? goalsOf;
+  const format = props.format ?? whole;
   const clip = useSvgId("drawin");
   const box = useRef<HTMLDivElement>(null);
   const clock = useDrawClock(box, props.duration ?? 2200);
@@ -246,18 +245,8 @@ export const DrawIn = (props: DrawInProps) => {
           <ReplayButton onReplay={clock.handleReplay} />
         </ControlSlot>
       )}
-      <Plot
-        overlay={
-          hover.at === null ? null : (
-            <Tooltip x={hover.at.x} y={hover.at.y}>
-              <TipText
-                facts={[`${format(data[hover.at.key].value)} to date`]}
-                lead={fmtDate(data[hover.at.key].date)}
-              />
-            </Tooltip>
-          )
-        }
-      >
+      {/* No tip: the big number and its date are the one readout. */}
+      <Plot>
         {(width) => {
           const narrow = width < 480;
           // Narrow: the counter sits above the plot; leave caption room only when there is one.
@@ -294,7 +283,7 @@ export const DrawIn = (props: DrawInProps) => {
                 e.clientX - e.currentTarget.getBoundingClientRect().left
               );
 
-              hover.show(i, xs[i], y(data[i].value) - 10);
+              hover.show(i, xs[i], y(data[i].value));
             }
           };
 

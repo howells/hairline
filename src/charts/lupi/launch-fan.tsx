@@ -1,3 +1,4 @@
+import { format as d3Format } from "d3-format";
 import { scaleSqrt } from "d3-scale";
 import { useState } from "react";
 
@@ -10,7 +11,6 @@ import { ChartSvg } from "../svg";
 import { Label } from "../text";
 import { PixelLine } from "../texture";
 import { noteSpace, sansWidth, stagger } from "../util";
-import { ARRIVAL_WEEKS, arrivalWeekDate } from "./launch-fan.data";
 import type { LaunchFanDatum } from "./launch-fan.data";
 import { arcPath, clock } from "./util-a";
 import { argMax } from "./util-b";
@@ -24,7 +24,7 @@ interface LaunchFanProps extends NoteProps {
   weeks?: number;
   /**
    * The last period, in `unit`s: where every spoke ends. Defaults to
-   * `weeks`, else the demo's 24 weeks, else 20 weeks or 24 months.
+   * `weeks`, else the latest period any datum reads.
    */
   periods?: number;
   /**
@@ -40,6 +40,10 @@ interface LaunchFanProps extends NoteProps {
   periodDate?: (period: number) => Date;
   height?: number;
   format?: (v: number) => string;
+  /** The word before a spoke's first period in the tip: "arrived", "launched". */
+  startWord?: string;
+  /** The drawing's accessible title. */
+  title?: string;
   /** Name of the spoke drawn in ink. Defaults to the largest. */
   highlight?: string;
 }
@@ -48,9 +52,13 @@ interface FanTip {
   i: number;
   /** Periods since launch for a small dot; undefined for the launch dot. */
   week?: number;
-  x: number;
-  y: number;
 }
+
+/** A wide fan's tip anchor: the foot of the card, this far down the plot. */
+const TIP_Y = 56;
+
+/** A narrow fan has no open corner: its tip stands in this strip under it. */
+const TIP_ROOM = 52;
 
 interface FanLayout {
   a0: number;
@@ -60,6 +68,8 @@ interface FanLayout {
   bottom: number;
   cx: number;
   cy: number;
+  /** A small fan, where neighbouring rungs would crowd. */
+  narrow: boolean;
   ringR: (w: number) => number;
   sizeR: (v: number) => number;
   /** Half-length of a weekly rung, by that week's reading. */
@@ -135,23 +145,18 @@ const fanLayout = (
     bottom: R * 0.96 + top,
     cx: leftEdge + Math.max(0, (width - leftEdge - right) / 2),
     cy: R + top,
+    narrow: R < 260,
     ringR: (w) => r0 + ((R - r0) * w) / weeks,
     rungR: (v) => 1.5 + 3.5 * Math.sqrt(v / weeklyMax),
     sizeR: (v) => sizeR(v),
   };
 };
 
-/** A reading as a per cent of all bird records. */
-const fmtShare = (v: number) => `${v.toFixed(2)}%`;
+const fmtGrouped = d3Format(",.2~f");
 
-/** The span when none is given: the demo's weeks, else 20 weeks or 24 months. */
-const defaultPeriods = (kind: "demo" | FanUnit) => {
-  if (kind === "demo") {
-    return ARRIVAL_WEEKS;
-  }
-
-  return kind === "week" ? 20 : 24;
-};
+/** The last period any datum reads: its launch, plus the readings after it. */
+const lastPeriod = (data: LaunchFanDatum[]) =>
+  Math.max(1, ...data.map((d) => d.launch + (d.weekly?.length ?? 1) - 1));
 
 /** Periods between rings: five weeks, or 3, 6 or 12 months by span. */
 const ringStep = (unit: FanUnit, periods: number) => {
@@ -213,12 +218,15 @@ interface SpokeProps {
   dim: boolean;
   hero: boolean;
   i: number;
+  /** A period that stays prominent: it opens a month, or sits on a ring. */
+  isMajor: (period: number) => boolean;
   layout: FanLayout;
   onTip: (tip: FanTip) => void;
   weeks: number;
 }
 
-const Spoke = ({ datum, dim, hero, i, layout, onTip, weeks }: SpokeProps) => {
+const Spoke = (props: SpokeProps) => {
+  const { datum, dim, hero, i, isMajor, layout, onTip, weeks } = props;
   const { angle, cx, cy, ringR, rungR, sizeR } = layout;
   const a = angle(i);
   const start = Math.max(0, datum.launch);
@@ -237,7 +245,7 @@ const Spoke = ({ datum, dim, hero, i, layout, onTip, weeks }: SpokeProps) => {
     <DimGroup
       dim={dim}
       onPointerEnter={() => {
-        onTip({ i, x: bx, y: by - sizeR(datum.size) - 4 });
+        onTip({ i });
       }}
     >
       <line
@@ -260,8 +268,17 @@ const Spoke = ({ datum, dim, hero, i, layout, onTip, weeks }: SpokeProps) => {
       />
       {since.map((w) => {
         const [x, y] = clock(cx, cy, ringR(start + w), a);
+        const major = isMajor(start + w);
+
+        // A narrow fan has no room for every rung: the majors stay, and every
+        // other minor one, shorter and paler.
+        if (layout.narrow && !major && w % 2 === 1) {
+          return null;
+        }
+
+        const minor = layout.narrow && !major;
         // A rung across the spoke: perpendicular, as long as the reading.
-        const half = rungR(datum.weekly?.[w] ?? fallback);
+        const half = rungR(datum.weekly?.[w] ?? fallback) * (minor ? 0.6 : 1);
         const ux = Math.cos((a * Math.PI) / 180);
         const uy = Math.sin((a * Math.PI) / 180);
 
@@ -270,13 +287,13 @@ const Spoke = ({ datum, dim, hero, i, layout, onTip, weeks }: SpokeProps) => {
             className="fade"
             key={`${datum.name}-w${w}`}
             onPointerEnter={() => {
-              onTip({ i, week: w, x, y: y - 6 });
+              onTip({ i, week: w });
             }}
             style={stagger(i * 3 + w, "dense")}
           >
             <HitCircle cx={x} cy={y} r={5} />
             <PixelLine
-              tone="fill-l3"
+              tone={minor ? "fill-l5" : "fill-l3"}
               x0={x - ux * half}
               x1={x + ux * half}
               y0={y - uy * half}
@@ -310,18 +327,6 @@ const Spoke = ({ datum, dim, hero, i, layout, onTip, weeks }: SpokeProps) => {
 const UNIT_WORD = { month: "month", week: "week" } as const;
 const UNIT_TAG = { month: "M", week: "W" } as const;
 
-/** The unit, span and calendar for a fan: the demo's weeks unless given. */
-const spanOf = (props: LaunchFanProps) => {
-  const demo = props.data === undefined;
-  const unit = props.unit ?? (demo ? "week" : "month");
-
-  return {
-    periodDate: props.periodDate ?? (demo ? arrivalWeekDate : undefined),
-    unit,
-    weeks: props.periods ?? props.weeks ?? defaultPeriods(demo ? "demo" : unit),
-  };
-};
-
 /**
  * L1 Spring arrivals. One spoke per entity, fanned through a quarter turn and
  * ordered by arrival. Distance along the spoke is time: the big dot sits at the
@@ -331,9 +336,12 @@ const spanOf = (props: LaunchFanProps) => {
 export const LaunchFan = (props: LaunchFanProps) => {
   const data = props.data.toSorted((a, b) => a.launch - b.launch);
 
-  const { periodDate, unit, weeks } = spanOf(props);
+  const { periodDate } = props;
+  const unit = props.unit ?? "month";
+  const weeks = props.periods ?? props.weeks ?? lastPeriod(data);
+  const startWord = props.startWord ?? "from";
   const height = props.height ?? 460;
-  const format = props.format ?? fmtShare;
+  const format = props.format ?? fmtGrouped;
   const word = UNIT_WORD[unit];
   const stamp = unit === "week" ? fmtDay : fmtMonth;
 
@@ -350,6 +358,12 @@ export const LaunchFan = (props: LaunchFanProps) => {
   const ringLabelW = Math.max(0, ...ringLabels.map((l) => sansWidth(l, 11)));
   const [tip, setTip] = useState<FanTip | null>(null);
 
+  const isMajor = (period: number) =>
+    periodDate === undefined
+      ? period % ringStep(unit, weeks) === 0
+      : periodDate(period).getUTCMonth() !==
+        periodDate(period - 1).getUTCMonth();
+
   const hero =
     props.highlight ?? data.at(argMax(data.map((d) => d.size)))?.name;
 
@@ -364,49 +378,56 @@ export const LaunchFan = (props: LaunchFanProps) => {
   };
 
   return (
-    <Plot
-      overlay={
-        tip === null ? null : (
-          <Tooltip x={tip.x} y={tip.y}>
-            <TipText
-              facts={[`arrived ${name(data[tip.i].launch)}`, tipText(tip)]}
-              lead={data[tip.i].name}
-            />
-          </Tooltip>
-        )
-      }
-    >
+    <Plot>
       {(width) => {
         const noteH = noteSpace(props.unitNote, width - 16, 30);
         const layout = fanLayout(width, height, data, weeks, ringLabelW, noteH);
         // On narrow screens the fan is width-bound: drop the unused height.
         const svgH = Math.min(height, Math.round(layout.bottom + 6 + noteH));
+        const strip = layout.narrow ? TIP_ROOM : 0;
 
         return (
-          <ChartSvg
-            height={svgH}
-            label={`Arrival fan: ${data.map((d) => `${d.name} arrived ${name(d.launch)}, peak ${format(d.size)}`).join("; ")}`}
-            leave={() => {
-              setTip(null);
-            }}
-            title={`Arrival ${word} and peak reporting of each migrant, one spoke each`}
-            width={width}
-          >
-            <Rings labels={ringLabels} layout={layout} rings={rings} />
-            {data.map((d, i) => (
-              <Spoke
-                datum={d}
-                dim={tip !== null && tip.i !== i}
-                hero={hero === d.name}
-                i={i}
-                key={d.name}
-                layout={layout}
-                onTip={setTip}
-                weeks={weeks}
-              />
-            ))}
-            <FootNote height={svgH} text={props.unitNote} width={width} />
-          </ChartSvg>
+          <div className="relative">
+            <ChartSvg
+              height={svgH + strip}
+              label={`Fan of spokes: ${data.map((d) => `${d.name} ${startWord} ${name(d.launch)}, peak ${format(d.size)}`).join("; ")}`}
+              leave={() => {
+                setTip(null);
+              }}
+              title={
+                props.title ?? `First ${word} and peak of each, one spoke each`
+              }
+              width={width}
+            >
+              <Rings labels={ringLabels} layout={layout} rings={rings} />
+              {data.map((d, i) => (
+                <Spoke
+                  datum={d}
+                  dim={tip !== null && tip.i !== i}
+                  hero={hero === d.name}
+                  i={i}
+                  isMajor={isMajor}
+                  key={d.name}
+                  layout={layout}
+                  onTip={setTip}
+                  weeks={weeks}
+                />
+              ))}
+              <FootNote height={svgH} text={props.unitNote} width={width} />
+            </ChartSvg>
+            {tip === null ? null : (
+              // Past the fan, or under a narrow one: never over its names.
+              <Tooltip x={width} y={layout.narrow ? svgH + strip : TIP_Y}>
+                <TipText
+                  facts={[
+                    `${startWord} ${name(data[tip.i].launch)}`,
+                    tipText(tip),
+                  ]}
+                  lead={data[tip.i].name}
+                />
+              </Tooltip>
+            )}
+          </div>
         );
       }}
     </Plot>

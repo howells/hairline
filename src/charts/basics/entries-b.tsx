@@ -17,6 +17,10 @@ import { tickBoxDemo } from "./tick-box.data";
 import { TickGauge } from "./tick-gauge";
 import { tickGaugeDemo } from "./tick-gauge.data";
 
+/** Minutes as h:mm, so 210 reads 3:30. */
+const hoursMinutes = (v: number) =>
+  `${Math.floor(v / 60)}:${String(v % 60).padStart(2, "0")}`;
+
 /** Gallery entries owned by agent basics-b, in catalogue order. */
 export const entries: GalleryEntry[] = [
   {
@@ -36,7 +40,11 @@ export const entries: GalleryEntry[] = [
     id: "F11",
     name: "Rain so far",
     render: () => (
-      <TickGauge data={tickGaugeDemo} format={(v) => `${Math.round(v)} mm`} />
+      <TickGauge
+        data={tickGaugeDemo}
+        format={(v) => `${Math.round(v)} mm`}
+        labels={{ done: "Fallen", left: "To come" }}
+      />
     ),
   },
   {
@@ -49,6 +57,7 @@ export const entries: GalleryEntry[] = [
         data={dumbbellQueueDemo}
         ends={["0", "Millions of visits"]}
         format={(v) => v.toFixed(1)}
+        labels={["2019", "2025"]}
         unit={0.25}
       />
     ),
@@ -69,7 +78,12 @@ export const entries: GalleryEntry[] = [
     id: "F14",
     name: "Finish times",
     render: () => (
-      <RungHistogram data={rungHistogramDemo} format={fmtInt} unit={50} />
+      <RungHistogram
+        data={rungHistogramDemo}
+        format={fmtInt}
+        formatX={hoursMinutes}
+        unit={50}
+      />
     ),
   },
   {
@@ -97,6 +111,7 @@ export const entries: GalleryEntry[] = [
         data={candlestickDemo}
         format={fmtInt}
         formatPrice={(v) => v.toFixed(2)}
+        unit="Synthetic price"
       />
     ),
   },

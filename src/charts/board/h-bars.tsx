@@ -1,6 +1,6 @@
 import { scaleBand, scaleLinear } from "d3-scale";
 
-import { fmtKInt } from "../../lib/format";
+import { fmtInt } from "../../lib/format";
 import { Chart } from "../core";
 import { useHover } from "../hooks";
 import { HitRect } from "../hover";
@@ -24,23 +24,23 @@ interface HBarsProps {
   height: number;
   ticks: number[];
   label: string;
-  /** Value at each bar's tip. Defaults to whole thousands ("412k"). */
+  /** Value at each bar's tip. Defaults to a whole grouped number. */
   format?: (v: number) => string;
-  /** Axis tick labels. Defaults to `format`, else whole thousands. */
+  /** Axis tick labels. Defaults to `format`. */
   tickFormat?: (v: number) => string;
 }
 
 interface BarState {
   /** The bar under the pointer. */
   active: boolean;
-  /** Another bar is under the pointer. */
-  dim: boolean;
+  /** Some other bar is under the pointer. */
+  passed: boolean;
   /** The leading bar, inked while nothing is hovered. */
   lead: boolean;
 }
 
 /** Ink for the leader (or the hovered bar); the rest are hatched on paper. */
-const isInked = (bar: BarState) => bar.active || (bar.lead && !bar.dim);
+const isInked = (bar: BarState) => bar.active || (bar.lead && !bar.passed);
 
 /** Gap between a row's name and the plot, px. */
 const NAME_GAP = 20;
@@ -63,10 +63,7 @@ const Bar = (props: {
   const width = Math.max(0, Math.round(props.width));
 
   return (
-    <g
-      className={`grow-x transition-opacity ${props.bar.dim ? "opacity-50" : "opacity-100"}`}
-      style={stagger(props.i)}
-    >
+    <g className="grow-x" style={stagger(props.i)}>
       <rect
         className={`${MARK} ${inked ? "fill-hero" : ""}`}
         fill={inked ? undefined : props.hatch}
@@ -92,7 +89,7 @@ const Bar = (props: {
 export const HBars = (props: HBarsProps) => {
   const hover = useHover<string>();
   const tex = useTextureIds("hb");
-  const format = props.format ?? fmtKInt;
+  const format = props.format ?? fmtInt;
   const tickFormat = props.tickFormat ?? format;
   const leadValue = Math.max(...props.rows.map((r) => r.value));
 
@@ -151,7 +148,7 @@ export const HBars = (props: HBarsProps) => {
             {props.rows.map((r, i) => {
               const cy = (y(r.name) ?? 0) + bh / 2;
               const active = hover.key === r.name;
-              const dim = hover.dim(r.name);
+              const passed = hover.dim(r.name);
 
               return (
                 <g key={r.name} onPointerEnter={hover.enter(r.name)}>
@@ -167,7 +164,7 @@ export const HBars = (props: HBarsProps) => {
                     {r.name}
                   </text>
                   <Bar
-                    bar={{ active, dim, lead: r.value === leadValue }}
+                    bar={{ active, lead: r.value === leadValue, passed }}
                     hatch={paint(tex("bar"))}
                     i={i}
                     x={x(0)}

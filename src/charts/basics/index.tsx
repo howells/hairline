@@ -34,7 +34,13 @@ const f1: GalleryEntry[] = [
     family: "basics",
     id: "F1",
     name: "Major earthquakes",
-    render: () => <RungBars data={rungBarsDemo} format={fmtInt} />,
+    render: () => (
+      <RungBars
+        data={rungBarsDemo}
+        format={fmtInt}
+        unitNote="Earthquakes of magnitude 7 or more a year"
+      />
+    ),
   },
 ];
 
@@ -117,6 +123,7 @@ const marks: GalleryEntry[] = [
         data={rungBarsDemo}
         format={fmtInt}
         references={[{ emphasis: "above", label: "15 a year", value: 15 }]}
+        unitNote="Earthquakes of magnitude 7 or more a year"
       />
     ),
   },
@@ -144,7 +151,8 @@ const marks: GalleryEntry[] = [
         alert="none"
         data={dumbbellQueueDemo}
         ends={["0m", "10m"]}
-        format={(v) => `${v.toFixed(1)}m`}
+        format={(v) => `${v.toFixed(2)}m`}
+        labels={["2019", "2025"]}
         references={[{ emphasis: "above", label: "6m", value: 6 }]}
         unit={0.25}
       />
@@ -158,12 +166,13 @@ const marks: GalleryEntry[] = [
       <PlumbScatter
         data={plumbScatterDemo}
         format={(v) => `${v} t/ha`}
-        formatX={(v) => `${v}k ha`}
+        formatX={(v) => (v === 0 ? "0" : `${v}k ha`)}
         references={[{ emphasis: "above", label: "30 t/ha", value: 30 }]}
+        unitNote="Area of orchard harvested, 2024"
         xDomain={[0, 340]}
-        xLabels={["Smaller", "Larger"]}
         xReferences={[{ from: 100, label: "100 to 200k ha", to: 200 }]}
-        yLabel="Yield ↑"
+        yDomain={[0, 55]}
+        yLabel="Yield"
       />
     ),
   },
@@ -175,9 +184,10 @@ const marks: GalleryEntry[] = [
       <HairlineArea
         data={forecastDemo}
         forecast={{ from: forecastFrom }}
-        format={fmtInt}
+        format={(v) => `${fmtInt(v)}k`}
         intervals={forecastIntervals}
         ticks={[0, 20, 40, 60, 80]}
+        unitNote="Orders a day"
       />
     ),
   },

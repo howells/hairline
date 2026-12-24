@@ -4,9 +4,11 @@
 import { area } from "d3-shape";
 
 import type { Point } from "../../lib/data";
-import { ReferenceBands, ReferenceOverlay } from "../references";
+import { ReferenceBands } from "../references";
+import { Label } from "../text";
 import { DotScreen, Hatch, Rules, Stipple } from "../texture";
 import { HALFTONE_R, paint } from "../texture-ids";
+import { sansWidth } from "../util";
 import { curveOf } from "./time-frame";
 import type {
   Band,
@@ -97,14 +99,21 @@ const GapFill = (props: { chart: TimeLinesProps; frame: Frame }) => {
 /** Narrowest a band is drawn, px. */
 const MIN_BAND = 8;
 
+/** A band's name stands this far above the plot, px. */
+const NAME_LIFT = 8;
+
 /**
  * The season bands, as the shared reference bands along the time axis. A
- * band too narrow to see is widened about its centre.
+ * band too narrow to see is widened about its centre. Each is named above the
+ * plot; a name that would run past the plot's end stops at its band's edge,
+ * clear of a scale standing there.
  */
 export const SeasonBands = (props: { bands: Band[]; frame: Frame }) => {
   const { m, plotBottom, x } = props.frame;
 
-  const refs = props.bands.map((band) => {
+  const x1 = props.frame.width - m.right;
+
+  const placed = props.bands.map((band) => {
     const mid = (x(band.from) + x(band.to)) / 2;
 
     const half = Math.max(
@@ -112,29 +121,36 @@ export const SeasonBands = (props: { bands: Band[]; frame: Frame }) => {
       Math.abs(x(band.to) - x(band.from)) / 2
     );
 
-    return {
-      from: x.invert(mid - half).getTime(),
-      label: band.label,
-      to: x.invert(mid + half).getTime(),
-    };
+    return { from: mid - half, label: band.label, mid, to: mid + half };
   });
-
-  const shared = {
-    along: "x" as const,
-    plane: {
-      x0: m.left,
-      x1: props.frame.width - m.right,
-      y0: m.top,
-      y1: plotBottom,
-    },
-    refs,
-    scale: (ms: number) => x(new Date(ms)),
-  };
 
   return (
     <>
-      <ReferenceBands {...shared} />
-      <ReferenceOverlay {...shared} />
+      <ReferenceBands
+        along="x"
+        plane={{ x0: m.left, x1, y0: m.top, y1: plotBottom }}
+        refs={placed.map((band) => ({
+          from: x.invert(band.from).getTime(),
+          to: x.invert(band.to).getTime(),
+        }))}
+        scale={(ms) => x(new Date(ms))}
+      />
+      {placed.map((band) => {
+        const past = band.mid + sansWidth(band.label, 11) / 2 > x1;
+
+        return (
+          <Label
+            anchor={past ? "end" : "middle"}
+            className="fade"
+            key={band.label}
+            voice="axis"
+            x={past ? band.to : band.mid}
+            y={m.top - NAME_LIFT}
+          >
+            {band.label}
+          </Label>
+        );
+      })}
     </>
   );
 };

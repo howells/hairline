@@ -1,17 +1,20 @@
 import { quantile } from "d3-array";
+import { format as d3Format } from "d3-format";
 import { scaleLinear } from "d3-scale";
 
 import type { NoteProps } from "../../schema/options";
 import { Plot, Tooltip } from "../core";
+import { EndLabels } from "../end-labels";
 import { useHover } from "../hooks";
 import { DimGroup, TipText } from "../hover";
+import { endLabelRoom, placeEndLabels } from "../line-ends";
 import { Dot } from "../markers";
 import { TICK } from "../marks";
 import { PlotNote } from "../plot-note";
 import { HRule, VRule } from "../rules";
 import { ChartSvg } from "../svg";
 import { Label } from "../text";
-import { Hatch, Stipple } from "../texture";
+import { Stipple } from "../texture";
 import { paint, useTextureIds } from "../texture-ids";
 import { noteSpace, sansWidth, stagger, wrapWords } from "../util";
 import type {
@@ -31,12 +34,21 @@ interface ParallelCoordinatesProps extends NoteProps {
    * gallery card; pass `Infinity` to fill a full-width row.
    */
   maxWidth?: number;
+  /** Plural for the rows, in the label of those left unnamed: "cheeses". */
+  nouns?: string;
+  /** The drawing's accessible title. */
+  title?: string;
 }
 
 interface Point {
   x: number;
   y: number;
 }
+
+const fmtGrouped = d3Format(",.2~f");
+
+/** Lines named at their ends: the hero, the highest and the lowest. */
+const NAMED = 3;
 
 /** Length of a rug tick, drawn out from the left of its axis. */
 const RUG = TICK.md;
@@ -146,7 +158,6 @@ interface LineProps {
 const RowLine = ({ row, index, pts, hero, active, onEnter }: LineProps) => {
   const d = rowPath(pts);
   const strong = hero || active === true;
-  const last = pts.at(-1);
 
   return (
     <DimGroup dim={active === false} onPointerEnter={onEnter}>
@@ -170,36 +181,20 @@ const RowLine = ({ row, index, pts, hero, active, onEnter }: LineProps) => {
             />
           ))
         : null}
-      {hero && last !== undefined && (
-        <Label middle order={16} voice="label" x={last.x + 12} y={last.y}>
-          {row.name}
-        </Label>
-      )}
     </DimGroup>
   );
 };
 
-/** The engraved ground: full range stippled, middle half hatched, both on paper. */
-const Ground = (props: {
-  ids: (name: string) => string;
-  range: string;
-  middle: string;
-}) => (
+/** The engraved ground: the full range of every row, stippled on paper. */
+const Ground = (props: { id: string; range: string }) => (
   <g className="fade" style={stagger(2, "series")}>
     <defs>
-      <Stipple id={props.ids("range")} tone="fill-l4" />
-      <Hatch id={props.ids("middle")} tone="fill-l5" />
+      <Stipple id={props.id} tone="fill-l5" />
     </defs>
     <path
       className="stroke-l5"
       d={props.range}
-      fill={paint(props.ids("range"))}
-      strokeWidth={1}
-    />
-    <path
-      className="stroke-l5"
-      d={props.middle}
-      fill={paint(props.ids("middle"))}
+      fill={paint(props.id)}
       strokeWidth={1}
     />
   </g>
@@ -235,7 +230,8 @@ const edgesFor = (
   data: ParallelData,
   blockW: number,
   format: (v: number) => string,
-  highlight: string | undefined
+  /** Room the line-end names need. */
+  namesW: number
 ) => {
   const first = data.axes.at(0);
   const last = data.axes.at(-1);
@@ -247,17 +243,13 @@ const edgesFor = (
           ...widened(data, last).map((v) => textW(withUnit(last, v, format)))
         );
 
-  const heroW = data.rows.some((r) => r.name === highlight)
-    ? 12 + textW(highlight ?? "")
-    : 0;
-
   const settle = (edge: { l: number; r: number }) => {
     const gap = (blockW - edge.l - edge.r) / Math.max(1, data.axes.length - 1);
 
     return {
       gap,
       l: Math.max(RUG, halfTitle(first, gap)),
-      r: Math.max(halfTitle(last, gap), 9 + endW, heroW),
+      r: Math.max(halfTitle(last, gap), 9 + endW, namesW),
     };
   };
 
@@ -299,17 +291,43 @@ const statPoints = (
     ),
   }));
 
+/** A row's tip: every axis's value, and the basis they are all on. */
+const RowTip = (props: {
+  axes: ParallelAxis[];
+  basis: string | undefined;
+  format: (v: number) => string;
+  points: Point[];
+  row: ParallelRow;
+}) => (
+  <Tooltip
+    x={props.points[Math.floor(props.points.length / 2)]?.x ?? 0}
+    y={Math.min(...props.points.map((p) => p.y)) - 6}
+  >
+    <TipText
+      facts={[
+        ...props.axes.map(
+          (a) =>
+            `${a.label} ${withUnit(a, props.row.values[a.key] ?? 0, props.format)}`
+        ),
+        ...(props.basis === undefined ? [] : [props.basis]),
+      ]}
+      lead={props.row.name}
+    />
+  </Tooltip>
+);
+
 /**
  * L20 Twelve cheeses. Entities across three to six continuous axes, laid
  * over an engraved ground: the full range of every entity between each pair
- * of axes stippled, the middle half hatched, each axis carrying a rug of its
- * values. The rest are faint hairlines; the highlighted entity is in ink,
- * dotted at each axis and named.
+ * of axes stippled, each axis carrying a rug of its values. The rest are
+ * faint hairlines, the highest and lowest named where they end and the others
+ * counted; the highlighted entity is in ink, dotted at each axis and named.
  */
 export const ParallelCoordinates = (props: ParallelCoordinatesProps) => {
   const { data } = props;
   const height = props.height ?? 470;
-  const format = props.format ?? ((v: number) => `${v}`);
+  const format = props.format ?? fmtGrouped;
+  const nouns = props.nouns ?? "rows";
   const hover = useHover<number>();
   const ids = useTextureIds("ranges");
 
@@ -326,7 +344,18 @@ export const ParallelCoordinates = (props: ParallelCoordinatesProps) => {
     <Plot>
       {(width) => {
         const blockW = Math.min(width, props.maxWidth ?? 600);
-        const edge = edgesFor(data, blockW, format, props.highlight);
+        // Every row as a line end, so the widest names set the right margin.
+        const lastAxis = data.axes.at(-1);
+
+        const ends = data.rows.map((r) => ({
+          hero: r.name === props.highlight,
+          name: r.name,
+          value: r.values[lastAxis?.key ?? ""] ?? 0,
+          y: 0,
+        }));
+
+        const naming = { named: NAMED, others: nouns };
+        const edge = edgesFor(data, blockW, format, endLabelRoom(ends, naming));
         const left = (width - blockW) / 2 + edge.l;
         const right = (width + blockW) / 2 - edge.r;
         const top = 58;
@@ -356,6 +385,16 @@ export const ParallelCoordinates = (props: ParallelCoordinatesProps) => {
           }));
 
         const stat = (p: number) => statPoints(data, ys, ax, p);
+
+        const placed = placeEndLabels(
+          ends.map((e, i) => ({
+            ...e,
+            y: ys.at(-1)?.(data.rows[i]?.values[lastAxis?.key ?? ""] ?? 0) ?? 0,
+          })),
+          // Between the axis's own two end figures.
+          { ...naming, max: bottom - 16, min: top + 16 }
+        );
+
         const tipRow = hover.key === null ? undefined : data.rows[hover.key];
         const tipPts = tipRow === undefined ? [] : pointsOf(tipRow);
 
@@ -363,16 +402,12 @@ export const ParallelCoordinates = (props: ParallelCoordinatesProps) => {
           <div className="relative">
             <ChartSvg
               height={height}
-              label={`${data.rows.length} cheeses across ${data.axes.map((a) => a.label).join(", ")}`}
+              label={`${data.rows.length} ${nouns} across ${data.axes.map((a) => a.label).join(", ")}`}
               leave={hover.clear}
-              title="Twelve cheeses"
+              title={props.title ?? "Rows across parallel axes"}
               width={width}
             >
-              <Ground
-                ids={ids}
-                middle={bandPath(stat(0.75), stat(0.25))}
-                range={bandPath(stat(1), stat(0))}
-              />
+              <Ground id={ids("range")} range={bandPath(stat(1), stat(0))} />
               {shown.map((a, k) => (
                 <AxisRule
                   axis={a}
@@ -404,6 +439,7 @@ export const ParallelCoordinates = (props: ParallelCoordinatesProps) => {
                   row={r}
                 />
               ))}
+              <EndLabels placed={placed} x={right} />
               <PlotNote
                 text={props.unitNote}
                 width={noteW}
@@ -412,18 +448,13 @@ export const ParallelCoordinates = (props: ParallelCoordinatesProps) => {
               />
             </ChartSvg>
             {tipRow !== undefined && tipPts.length > 0 && (
-              <Tooltip
-                x={tipPts[Math.floor(tipPts.length / 2)].x}
-                y={Math.min(...tipPts.map((p) => p.y)) - 6}
-              >
-                <TipText
-                  facts={data.axes.map(
-                    (a) =>
-                      `${a.label} ${withUnit(a, tipRow.values[a.key] ?? 0, format)}`
-                  )}
-                  lead={tipRow.name}
-                />
-              </Tooltip>
+              <RowTip
+                axes={data.axes}
+                basis={props.unitNote}
+                format={format}
+                points={tipPts}
+                row={tipRow}
+              />
             )}
           </div>
         );

@@ -4,11 +4,10 @@ import { area, curveMonotoneX, line } from "d3-shape";
 import { utcFormat } from "d3-time-format";
 import type { PointerEvent } from "react";
 
-import { fmtDegC, monthTickLabels } from "../../lib/format";
+import { fmtNumber, monthTickLabels } from "../../lib/format";
 import { Plot, Tooltip } from "../core";
 import { useHover } from "../hooks";
 import type { Hover } from "../hooks";
-import { TipText } from "../hover";
 import { Dot } from "../markers";
 import { HRule, Stem } from "../rules";
 import { ChartSvg } from "../svg";
@@ -19,20 +18,17 @@ import { clamp, sansWidth } from "../util";
 import { ValueGrid } from "../value-grid";
 import type { PlanWeek } from "./area-difference.data";
 
+/** How far to either side of its week the tip reaches, px. */
+const TIP_REACH = 120;
+
+/** Under this width the tip takes a strip of this height under the dates. */
+const NARROW = 480;
+const TIP_STRIP = 68;
+
 /** Value rules, as many as d3 finds for. */
 const TICKS = 5;
 
 const fmtWeek = utcFormat("%-d %b");
-
-/** The two lines' names, set at their right-hand ends. */
-const ACTUAL_NAME = "2022";
-const NORMAL_NAME = "Normal";
-
-/** Temperatures read in degrees, to a tenth ("12.3 °C"). */
-const degrees = fmtDegC;
-
-/** Value rules fall on whole degrees ("10 °C"). */
-const ruleDegrees = (v: number) => fmtDegC(v).replace(".0 °C", " °C");
 
 interface Frame {
   bottom: number;
@@ -43,7 +39,20 @@ interface Frame {
   y: ScaleLinear<number, number>;
 }
 
-const makeFrame = (data: PlanWeek[], width: number, height: number) => {
+/** What the two lines are called and how their values print. */
+interface Words {
+  format: (v: number) => string;
+  formatTick: (v: number) => string;
+  /** The measured line's name, then the line it is set against. */
+  series: [string, string];
+}
+
+const makeFrame = (
+  data: PlanWeek[],
+  width: number,
+  height: number,
+  words: Words
+) => {
   const values = data.flatMap((d) => [d.actual, d.plan]);
   const bottom = height - 30;
   const top = 12;
@@ -61,14 +70,14 @@ const makeFrame = (data: PlanWeek[], width: number, height: number) => {
       Math.max(
         ...y
           .ticks(TICKS)
-          .map((t) => sansWidth(ruleDegrees(t).replaceAll("1", "0"), 11))
+          .map((t) => sansWidth(words.formatTick(t).replaceAll("1", "0"), 11))
       )
     ) + 8;
 
   const x1 =
     width -
     8 -
-    Math.ceil(Math.max(sansWidth(ACTUAL_NAME, 11), sansWidth(NORMAL_NAME, 11)));
+    Math.ceil(Math.max(...words.series.map((s) => sansWidth(s, 11))));
 
   const x = scaleLinear()
     .domain([0, data.length - 1])
@@ -78,7 +87,11 @@ const makeFrame = (data: PlanWeek[], width: number, height: number) => {
 };
 
 /** Ends of the two lines, labelled in place; nudged apart when they meet. */
-const EndLabels = (props: { data: PlanWeek[]; frame: Frame }) => {
+const EndLabels = (props: {
+  data: PlanWeek[];
+  frame: Frame;
+  series: [string, string];
+}) => {
   const last = props.data.at(-1);
 
   if (last === undefined) {
@@ -99,7 +112,7 @@ const EndLabels = (props: { data: PlanWeek[]; frame: Frame }) => {
         x={props.frame.x1 + 8}
         y={actualUp ? mid - half : mid + half}
       >
-        {ACTUAL_NAME}
+        {props.series[0]}
       </Label>
       <Label
         middle
@@ -107,14 +120,19 @@ const EndLabels = (props: { data: PlanWeek[]; frame: Frame }) => {
         x={props.frame.x1 + 8}
         y={actualUp ? mid + half : mid - half}
       >
-        {NORMAL_NAME}
+        {props.series[1]}
       </Label>
     </g>
   );
 };
 
 /** Month initials under the plot and three quiet value rules behind it. */
-const Axes = (props: { data: PlanWeek[]; frame: Frame; width: number }) => {
+const Axes = (props: {
+  data: PlanWeek[];
+  formatTick: (v: number) => string;
+  frame: Frame;
+  width: number;
+}) => {
   const { frame } = props;
   const step = props.width < 520 ? 3 : 2;
 
@@ -134,7 +152,7 @@ const Axes = (props: { data: PlanWeek[]; frame: Frame; width: number }) => {
       <ValueGrid
         floor={frame.bottom - 8}
         ticks={frame.y.ticks(TICKS)}
-        format={ruleDegrees}
+        format={props.formatTick}
         x0={frame.x0}
         x1={frame.x1}
         y={frame.y}
@@ -178,13 +196,23 @@ interface SvgProps {
   data: PlanWeek[];
   height: number;
   hover: Hover<number>;
+  title: string | undefined;
   width: number;
+  words: Words;
 }
 
 const AreaDifferenceSvg = (props: SvgProps) => {
   const tex = useTextureIds("plan-gap");
   const { data } = props;
-  const frame = makeFrame(data, props.width, props.height);
+  const { series } = props.words;
+
+  const frame = makeFrame(
+    data,
+    props.width,
+    props.width < NARROW ? props.height - TIP_STRIP : props.height,
+    props.words
+  );
+
   const x = (_: PlanWeek, i: number) => frame.x(i);
 
   const between = area<PlanWeek>()
@@ -212,14 +240,34 @@ const AreaDifferenceSvg = (props: SvgProps) => {
       .y((d) => frame.y(d[key]))(data) ?? "";
 
   const ahead = data.filter((d) => d.actual >= d.plan).length;
-  const label = `Weekly mean temperature in Central England, 2022, against the 1991 to 2020 normal: above normal in ${ahead} of ${data.length} weeks`;
+
+  const label =
+    props.title ??
+    `${series[0]} against ${series[1]}, week by week: ${series[0]} at or above in ${ahead} of ${data.length} weeks`;
 
   const onMove = (e: PointerEvent<SVGSVGElement>) => {
     const px = e.clientX - e.currentTarget.getBoundingClientRect().left;
     const t = (px - frame.x0) / (frame.x1 - frame.x0);
     const i = clamp(Math.round(t * (data.length - 1)), 0, data.length - 1);
     const d = data[i];
-    props.hover.show(i, frame.x(i), frame.y(Math.max(d.actual, d.plan)) - 8);
+
+    // A phone has no room round the ribbon for the card: it reads in a strip
+    // of its own under the dates.
+    if (props.width < NARROW) {
+      props.hover.show(i, props.width / 2, props.height - TIP_STRIP);
+
+      return;
+    }
+
+    // The tip stands under every week it spans, in the empty ground there.
+    const low = Math.min(
+      ...data.flatMap((w, j) =>
+        Math.abs(frame.x(j) - frame.x(i)) <= TIP_REACH ? [w.actual, w.plan] : []
+      ),
+      d.actual
+    );
+
+    props.hover.show(i, frame.x(i), frame.y(low));
   };
 
   return (
@@ -241,7 +289,12 @@ const AreaDifferenceSvg = (props: SvgProps) => {
           <path d={below ?? ""} />
         </clipPath>
       </defs>
-      <Axes data={data} frame={frame} width={props.width} />
+      <Axes
+        data={data}
+        formatTick={props.words.formatTick}
+        frame={frame}
+        width={props.width}
+      />
       <g className="fade">
         <path
           clipPath={paint(tex("above"))}
@@ -265,7 +318,7 @@ const AreaDifferenceSvg = (props: SvgProps) => {
         d={trace("actual")}
         pathLength={1}
       />
-      <EndLabels data={data} frame={frame} />
+      <EndLabels data={data} frame={frame} series={series} />
       {props.hover.key === null ? null : (
         <GapReading
           d={data[props.hover.key]}
@@ -277,39 +330,54 @@ const AreaDifferenceSvg = (props: SvgProps) => {
   );
 };
 
-const gapText = (d: PlanWeek) => {
+const gapText = (d: PlanWeek, words: Words) => {
   const gap = d.actual - d.plan;
+  const against = words.series[1].toLowerCase();
 
   if (gap === 0) {
-    return "at normal";
+    return `at ${against}`;
   }
 
-  return gap > 0
-    ? `${degrees(gap)} above normal`
-    : `${degrees(-gap)} below normal`;
+  return `${words.format(Math.abs(gap))} ${gap > 0 ? "above" : "below"} ${against}`;
 };
+
+interface AreaDifferenceProps {
+  data: PlanWeek[];
+  /** How a value prints; a grouped number by default. */
+  format?: (v: number) => string;
+  /** How a value rule prints; `format` by default. */
+  formatTick?: (v: number) => string;
+  /** The measured line's name, then the line it is set against. */
+  series?: [string, string];
+  /** The accessible name. */
+  title?: string;
+}
 
 /**
  * O5 Against normal. Two weekly lines; the gap between them is an ink
- * crosshatch where 2022 runs above the normal and a single grey hatch where
- * it runs below.
+ * crosshatch where the measured line runs above the other and a single grey
+ * hatch where it runs below.
  */
-export const AreaDifference = (props: { data: PlanWeek[] }) => {
+export const AreaDifference = (props: AreaDifferenceProps) => {
   const { data } = props;
   const hover = useHover<number>();
+  const format = props.format ?? fmtNumber;
+
+  const words: Words = {
+    format,
+    formatTick: props.formatTick ?? format,
+    series: props.series ?? ["Actual", "Plan"],
+  };
 
   return (
     <Plot
       overlay={
         hover.at === null ? null : (
-          <Tooltip x={hover.at.x} y={hover.at.y}>
-            <TipText
-              facts={[
-                degrees(data[hover.at.key].actual),
-                gapText(data[hover.at.key]),
-              ]}
-              lead={`Week of ${fmtWeek(data[hover.at.key].week)}`}
-            />
+          <Tooltip place="below" x={hover.at.x} y={hover.at.y}>
+            <b>{`Week of ${fmtWeek(data[hover.at.key].week)}`}</b>
+            <span className="block">
+              {`${format(data[hover.at.key].actual)} · ${gapText(data[hover.at.key], words)}`}
+            </span>
           </Tooltip>
         )
       }
@@ -319,7 +387,9 @@ export const AreaDifference = (props: { data: PlanWeek[] }) => {
           data={data}
           height={460}
           hover={hover}
+          title={props.title}
           width={width}
+          words={words}
         />
       )}
     </Plot>

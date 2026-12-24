@@ -27,19 +27,51 @@ const easterDate = (v: number) => {
   return day <= 31 ? `${day} Mar` : `${day - 31} Apr`;
 };
 
+const hours = Array.from(
+  { length: 24 },
+  (_, h) => `${String(h).padStart(2, "0")}:00`
+);
+
+/** Minutes as hours and minutes ("5h 35m"). */
+const minutes = (v: number) => {
+  const total = Math.round(v);
+
+  return total < 60
+    ? `${total}m`
+    : `${Math.floor(total / 60)}h ${String(total % 60).padStart(2, "0")}m`;
+};
+
 /** Gallery entries owned by agent glance-b (G13–G22), in catalogue order. */
 export const entries: GalleryEntry[] = [
   {
     family: "glance",
     id: "G13",
     name: "Free time",
-    render: () => <BigSlice data={bigSliceDemo} intensityLabel="a day" />,
+    render: () => (
+      <BigSlice
+        data={bigSliceDemo}
+        format={minutes}
+        intensityLabel="a day"
+        noun="adults"
+        ringFormat={(v) => `${v / 60}h`}
+        rings={[240, 360]}
+      />
+    ),
   },
   {
     family: "glance",
     id: "G14",
     name: "Up the Hudson",
-    render: () => <SingleAxis data={singleAxisDemo} highlight={5} />,
+    render: () => (
+      <SingleAxis
+        columns={hours}
+        data={singleAxisDemo}
+        highlight={5}
+        title={`Predicted tide height by hour at ${singleAxisDemo.length} stations up the Hudson, in metres`}
+        unit="m"
+        zone="EST"
+      />
+    ),
   },
   {
     family: "glance",
@@ -53,7 +85,9 @@ export const entries: GalleryEntry[] = [
     family: "glance",
     id: "G16",
     name: "Busiest stations",
-    render: () => <BarRace data={barRaceDemo} />,
+    render: () => (
+      <BarRace data={barRaceDemo} format={(v) => `${Math.round(v)}m`} />
+    ),
   },
   {
     family: "glance",
@@ -65,20 +99,33 @@ export const entries: GalleryEntry[] = [
     family: "glance",
     id: "G18",
     name: "Premier League goals",
-    render: () => <DrawIn data={drawInDemo} />,
+    render: () => (
+      <DrawIn
+        data={drawInDemo}
+        format={(v) => `${Math.round(v).toLocaleString("en-GB")} goals`}
+      />
+    ),
   },
   {
     family: "glance",
     id: "G19",
     name: "Tenor weights",
-    render: () => <Violin data={violinDemo} lowIsBest={false} />,
+    render: () => (
+      <Violin data={violinDemo} lowIsBest={false} noun="towers" unit="cwt" />
+    ),
   },
   {
     family: "glance",
     id: "G20",
     name: "Kit by income",
     render: () => (
-      <MatrixHeatGlance data={matrixHeatGlanceDemo} highlight={[0, 2]} />
+      <MatrixHeatGlance
+        data={matrixHeatGlanceDemo}
+        domain={[0, 100]}
+        highlight={[0, 2]}
+        keyUnit="%"
+        unit="% of households"
+      />
     ),
   },
   {
@@ -91,6 +138,6 @@ export const entries: GalleryEntry[] = [
     family: "glance",
     id: "G22",
     name: "Free vote",
-    render: () => <AggregateSankey data={aggregateSankeyDemo} />,
+    render: () => <AggregateSankey data={aggregateSankeyDemo} unit="MPs" />,
   },
 ];

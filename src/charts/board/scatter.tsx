@@ -14,12 +14,16 @@ import { Label } from "../text";
 import { PlateLabel, Stipple } from "../texture";
 import { paint, useTextureIds } from "../texture-ids";
 import { stagger } from "../util";
+import { highestIndex } from "./extremes";
 import { Key } from "./key";
 import { scaleWidth } from "./room";
 import { TICK_CHAR } from "./thin-ticks";
 
-/** Both groups share one grey; the second group's points are hollow rings. */
-const POINT_TONE = { fill: "fill-l2", stroke: "stroke-l2" };
+/** Both groups share one quiet grey; the second group's points are hollow rings. */
+const POINT_TONE = { fill: "fill-l3", stroke: "stroke-l3" };
+
+/** Under this width, px, solid points at rest shrink so close pairs stay apart. */
+const NARROW = 480;
 
 export interface ScatterPoint {
   x: number;
@@ -43,7 +47,8 @@ interface ScatterProps {
   groups: { filled: string; hollow: string };
   /**
    * A limit on y, if there is a real one: the zone over it is stippled and
-   * its highest point is red. Without one the plot has neither.
+   * its highest point is red. Without one the plot has neither, and the
+   * highest point is the one in ink.
    */
   limit?: number;
   height: number;
@@ -219,9 +224,12 @@ const LimitRule = (props: { frame: Frame; zone: string; limit: number }) => {
   );
 };
 
-/** The point over the limit by most: red. Hovered: ink. Otherwise the one grey. */
-const pointTone = (worst: boolean, active: boolean) => {
-  if (active) {
+/**
+ * The point over the limit by most: red. Hovered, or the highest where there
+ * is no limit: ink. Otherwise the one grey.
+ */
+const pointTone = (worst: boolean, ink: boolean) => {
+  if (ink) {
     return { fill: "fill-hero", stroke: "stroke-hero" };
   }
 
@@ -290,13 +298,18 @@ const PointMark = (props: {
   frame: Frame;
   /** The single highest point over the limit. */
   worst: boolean;
+  /** The highest point of a plot with no limit. */
+  peak: boolean;
   active: boolean;
   limit: number | undefined;
 }) => {
   const { active, point: p } = props;
   const { x, y } = props.frame;
-  const tone = pointTone(props.worst, active);
   const hollow = p.group === "hollow";
+  const tone = pointTone(props.worst, active || props.peak);
+  // Rings keep their size: any smaller and they read as dots.
+  const rest = !hollow && props.frame.width < NARROW ? "xs" : "sm";
+  const size = active || props.peak ? "md" : rest;
   // Whole pixels on the half, as the gridlines are: a point on a gridline sits on it.
   const px = crisp(x(p.x));
   const py = crisp(y(p.y));
@@ -308,16 +321,11 @@ const PointMark = (props: {
           className={`${POINT} ${tone.stroke}`}
           cx={px}
           cy={py}
-          size={active ? "md" : "sm"}
+          size={size}
           weight={active ? "cursor" : "rest"}
         />
       ) : (
-        <Dot
-          className={`${POINT} ${tone.fill}`}
-          cx={px}
-          cy={py}
-          size={active ? "md" : "sm"}
-        />
+        <Dot className={`${POINT} ${tone.fill}`} cx={px} cy={py} size={size} />
       )}
       {hasName(p) && !active && (
         <g>
@@ -388,12 +396,25 @@ const worstIndex = (points: ScatterPoint[], limit: number | undefined) => {
   return worst;
 };
 
-/** One measure against another; the highest point over the limit, if any, is the one red. */
+/** Index of the highest point of a plot with no limit: the one in ink. */
+const peakIndex = (points: ScatterPoint[], limit: number | undefined) => {
+  if (limit !== undefined) {
+    return -1;
+  }
+
+  return highestIndex(points.map((p) => p.y));
+};
+
+/**
+ * One measure against another. With a limit, the highest point over it is the
+ * one red; without, the highest point is the one in ink.
+ */
 export const Scatter = (props: ScatterProps) => {
   const hover = useHover<number>();
   const tex = useTextureIds("sc");
   const axis = axisConfig(props);
   const worst = worstIndex(props.points, props.limit);
+  const peak = peakIndex(props.points, props.limit);
 
   return (
     <Chart
@@ -401,7 +422,7 @@ export const Scatter = (props: ScatterProps) => {
         <Key
           className="mt-3"
           items={[
-            { label: props.groups.filled, tone: "fill-l2" },
+            { label: props.groups.filled, tone: "fill-l3" },
             { label: props.groups.hollow, tone: "fill-paper" },
           ]}
         />
@@ -475,6 +496,7 @@ export const Scatter = (props: ScatterProps) => {
                 i={i}
                 frame={frame}
                 worst={i === worst}
+                peak={i === peak}
                 active={hover.key === i}
                 limit={props.limit}
               />

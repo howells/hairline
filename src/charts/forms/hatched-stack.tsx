@@ -33,6 +33,9 @@ const KEY_LINE = 20;
 /** Room between the key and the first bar. */
 const KEY_GAP = 12;
 
+/** The line over the right-hand column that says which share it reads. */
+const HEAD_LINE = 16;
+
 /** KeySwatch's size, and the gap after it. */
 const SWATCH = KEY.swatch;
 const SWATCH_GAP = KEY.gap;
@@ -262,7 +265,9 @@ const Rows = (props: RowsProps) => {
 
               return (
                 <EngravedRect
-                  className={`grow-x ${hero ? "stroke-ink" : "stroke-l5"} ${dimClass(props.hover !== null && props.hover.kind !== s.k)}`}
+                  // The hovered bar stays whole, so its segment reads against
+                  // it; other bars keep only the same kind.
+                  className={`grow-x ${hero || (props.hover?.row === r && props.hover.kind === s.k) ? "stroke-ink" : "stroke-l5"} ${dimClass(props.hover !== null && props.hover.row !== r && props.hover.kind !== s.k)}`}
                   fill={paint(props.tex(hero ? "hero" : texture))}
                   height={BAR_H}
                   key={props.data.kinds[s.k].name}
@@ -302,12 +307,16 @@ const Rows = (props: RowsProps) => {
 };
 
 /**
- * O10 Land by nation. Part-to-whole bars told apart by four engraving
+ * O10 Hatched stack. Part-to-whole bars told apart by four engraving
  * families at four greys, not by colour: dense upright rules, a halftone
- * screen, crosshatch and sparse level rules. The largest share, England's
- * farmland, is the one segment in ink.
+ * screen, crosshatch and sparse level rules. The largest share is the one
+ * segment in ink, and the right-hand column reads its kind.
  */
-export const HatchedStack = (props: { data: ShareTable }) => {
+export const HatchedStack = (props: {
+  data: ShareTable;
+  /** The accessible name. */
+  title?: string;
+}) => {
   const { data } = props;
   const tex = useTextureIds("shares");
   const [hover, setHover] = useState<Hover | null>(null);
@@ -333,9 +342,12 @@ export const HatchedStack = (props: { data: ShareTable }) => {
     >
       {(width) => {
         const key = keyLayout(data.kinds, width < 480 ? 0 : labelW, width);
-        const top = key.height + KEY_GAP;
+        const top = key.height + KEY_GAP + HEAD_LINE;
         const height = top + data.rows.length * ROW - (ROW - BAR_H);
-        const label = `Share of land by nation, 2021: ${data.rows.map((r) => `${r.team} ${r.shares[hero.kind]}% ${kindName}`).join(", ")}`;
+
+        const label =
+          props.title ??
+          `Shares by row: ${data.rows.map((r) => `${r.team} ${r.shares[hero.kind]}% ${kindName}`).join(", ")}`;
 
         return (
           <ChartSvg
@@ -357,6 +369,9 @@ export const HatchedStack = (props: { data: ShareTable }) => {
               }}
               tex={tex}
             />
+            <Label anchor="end" voice="axis" x={width} y={top - 8}>
+              {data.kinds[hero.kind].name}
+            </Label>
             <Rows
               data={data}
               hero={hero}

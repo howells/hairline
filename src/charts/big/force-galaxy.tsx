@@ -4,6 +4,7 @@ import type { KeyboardEvent, PointerEvent, RefObject } from "react";
 
 import type { NoteProps } from "../../schema/options";
 import { Plot, Tooltip } from "../core";
+import { plain } from "../glance/util-a";
 import { useReducedMotion, useReveal } from "../hooks";
 import { HitRect, TipText } from "../hover";
 import { FOCUS_RING } from "../network-select";
@@ -22,6 +23,7 @@ import { CrossHatch, Hatch, PlateLabel } from "../texture";
 import { paint, useTextureIds } from "../texture-ids";
 import { clamp, noteSpace, sansWidth } from "../util";
 import {
+  CAPTION_BLOCK,
   RING_BELOW,
   buildGalaxy,
   drawGalaxy,
@@ -43,15 +45,14 @@ import type {
 } from "./force-galaxy-model";
 import type { GalaxyData } from "./force-galaxy.data";
 
-/** Millions a year to one decimal ("84.6m"). */
-const fmtMillions = (v: number) => `${v.toFixed(1)}m`;
-
 interface ForceGalaxyProps extends NoteProps {
   data: GalaxyData;
   format?: (v: number) => string;
   height?: number;
   /** Unit after the volume in the tooltip. */
   unit?: string;
+  /** The accessible name; the default reads the data. */
+  title?: string;
   /** Node id selected until the pointer or keys choose another; everything fades out from it by links. */
   selected?: string;
 }
@@ -69,9 +70,9 @@ const TONES: Tone[] = ["ink", "l2", "l3", "l4", "l5"];
 
 /** Solid tones per link kind: the service mesh reads first, satellites quietly. */
 const EDGE_CLASS: Record<EdgeKind, string> = {
-  cross: "stroke-grid",
-  mesh: "stroke-l5",
-  spoke: "stroke-l6",
+  cross: "stroke-l6",
+  mesh: "stroke-l4",
+  spoke: "stroke-l5",
 };
 
 /** Hub-to-hub traffic in the three line weights: 1px, 1.5px, 2px. */
@@ -91,11 +92,11 @@ const edgeWidth = (e: Edge) =>
 const STAR_STEP = `transition-opacity group-data-[focus=true]/galaxy:not-data-[step]:opacity-40 group-data-[focus=true]/galaxy:data-[step=0]:fill-hero group-data-[focus=true]/galaxy:data-[step=1]:fill-ink group-data-[focus=true]/galaxy:data-[step=2]:fill-l3`;
 
 /** A hub is engraved: its rule takes the step's tone. */
-const HUB_STEP = `transition-opacity group-data-[focus=true]/galaxy:not-data-[step]:opacity-40 group-data-[focus=true]/galaxy:data-[step=0]:stroke-ink group-data-[focus=true]/galaxy:data-[step=1]:stroke-ink group-data-[focus=true]/galaxy:data-[step=2]:stroke-l3`;
+const HUB_STEP = `transition-opacity group-data-[focus=true]/galaxy:not-data-[step]:opacity-40 group-data-[focus=true]/galaxy:data-[step=0]:fill-hero group-data-[focus=true]/galaxy:data-[step=0]:stroke-ink group-data-[focus=true]/galaxy:data-[step=1]:stroke-ink group-data-[focus=true]/galaxy:data-[step=2]:stroke-l3`;
 
 /** A hub's name: faded with the rest, and left to the caption when selected. */
 const NAME_STEP = `transition-opacity group-data-[focus=true]/galaxy:not-data-[step]:opacity-40 group-data-[focus=true]/galaxy:data-[step=0]:opacity-0`;
-const EDGE_STEP = `transition-tone group-data-[focus=true]/galaxy:not-data-[step]:opacity-10 group-data-[focus=true]/galaxy:data-[step=1]:stroke-ink group-data-[focus=true]/galaxy:data-[step=2]:stroke-l3`;
+const EDGE_STEP = `transition-tone group-data-[focus=true]/galaxy:not-data-[step]:opacity-10 group-data-[focus=true]/galaxy:data-[step=1]:stroke-ink group-data-[focus=true]/galaxy:data-[step=2]:stroke-l5`;
 
 /** Runs the layout once the plot is on screen; stops it on unmount or resize. */
 const useGalaxySimulation = (
@@ -146,6 +147,26 @@ const writeCaption = (caption: SVGGElement | undefined, text: string[]) => {
 };
 
 /**
+ * The resting hero is crosshatched ink; while another node is chosen it takes
+ * a hub's quiet hatch, so only the chosen one is in ink.
+ */
+const restHero = (
+  galaxy: Galaxy,
+  handles: Handles,
+  pid: string,
+  id: string | null
+) => {
+  const hero = galaxy.stars.find((s) => s.hub && s.tone === "ink");
+
+  if (hero !== undefined) {
+    const back = id !== null && id !== hero.id;
+    handles.stars
+      .get(hero.id)
+      ?.setAttribute("fill", paint(`${pid}-${back ? "l3" : "ink"}`));
+  }
+};
+
+/**
  * Focus by data attributes: the browser restyles, React renders nothing. A
  * fresh layout is fresh elements, so the `rest` node (the preselected one, if
  * any) is lit on them whenever the layout or `rest` changes.
@@ -153,7 +174,8 @@ const writeCaption = (caption: SVGGElement | undefined, text: string[]) => {
 const useStarFocus = (
   galaxy: Galaxy,
   handles: Handles,
-  rest: string | null
+  rest: string | null,
+  pid: string
 ) => {
   const lit = useRef<SVGElement[]>([]);
   const current = useRef<string | null>(null);
@@ -172,6 +194,7 @@ const useStarFocus = (
       }
 
       lit.current = [];
+      restHero(galaxy, handles, pid, id);
       const root = handles.frame.get("root");
 
       if (root !== undefined) {
@@ -212,7 +235,13 @@ const useStarFocus = (
         const step = linkStepOf(steps, e.a.id, e.b.id);
 
         if (step < 3) {
-          mark(handles.edges.get(e.id), step);
+          const line = handles.edges.get(e.id);
+          mark(line, step);
+
+          // Direct links are drawn last, so nothing quieter crosses them.
+          if (step === 1) {
+            line?.parentNode?.append(line);
+          }
         }
       }
 
@@ -223,7 +252,7 @@ const useStarFocus = (
         live.current.textContent = `${id}: ${reachText(steps)}`;
       }
     },
-    [galaxy, handles]
+    [galaxy, handles, pid]
   );
 
   useEffect(() => {
@@ -255,7 +284,7 @@ const HubDefs = (props: { pid: string }) => (
 const starPaint = (s: Star, pid: string) =>
   s.hub
     ? {
-        className: s.tone === "ink" ? "stroke-ink" : "stroke-l5",
+        className: s.tone === "ink" ? "stroke-ink" : "stroke-l4",
         fill: paint(`${pid}-${s.tone}`),
         strokeWidth: 1,
       }
@@ -372,6 +401,7 @@ const GalaxyMarks = (props: {
         }}
         visibility="hidden"
       >
+        <line className="rule" />
         <Label voice="label" y={-1} />
         <Label muted voice="axis" y={12} />
       </g>
@@ -564,20 +594,22 @@ const GalaxySvg = (props: {
   note?: string;
   onTip: (t: StarTip | null) => void;
   selected?: string;
+  title?: string;
   width: number;
 }) => {
   const { data, onTip, width } = props;
   // A ring layout needs a taller plot than a free one: its ellipse stands upright.
   const aspect = width < RING_BELOW ? 1.15 : 0.82;
 
-  const height = Math.min(
-    props.height,
-    Math.round(clamp(width * aspect, 360, 480))
-  );
+  // A ring layout keeps a block under the graph for the selected node's caption.
+  const block = width < RING_BELOW ? CAPTION_BLOCK : 0;
+
+  const height =
+    Math.min(props.height, Math.round(clamp(width * aspect, 360, 480))) + block;
 
   const wrap = useRef<HTMLDivElement>(null);
   const shown = useReveal(wrap);
-  const floor = height - noteSpace(props.note, width - 16, 18);
+  const floor = height - block - noteSpace(props.note, width - 16, 18);
 
   const galaxy = useMemo(
     () => buildGalaxy(data, width, floor),
@@ -598,7 +630,7 @@ const GalaxySvg = (props: {
   const sim = useGalaxySimulation(galaxy, shown, handles);
   const pid = useTextureIds("galaxy")("hub");
   const rest = props.selected ?? null;
-  const { current, focus, live } = useStarFocus(galaxy, handles, rest);
+  const { current, focus, live } = useStarFocus(galaxy, handles, rest, pid);
 
   const pointer = useGalaxyPointer({
     current,
@@ -617,13 +649,15 @@ const GalaxySvg = (props: {
   );
 
   const domains = new Set(data.nodes.map((n) => n.domain)).size;
-  const label = `Underground lines and stations: ${data.nodes.length} nodes in ${domains} lines`;
+
+  const label =
+    props.title ?? `${data.nodes.length} nodes in ${domains} groups`;
 
   return (
     <div className="fade" ref={wrap}>
       <ChartSvg
         className={`group/galaxy touch-pan-y data-[dragging=true]:cursor-grabbing ${FOCUS_RING}`}
-        desc="Arrow keys step through the stations and lines; Escape clears."
+        desc="Arrow keys step through the nodes; Escape clears."
         height={height}
         label={label}
         ref={(el) => {
@@ -645,7 +679,7 @@ const GalaxySvg = (props: {
 };
 
 /**
- * B2 Lines and stations. Stations round the lines they sit on: d3-force lays out the hubs,
+ * B2 Satellites round the hubs they sit on: d3-force lays out the hubs,
  * and each hub carries its satellites on one ring at an even angular pitch,
  * busiest first from noon. Drag a hub (or any of its satellites) and it
  * springs back when released; hover, tap or arrow to a node and everything
@@ -655,7 +689,7 @@ const GalaxySvg = (props: {
  */
 export const ForceGalaxy = (props: ForceGalaxyProps) => {
   const { data } = props;
-  const format = props.format ?? fmtMillions;
+  const format = props.format ?? plain;
   const [tip, setTip] = useState<StarTip | null>(null);
 
   return (
@@ -665,7 +699,7 @@ export const ForceGalaxy = (props: ForceGalaxyProps) => {
           <Tooltip x={tip.x} y={tip.y}>
             <TipText
               facts={[
-                `${format(tip.volume)} ${props.unit ?? "entries and exits a year"}`,
+                [format(tip.volume), props.unit].filter(Boolean).join(" "),
                 `${tip.degree} links`,
               ]}
               lead={tip.id}
@@ -681,6 +715,7 @@ export const ForceGalaxy = (props: ForceGalaxyProps) => {
           note={props.unitNote}
           onTip={setTip}
           selected={props.selected}
+          title={props.title}
           width={width}
         />
       )}

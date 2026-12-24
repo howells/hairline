@@ -1,3 +1,4 @@
+import { fmtNumber } from "../../lib/format";
 import type { NoteProps } from "../../schema/options";
 import { Plot, Tooltip } from "../core";
 import { useHover } from "../hooks";
@@ -12,12 +13,14 @@ import type { TickGaugeDatum } from "./tick-gauge.data";
 import { polar } from "./util-b";
 
 interface TickGaugeProps extends NoteProps {
-  /** Line under the big number; receives the ticks still to come. Defaults to the amount to come. */
+  /** Line under the big number; receives the ticks still to come. Defaults to the amount still to go. */
   caption?: (remaining: number) => string;
   data: TickGaugeDatum;
   /** Formats the raw value and target for the tooltip. */
   format?: (v: number) => string;
   height?: number;
+  /** What the reached and remaining parts are called in the tip and caption. */
+  labels?: { done: string; left: string };
   /** Total sweep of the dial in degrees, centred on 12 o'clock. */
   sweep?: number;
   /** How many ticks make the full dial. */
@@ -259,15 +262,17 @@ const HitBands = (props: {
 export const TickGauge = (props: TickGaugeProps) => {
   const { data } = props;
   const height = props.height ?? 350;
-  const format = props.format ?? String;
+  const format = props.format ?? fmtNumber;
   const n = props.ticks ?? 100;
   const sweep = (props.sweep ?? 240) * DEG;
   const share = clamp(data.value / data.target, 0, 1);
   const earned = Math.round(share * n);
 
+  const names = props.labels ?? { done: "So far", left: "To go" };
+
   const caption =
     props.caption?.(n - earned) ??
-    `${format(Math.max(0, data.target - data.value))} to come`;
+    `${format(Math.max(0, data.target - data.value))} ${names.left.toLowerCase()}`;
 
   const pct = Math.round(share * 100);
   const label = `${pct}% of target: ${format(data.value)} of ${format(data.target)}`;
@@ -277,12 +282,12 @@ export const TickGauge = (props: TickGaugeProps) => {
     hover.key === "earned" ? (
       <TipText
         facts={[`${format(data.value)} of ${format(data.target)}`]}
-        lead="Fallen"
+        lead={names.done}
       />
     ) : (
       <TipText
         facts={[format(Math.max(0, data.target - data.value))]}
-        lead="To come"
+        lead={names.left}
       />
     );
 

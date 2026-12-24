@@ -1,6 +1,7 @@
 import { scaleLinear } from "d3-scale";
 import type { ScaleLinear } from "d3-scale";
 
+import { fmtNumber } from "../../lib/format";
 import { Plot, Tooltip } from "../core";
 import { useHover } from "../hooks";
 import { DimGroup, HitRect, TipText } from "../hover";
@@ -16,9 +17,7 @@ import {
   useTextureIds,
 } from "../texture-ids";
 import { sansWidth, stagger } from "../util";
-import { fmtPercent } from "./format";
 import { Key } from "./key";
-import { LEVELS, MEDIAN } from "./response-time.data";
 import type { ChannelTimes } from "./response-time.data";
 
 const TOP = 30;
@@ -28,7 +27,10 @@ const ROW = 80;
 const GAP = 16;
 const DECILE = 14;
 const MEDIAN_H = 18;
-const DOMAIN: [number, number] = [0, 60];
+
+/** The percentiles kept: the 5–95 span, and every tenth between. */
+const LEVELS = [0.05, 0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 0.95];
+const MEDIAN = 5;
 
 /** The halftone: the shared ladder's dot sizes, largest where constituencies crowd. */
 const DOT_R = HALFTONE_R;
@@ -39,8 +41,9 @@ const DOT_R = HALFTONE_R;
  */
 const BAND_UP = 11;
 const BAND_H = 23;
-const TICKS_WIDE = [0, 10, 20, 30, 40, 50, 60];
-const TICKS_NARROW = [0, 20, 40, 60];
+
+/** Narrower than this, a comb keeps every other tenth, and fewer axis ticks. */
+const NARROW = 480;
 
 interface Frame {
   rowY: (k: number) => number;
@@ -65,6 +68,7 @@ interface RowProps {
   /** Halftone pattern ids, and the densest step in the chart. */
   dense: { max: number; tex: (name: string) => string };
   dim: boolean;
+  format: (v: number) => string;
   frame: Frame;
   hero: boolean;
   k: number;
@@ -81,6 +85,7 @@ const ChannelRow = ({
   datum,
   dense,
   dim,
+  format,
   frame,
   hero,
   k,
@@ -89,7 +94,13 @@ const ChannelRow = ({
 }: RowProps) => {
   const y = frame.rowY(k);
   const median = datum.q[MEDIAN];
-  const deciles = datum.q.slice(1, -1).filter((_, j) => j + 1 !== MEDIAN);
+  // Narrow: the fifths only, so a crowded comb stays countable.
+  const every = width < NARROW ? 2 : 1;
+
+  const deciles = datum.q
+    .slice(1, -1)
+    .filter((_, j) => j + 1 !== MEDIAN && (j + 1) % every === 0);
+
   // The band's outer top-left pixel, and where its screen stops: on a whole
   // tile, a pixel or more clear of the right outline, so no dot is cut.
   const bx = Math.round(frame.x(datum.q[0]));
@@ -100,61 +111,64 @@ const ChannelRow = ({
     Math.floor((bandW - 3) / TEXTURE_PITCH.screen) * TEXTURE_PITCH.screen;
 
   return (
-    <DimGroup dim={dim} onPointerEnter={onEnter}>
+    // Hover drops back the other marks only: every name and median stays read.
+    <g onPointerEnter={onEnter}>
       <HitRect height={ROW} width={width} x={0} y={y - ROW / 2} />
       <Label middle muted={!hero} voice="label" x={0} y={y}>
         {datum.channel}
       </Label>
-      <g className="grow-x" style={stagger(k, "series")}>
-        {/* The screen is pinned to the band's inside edge, not the svg. */}
-        <g transform={`translate(${bx + 1} ${by + 1})`}>
-          <rect
-            className="fill-paper stroke-l5 shape-crisp"
-            height={BAND_H - 1}
-            strokeWidth={1}
-            width={Math.max(1, bandW - 1)}
-            x={-0.5}
-            y={-0.5}
-          />
-          {densities(datum.q, frame.x).map((d, i) => {
-            const a = Math.max(0, Math.round(frame.x(datum.q[i])) - bx - 1);
+      <DimGroup dim={dim}>
+        <g className="grow-x" style={stagger(k, "series")}>
+          {/* The screen is pinned to the band's inside edge, not the svg. */}
+          <g transform={`translate(${bx + 1} ${by + 1})`}>
+            <rect
+              className="fill-paper stroke-l5 shape-crisp"
+              height={BAND_H - 1}
+              strokeWidth={1}
+              width={Math.max(1, bandW - 1)}
+              x={-0.5}
+              y={-0.5}
+            />
+            {densities(datum.q, frame.x).map((d, i) => {
+              const a = Math.max(0, Math.round(frame.x(datum.q[i])) - bx - 1);
 
-            const b = Math.min(
-              screenEnd,
-              Math.round(frame.x(datum.q[i + 1])) - bx - 1
-            );
+              const b = Math.min(
+                screenEnd,
+                Math.round(frame.x(datum.q[i + 1])) - bx - 1
+              );
 
-            return (
-              <rect
-                fill={paint(dense.tex(String(levelOf(d, dense.max))))}
-                height={BAND_H - 2}
-                key={`${datum.channel}-${LEVELS[i]}`}
-                width={Math.max(0, b - a)}
-                x={a}
-                y={0}
-              />
-            );
-          })}
+              return (
+                <rect
+                  fill={paint(dense.tex(String(levelOf(d, dense.max))))}
+                  height={BAND_H - 2}
+                  key={`${datum.channel}-${LEVELS[i]}`}
+                  width={Math.max(0, b - a)}
+                  x={a}
+                  y={0}
+                />
+              );
+            })}
+          </g>
         </g>
-      </g>
-      {deciles.map((v, j) => (
+        {deciles.map((v, j) => (
+          <Stem
+            className="pop stroke-l2"
+            key={`${datum.channel}-${v}`}
+            style={stagger(k * 10 + j, "fine")}
+            x={frame.x(v)}
+            y0={Math.round(y) - DECILE}
+            y1={Math.round(y) + DECILE + 1}
+          />
+        ))}
         <Stem
-          className="pop stroke-l2"
-          key={`${datum.channel}-${v}`}
-          style={stagger(k * 10 + j, "fine")}
-          x={frame.x(v)}
-          y0={Math.round(y) - DECILE}
-          y1={Math.round(y) + DECILE + 1}
+          className={`pop ${hero ? "stroke-ink" : "stroke-l1"}`}
+          hero
+          style={stagger(k * 10 + 9, "fine")}
+          x={frame.x(median)}
+          y0={Math.round(y) - MEDIAN_H}
+          y1={Math.round(y) + MEDIAN_H + 1}
         />
-      ))}
-      <Stem
-        className={`pop ${hero ? "stroke-ink" : "stroke-l1"}`}
-        hero
-        style={stagger(k * 10 + 9, "fine")}
-        x={frame.x(median)}
-        y0={Math.round(y) - MEDIAN_H}
-        y1={Math.round(y) + MEDIAN_H + 1}
-      />
+      </DimGroup>
       <Label
         anchor="end"
         middle
@@ -164,9 +178,9 @@ const ChannelRow = ({
         x={width}
         y={y}
       >
-        {fmtPercent(median)}
+        {format(median)}
       </Label>
-    </DimGroup>
+    </g>
   );
 };
 
@@ -181,11 +195,15 @@ const tickMark = (half: number, tone: string, weight: number) => (
 );
 
 /** The key: median and decile ticks, and a swatch of the halftone. */
-const keyItems = (tex: (name: string) => string) => [
+const keyItems = (
+  tex: (name: string) => string,
+  noun: string,
+  narrow: boolean
+) => [
   { label: "Median", mark: tickMark(6, "stroke-l1", MARK_WEIGHT) },
-  { label: "Deciles", mark: tickMark(4, "stroke-l2", 1) },
+  { label: narrow ? "Fifths" : "Deciles", mark: tickMark(4, "stroke-l2", 1) },
   {
-    label: "Seats",
+    label: noun,
     mark: (
       <KeySwatch fill={paint(tex(String(DOT_R.length - 1)))} x={0} y={-6} />
     ),
@@ -209,12 +227,20 @@ const Screens = ({ tex }: { tex: (name: string) => string }) => (
 
 interface ResponseTimeProps {
   data: ChannelTimes[];
+  /** The value scale's ends; zero to past the highest percentile by default. */
+  domain?: [number, number];
+  /** How a value prints; a grouped number by default. */
+  format?: (v: number) => string;
+  /** What the dots are, in the key: "Seats". */
+  noun?: string;
+  /** The accessible name. */
+  title?: string;
 }
 
 /**
- * O4 Vote share. Each party's constituency vote shares as a comb on one
- * percentage scale: a tick at every tenth percentile over a halftone band
- * whose dots swell where constituencies crowd. The highest median is in ink.
+ * O4 Percentile combs. Each row's spread of values as a comb on one
+ * scale: a tick at every tenth percentile over a halftone band
+ * whose dots swell where values crowd. The highest median is in ink.
  */
 export const ResponseTime = (props: ResponseTimeProps) => {
   const { data } = props;
@@ -224,7 +250,19 @@ export const ResponseTime = (props: ResponseTimeProps) => {
   const hero = medians.indexOf(Math.max(...medians));
   const floor = TOP + data.length * ROW;
   const height = floor + 26;
-  const label = `Vote share by constituency at the 2024 general election, median: ${data.map((d) => `${d.channel} ${fmtPercent(d.q[MEDIAN])}`).join(", ")}`;
+  const format = props.format ?? fmtNumber;
+
+  const domain: [number, number] = props.domain ?? [
+    0,
+    scaleLinear()
+      .domain([0, Math.max(1, ...data.flatMap((d) => d.q))])
+      .nice()
+      .domain()[1] ?? 1,
+  ];
+
+  const label =
+    props.title ??
+    `Spread of values by row, median: ${data.map((d) => `${d.channel} ${format(d.q[MEDIAN])}`).join(", ")}`;
 
   return (
     <Plot>
@@ -232,7 +270,7 @@ export const ResponseTime = (props: ResponseTimeProps) => {
         const nameW = Math.max(...data.map((d) => sansWidth(d.channel, 12)));
 
         const valueW = Math.max(
-          ...medians.map((m) => sansWidth(fmtPercent(m), 12))
+          ...medians.map((m) => sansWidth(format(m), 12))
         );
 
         const x1 = width - valueW - GAP;
@@ -240,12 +278,13 @@ export const ResponseTime = (props: ResponseTimeProps) => {
         const frame: Frame = {
           rowY: (k) => TOP + k * ROW + ROW / 2,
           x: scaleLinear()
-            .domain(DOMAIN)
+            .domain(domain)
             .range([nameW + GAP, x1]),
           x1,
         };
 
-        const ticks = width < 480 ? TICKS_NARROW : TICKS_WIDE;
+        const narrow = width < NARROW;
+        const ticks = frame.x.ticks(narrow ? 3 : 6);
         const max = Math.max(...data.flatMap((d) => densities(d.q, frame.x)));
         const tip = hover.key === null ? null : data[hover.key];
 
@@ -258,7 +297,11 @@ export const ResponseTime = (props: ResponseTimeProps) => {
               width={width}
             >
               <Screens tex={tex} />
-              <Key items={keyItems(tex)} right={width} y={8} />
+              <Key
+                items={keyItems(tex, props.noun ?? "Values", narrow)}
+                right={width}
+                y={8}
+              />
               {ticks.map((t) => (
                 <g key={t}>
                   <VRule kind="grid" x={frame.x(t)} y0={TOP} y1={floor} />
@@ -268,7 +311,7 @@ export const ResponseTime = (props: ResponseTimeProps) => {
                     x={frame.x(t)}
                     y={floor + 18}
                   >
-                    {fmtPercent(t)}
+                    {format(t)}
                   </Label>
                 </g>
               ))}
@@ -277,6 +320,7 @@ export const ResponseTime = (props: ResponseTimeProps) => {
                   datum={d}
                   dense={{ max, tex }}
                   dim={hover.dim(k)}
+                  format={format}
                   frame={frame}
                   hero={k === hero}
                   k={k}
@@ -293,11 +337,16 @@ export const ResponseTime = (props: ResponseTimeProps) => {
               >
                 <TipText
                   facts={[
-                    `median ${fmtPercent(tip.q[MEDIAN])}`,
-                    `one in ten above ${fmtPercent(tip.q[9])}`,
+                    `median ${format(tip.q[MEDIAN])}`,
+                    `one in ten above ${format(tip.q[9])}`,
                   ]}
                   lead={tip.channel}
                 />
+                {narrow ? (
+                  <span className="block">
+                    {`deciles ${tip.q.slice(1, -1).map(format).join(", ")}`}
+                  </span>
+                ) : null}
               </Tooltip>
             )}
           </>

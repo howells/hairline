@@ -1,5 +1,5 @@
-import { scaleBand, scaleLinear } from "d3-scale";
-import type { ScaleBand, ScaleLinear } from "d3-scale";
+import { scaleLinear } from "d3-scale";
+import type { ScaleLinear } from "d3-scale";
 import type { PointerEvent } from "react";
 
 import { crisp } from "../axes";
@@ -7,7 +7,7 @@ import { Chart } from "../core";
 import { useHover } from "../hooks";
 import { DimGroup } from "../hover";
 import { Dot } from "../markers";
-import { MARK_WEIGHT, TICK as TICK_LEN } from "../marks";
+import { DOT, MARK_WEIGHT, TICK as TICK_LEN } from "../marks";
 import { LABEL, POINT } from "../roles";
 import { HRule, VGrid } from "../rules";
 import { ChartSvg } from "../svg";
@@ -64,26 +64,6 @@ const groupRows = (stations: StripStation[]): GroupRow[] => {
     .toSorted((a, b) => b.median - a.median);
 };
 
-/**
- * The station under the pointer: the row's band is the target, and within
- * it the dot nearest in x, so every row is a full-height hit area.
- */
-const nearestIn = (rows: GroupRow[], frame: Frame, px: number, py: number) => {
-  const row = rows.find((r) => {
-    const top = frame.y(r.name) ?? 0;
-
-    return py >= top && py < top + frame.y.bandwidth();
-  });
-
-  if (row === undefined) {
-    return null;
-  }
-
-  const dist = (e: StripStation) => Math.abs(frame.x(e.value) - px);
-
-  return row.stations.toSorted((a, b) => dist(a) - dist(b))[0].name;
-};
-
 /** Gap between a row's name and the plot, px. */
 const NAME_GAP = 20;
 
@@ -93,15 +73,43 @@ const MEDIAN_W = 60;
 /** Room above the plot for the median column's name, px. */
 const TOP = 22;
 
-/** Half the height of a row's median tick, px. */
+/** Height of a row's median tick, px. */
 const TICK_H = TICK_LEN.md;
+
+/** Clear space between a row's dots and its median tick, px. */
+const TICK_GAP = 3;
+
+/** Room under a row's first dots and over its tick, px. */
+const ROW_PAD = 10;
+
+/** Under this width, px, dots shrink so fewer of them pile up. */
+const NARROW = 480;
 
 interface Frame {
   width: number;
   height: number;
   m: { bottom: number; left: number; right: number; top: number };
   x: ScaleLinear<number, number>;
-  y: ScaleBand<string>;
+  dot: "sm" | "xs";
+  rows: Map<string, Placed>;
+}
+
+/** Where a station's dot is drawn. */
+interface Spot {
+  cx: number;
+  cy: number;
+  name: string;
+}
+
+/** A row's place down the plot, and its dots. */
+interface Placed {
+  top: number;
+  height: number;
+  /** The line its first dots, its name and its median value sit on. */
+  base: number;
+  /** The top of its highest stack of dots. */
+  crest: number;
+  dots: Map<string, Spot>;
 }
 
 type Tone = "hero" | "rest";
@@ -112,19 +120,102 @@ const TONE: Record<Tone, { dot: string; tick: string; value: string }> = {
   rest: { dot: "fill-l3", tick: "fill-l2", value: "fill-muted" },
 };
 
+/**
+ * The station under the pointer: the row's band is the target, and within
+ * it the nearest dot, so every row is a full-height hit area.
+ */
+const nearestIn = (frame: Frame, px: number, py: number) => {
+  const row = [...frame.rows.values()].find(
+    (r) => py >= r.top && py < r.top + r.height
+  );
+
+  if (row === undefined) {
+    return null;
+  }
+
+  const dist = (d: Spot) => Math.hypot(d.cx - px, d.cy - py);
+
+  return [...row.dots.values()].toSorted((a, b) => dist(a) - dist(b))[0].name;
+};
+
+/**
+ * A row's dots in columns one dot wide: stations that would overlap stand in
+ * one column, stacked up from the baseline, so they can be counted.
+ */
+const stackRow = (row: GroupRow, x: (v: number) => number, pitch: number) => {
+  const counts = new Map<number, number>();
+
+  const dots = row.stations
+    .toSorted((a, b) => a.value - b.value)
+    .map((station) => {
+      const column = Math.round((x(station.value) - x(0)) / pitch);
+      const level = counts.get(column) ?? 0;
+      counts.set(column, level + 1);
+
+      return { cx: Math.round(x(0)) + column * pitch, level, station };
+    });
+
+  return { depth: Math.max(...counts.values()), dots };
+};
+
+/**
+ * Rows down the plot, each as tall as its stacks need, with any height left
+ * over shared between them.
+ */
+const placeRows = (
+  rows: GroupRow[],
+  x: (v: number) => number,
+  dot: "sm" | "xs",
+  room: number
+) => {
+  const pitch = DOT[dot] * 2 + 1;
+
+  const stacked = rows.map((row) => {
+    const stack = stackRow(row, x, pitch);
+    const rise = (stack.depth - 1) * pitch + DOT[dot];
+    const need = rise + TICK_GAP + TICK_H + ROW_PAD * 2;
+
+    return { ...stack, need, rise, row };
+  });
+
+  const total = stacked.reduce((sum, r) => sum + r.need, 0);
+  const spare = Math.max(0, room - total) / rows.length;
+  const placed = new Map<string, Placed>();
+  let top = TOP;
+
+  for (const r of stacked) {
+    const height = r.need + spare;
+    const base = crisp(top + height - ROW_PAD);
+
+    placed.set(r.row.name, {
+      base,
+      crest: base - r.rise,
+      dots: new Map(
+        r.dots.map((d) => [
+          d.station.name,
+          { cx: d.cx, cy: base - d.level * pitch, name: d.station.name },
+        ])
+      ),
+      height,
+      top,
+    });
+    top += height;
+  }
+
+  return { bottom: top, placed };
+};
+
 /** One station: a dot, with its name and value while hovered. */
 const StationDot = (props: {
   station: StripStation;
   format: (v: number) => string;
   frame: Frame;
-  cy: number;
+  spot: Spot;
   tone: Tone;
   active: boolean;
 }) => {
-  const { cy, station: e, frame } = props;
-  // Whole pixels, as the range rule's ends are, so the outer dots cap it exactly.
-  const cx = Math.round(frame.x(e.value));
-  const named = props.active;
+  const { frame, spot, station: e } = props;
+  const { cx, cy } = spot;
   // Near the right edge the label runs leftward from the dot.
   const anchor = cx > frame.width - frame.m.right - 60 ? "end" : "middle";
 
@@ -134,12 +225,12 @@ const StationDot = (props: {
         className={`${POINT} ${TONE[props.tone].dot}`}
         cx={cx}
         cy={cy}
-        size={props.active ? "md" : "sm"}
+        size={props.active ? "md" : frame.dot}
       />
-      {named && (
+      {props.active && (
         <Label
           anchor={anchor}
-          voice={props.active ? "value" : "axis"}
+          voice="value"
           x={anchor === "end" ? cx + 6 : cx}
           y={cy - 10}
         >
@@ -161,57 +252,65 @@ const StripRow = (props: {
   dim: boolean;
 }) => {
   const { frame, row } = props;
-  const { m, width, x, y } = frame;
-  // The range is a 1px rule on the half pixel; the dots and the median tick
-  // centre on it.
-  const mid = (y(row.name) ?? 0) + y.bandwidth() / 2;
-  const cy = crisp(mid);
-  const ps = row.stations.map((e) => e.value);
+  const { m, width, x } = frame;
+  const placed = frame.rows.get(row.name);
+
+  if (placed === undefined) {
+    return null;
+  }
+
+  // The range is a 1px rule on the half pixel; the first dots centre on it.
+  const { base, crest, dots } = placed;
+  const cxs = [...dots.values()].map((d) => d.cx);
   const tone = TONE[props.tone];
+
+  // The hovered dot is drawn last, so its name stands over its neighbours.
+  const ordered = row.stations.toSorted(
+    (a, b) => Number(a.name === props.active) - Number(b.name === props.active)
+  );
 
   return (
     <DimGroup className="fade" dim={props.dim} style={stagger(props.i)}>
       <text
         className={LABEL}
         x={m.left - NAME_GAP}
-        y={cy}
+        y={base}
         dy="0.34em"
         textAnchor="end"
         fill="var(--hl-muted)"
       >
         {row.name}
       </text>
-      <HRule
-        kind="rule"
-        x0={Math.round(x(Math.min(...ps)))}
-        x1={Math.round(x(Math.max(...ps)))}
-        y={mid}
-      />
+      <HRule kind="rule" x0={Math.min(...cxs)} x1={Math.max(...cxs)} y={base} />
       <rect
         className={tone.tick}
         x={Math.round(x(row.median)) - MARK_WEIGHT / 2}
-        y={Math.floor(cy) - TICK_H}
+        y={Math.floor(crest) - TICK_GAP - TICK_H}
         width={MARK_WEIGHT}
-        height={TICK_H * 2 + 1}
+        height={TICK_H}
       />
-      {row.stations.map((e) => (
-        <StationDot
-          key={e.name}
-          station={e}
-          format={props.format}
-          frame={frame}
-          cy={cy}
-          tone={props.tone}
-          active={e.name === props.active}
-        />
-      ))}
+      {ordered.map((e) => {
+        const spot = dots.get(e.name);
+
+        return spot === undefined ? null : (
+          <StationDot
+            key={e.name}
+            station={e}
+            format={props.format}
+            frame={frame}
+            spot={spot}
+            tone={props.tone}
+            active={e.name === props.active}
+          />
+        );
+      })}
       <Label
         anchor="end"
         className={tone.value}
         middle
         voice="value"
         x={width}
-        y={cy}
+        y={base}
       >
         {props.format(row.median)}
       </Label>
@@ -254,10 +353,44 @@ const StripAxes = (props: {
   );
 };
 
+const makeFrame = (
+  props: StationStripProps,
+  rows: GroupRow[],
+  width: number
+): Frame => {
+  const m = {
+    bottom: 28,
+    left:
+      NAME_GAP +
+      nameWidth(
+        rows.map((r) => r.name),
+        0.97
+      ),
+    right: MEDIAN_W,
+    top: TOP,
+  };
+
+  const x = scaleLinear()
+    .domain([0, props.ticks.at(-1) ?? 0])
+    .range([m.left, width - m.right - 12]);
+
+  const dot = width < NARROW ? "xs" : "sm";
+
+  const { bottom, placed } = placeRows(
+    rows,
+    x,
+    dot,
+    props.height - TOP - m.bottom
+  );
+
+  return { dot, height: bottom + m.bottom, m, rows: placed, width, x };
+};
+
 /**
  * Every station on one scale, one row per group, highest median first: each
- * group's stations as dots along a rule, its median ticked and printed.
- * The row with the highest median is inked.
+ * group's stations as dots along a rule, those that would overlap stacked, its
+ * median ticked over them and printed. The row with the highest median is
+ * inked. The chart grows past `height` if the stacks need it.
  */
 export const StationStrip = (props: StationStripProps) => {
   const hover = useHover<string>();
@@ -271,48 +404,19 @@ export const StationStrip = (props: StationStripProps) => {
   return (
     <Chart>
       {(width) => {
-        const m = {
-          bottom: 28,
-          left:
-            NAME_GAP +
-            nameWidth(
-              rows.map((r) => r.name),
-              0.97
-            ),
-          right: MEDIAN_W,
-          top: TOP,
-        };
-
-        const h = props.height;
-
-        const frame: Frame = {
-          height: h,
-          m,
-          width,
-          x: scaleLinear()
-            .domain([0, props.ticks.at(-1) ?? 0])
-            .range([m.left, width - m.right - 12]),
-          y: scaleBand()
-            .domain(rows.map((r) => r.name))
-            .range([m.top, h - m.bottom]),
-        };
+        const frame = makeFrame(props, rows, width);
 
         return (
           <ChartSvg
-            height={h}
+            height={frame.height}
             label={props.label}
             leave={hover.clear}
             onPointerMove={(e: PointerEvent<SVGSVGElement>) => {
               const r = e.currentTarget.getBoundingClientRect();
 
-              const name = nearestIn(
-                rows,
-                frame,
-                e.clientX - r.left,
-                e.clientY - r.top
+              hover.set(
+                nearestIn(frame, e.clientX - r.left, e.clientY - r.top)
               );
-
-              hover.set(name);
             }}
             width={width}
           >

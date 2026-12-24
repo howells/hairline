@@ -14,28 +14,27 @@ import { Label } from "../text";
 import { DotScreen } from "../texture";
 import { HALFTONE_R, useTextureIds } from "../texture-ids";
 import { noteSpace, sansWidth, stagger } from "../util";
-import { bubbleAlmanacLabelled } from "./bubble-almanac.data";
-import type {
-  AlmanacCell,
-  AlmanacEvent,
-  AlmanacNote,
-} from "./bubble-almanac.data";
+import type { AlmanacCell } from "./bubble-almanac.data";
 import { RING_GAP } from "./bubble-geometry";
 import { BubbleKey, BubbleMark } from "./bubble-mark";
 
 interface BubbleAlmanacProps extends NoteProps {
   data: AlmanacCell[];
-  /** Ignored: margin notes are no longer drawn. */
-  notes?: AlmanacNote[];
-  /** Ignored: the events footer is no longer drawn. */
-  events?: AlmanacEvent[];
   /** Cells to print values on, as "Category-Year". */
   labelled?: string[];
   height?: number;
   /** Draw one circle large above the chart, its parts named (default true). */
   glyphKey?: boolean;
   format?: (v: number) => string;
+  /** Words after a circle's value, e.g. "Mt of green coffee". */
   noun?: string;
+  /** What the dark core measures, and its unit: "Yield", "t/ha". */
+  coreName?: string;
+  coreUnit?: string;
+  /** What the dotted ring means. */
+  flagLabel?: string;
+  /** The drawing's accessible title. */
+  title?: string;
 }
 
 interface AlmanacLayout {
@@ -56,7 +55,7 @@ interface AlmanacLayout {
 /** Height a figure needs above a circle: its cap height plus air. */
 const LABEL_ROOM = 11;
 
-const twoDecimals = d3Format(".2f");
+const fmtGrouped = d3Format(",.2~f");
 
 const cellId = (d: { category: string; year: number }) =>
   `${d.category}-${d.year}`;
@@ -298,32 +297,19 @@ const Blob = ({
 export const BubbleAlmanac = (props: BubbleAlmanacProps) => {
   const { data } = props;
   const height = props.height ?? 470;
-  const format = props.format ?? twoDecimals;
-  const noun = props.noun ?? "Mt of green coffee";
-  const labelled = new Set(props.labelled ?? bubbleAlmanacLabelled);
+  const format = props.format ?? fmtGrouped;
+  const noun = props.noun ?? "";
+  const coreName = props.coreName ?? "Core";
+  const coreUnit = props.coreUnit ?? "";
+  const flagLabel = props.flagLabel ?? "Flagged";
+  const labelled = new Set(props.labelled);
   const hover = useHover<string>();
   const screen = useTextureIds("almanac")("screen");
   const byId = new Map(data.map((d) => [cellId(d), d]));
   const tipCell = hover.key === null ? undefined : byId.get(hover.key);
 
   return (
-    <Plot
-      overlay={
-        hover.at === null || tipCell === undefined ? null : (
-          <Tooltip x={hover.at.x} y={hover.at.y}>
-            <TipText
-              facts={[
-                String(tipCell.year),
-                `${format(tipCell.value)} ${noun}`,
-                `yield ${format(tipCell.core)} t/ha`,
-                ...(tipCell.flag === true ? ["down on the year before"] : []),
-              ]}
-              lead={tipCell.category}
-            />
-          </Tooltip>
-        )
-      }
-    >
+    <Plot>
       {(width) => {
         const noteH = noteSpace(props.unitNote, width - 16, 18);
         const layout = almanacLayout(width, height, data, noteH);
@@ -335,45 +321,65 @@ export const BubbleAlmanac = (props: BubbleAlmanacProps) => {
           <>
             {props.glyphKey === false ? null : (
               <BubbleKey
+                coreName={coreName}
+                coreUnit={coreUnit}
                 data={data}
+                flagLabel={flagLabel}
                 format={format}
                 noun={noun}
                 width={width}
               />
             )}
-            <ChartSvg
-              height={height}
-              label={`${noun} by country and year, ${layout.years[0]} to ${layout.years.at(-1) ?? ""}`}
-              leave={hover.clear}
-              title={`Circles of ${noun} by country and year`}
-              width={width}
-            >
-              <defs>
-                <DotScreen id={screen} r={HALFTONE_R[1]} tone="fill-l3" />
-              </defs>
-              <Ledger layout={layout} />
-              {order.map((d, i) => (
-                <Blob
-                  cell={d}
-                  dim={hover.dim(cellId(d))}
-                  format={format}
-                  hero={cellId(d) === heroId}
-                  i={i}
-                  key={cellId(d)}
-                  labelled={labelled.has(cellId(d)) || cellId(d) === heroId}
-                  labelAbove={fitsAbove(
-                    layout,
-                    d,
-                    byId.get(cellId({ ...d, year: d.year - 1 })),
-                    cellId(d) === heroId
-                  )}
-                  layout={layout}
-                  screen={screen}
-                  onEnter={hover.showAt(cellId(d))}
-                />
-              ))}
-              <FootNote height={height} text={props.unitNote} width={width} />
-            </ChartSvg>
+            <div className="relative">
+              <ChartSvg
+                height={height}
+                label={`${data.length} circles by category and year, ${layout.years[0]} to ${layout.years.at(-1) ?? ""}`}
+                leave={hover.clear}
+                title={props.title ?? "Circles by category and year"}
+                width={width}
+              >
+                <defs>
+                  <DotScreen id={screen} r={HALFTONE_R[1]} tone="fill-l3" />
+                </defs>
+                <Ledger layout={layout} />
+                {order.map((d, i) => (
+                  <Blob
+                    cell={d}
+                    dim={hover.dim(cellId(d))}
+                    format={format}
+                    hero={cellId(d) === heroId}
+                    i={i}
+                    key={cellId(d)}
+                    labelled={labelled.has(cellId(d)) || cellId(d) === heroId}
+                    labelAbove={fitsAbove(
+                      layout,
+                      d,
+                      byId.get(cellId({ ...d, year: d.year - 1 })),
+                      cellId(d) === heroId
+                    )}
+                    layout={layout}
+                    screen={screen}
+                    onEnter={hover.showAt(cellId(d))}
+                  />
+                ))}
+                <FootNote height={height} text={props.unitNote} width={width} />
+              </ChartSvg>
+              {hover.at === null || tipCell === undefined ? null : (
+                <Tooltip x={hover.at.x} y={hover.at.y}>
+                  <TipText
+                    facts={[
+                      String(tipCell.year),
+                      `${format(tipCell.value)} ${noun}`.trim(),
+                      `${coreName.toLowerCase()} ${format(tipCell.core)} ${coreUnit}`.trim(),
+                      ...(tipCell.flag === true
+                        ? [flagLabel.toLowerCase()]
+                        : []),
+                    ]}
+                    lead={tipCell.category}
+                  />
+                </Tooltip>
+              )}
+            </div>
           </>
         );
       }}

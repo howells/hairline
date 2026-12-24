@@ -1,18 +1,19 @@
 import { scaleBand, scaleLinear } from "d3-scale";
 import type { ScaleBand, ScaleLinear } from "d3-scale";
 
+import { fmtNumber } from "../../lib/format";
 import type { NoteProps } from "../../schema/options";
 import { crisp } from "../axes";
 import { Plot, Tooltip } from "../core";
 import { useHover } from "../hooks";
-import { DimGroup, HitRect, TipText } from "../hover";
+import { DimGroup, HitRect } from "../hover";
 import { Ring } from "../markers";
 import { MARK_WEIGHT } from "../marks";
 import { FootNote } from "../plot-note";
 import { HRule, VRule } from "../rules";
 import { ChartSvg } from "../svg";
 import { Label } from "../text";
-import { CrossHatch, Hatch } from "../texture";
+import { Hatch } from "../texture";
 import { paint, useTextureIds } from "../texture-ids";
 import { stagger } from "../util";
 import type { BoxDatum } from "./tick-box.data";
@@ -40,9 +41,6 @@ interface Layout {
   x: ScaleBand<string>;
   y: ScaleLinear<number, number>;
 }
-
-/** Pattern kinds: diagonal hatch for the boxes, crosshatch for the hero. */
-const TEXTURES = ["cross", "hatch"] as const;
 
 /** Margin kept between the ink and the svg edge. */
 const EDGE = 2;
@@ -186,8 +184,8 @@ const Whiskers = (props: {
 interface GroupProps {
   datum: BoxDatum;
   hero: boolean;
-  /** Pattern ids: diagonal hatch for the boxes, crosshatch for the hero. */
-  textures: (name: (typeof TEXTURES)[number]) => string;
+  /** Pattern id of the hatch in every box but the hero. */
+  hatch: string;
   dim: boolean;
   format: (v: number) => string;
   index: number;
@@ -204,12 +202,17 @@ const Group = (props: GroupProps) => {
   const boxH = Math.max(2, Math.round(y(datum.q1)) - yq3);
   const boxX = Math.round(cx - boxW / 2);
   const boxR = Math.round(boxW);
+  const rx = Math.min(boxH, boxR) < 24 ? 1.5 : 3.5;
 
   return (
     <DimGroup
       dim={props.dim}
       onPointerEnter={() => {
-        props.onHover(cx, y(datum.max) - 10);
+        // Above the whisker and any outlier, clear of the boxes either side.
+        props.onHover(
+          cx,
+          y(Math.max(datum.max, ...(datum.outliers ?? []))) - 2
+        );
       }}
     >
       <HitRect
@@ -219,30 +222,31 @@ const Group = (props: GroupProps) => {
         y={layout.top}
       />
       <Whiskers cx={cx} datum={datum} index={index} layout={layout} />
-      <rect
-        className={`grow-y shape-crisp ${props.hero ? "stroke-hero" : "stroke-l5"}`}
-        fill={paint(
-          props.hero ? props.textures("cross") : props.textures("hatch")
-        )}
-        height={boxH - 1}
-        rx={Math.min(boxH, boxR) < 24 ? 1.5 : 3.5}
-        strokeWidth={1}
-        style={stagger(index, "series")}
-        width={boxR - 1}
-        x={boxX + 0.5}
-        y={yq3 + 0.5}
-      />
       {props.hero ? (
-        // A paper gutter cut through the crosshatch, so the ink median reads.
+        // The hero is paper in a 2px ink outline, on whole pixels.
         <rect
-          className="grow-x fill-paper"
-          height={6}
-          style={stagger(index + 3, "series")}
-          width={boxR - 2}
-          x={boxX + 1}
-          y={Math.round(y(datum.median)) - 3}
+          className="grow-y fill-paper stroke-hero"
+          height={boxH}
+          rx={rx}
+          strokeWidth={MARK_WEIGHT}
+          style={stagger(index, "series")}
+          width={boxR}
+          x={boxX}
+          y={yq3}
         />
-      ) : null}
+      ) : (
+        <rect
+          className="grow-y shape-crisp stroke-l5"
+          fill={paint(props.hatch)}
+          height={boxH - 1}
+          rx={rx}
+          strokeWidth={1}
+          style={stagger(index, "series")}
+          width={boxR - 1}
+          x={boxX + 0.5}
+          y={yq3 + 0.5}
+        />
+      )}
       <rect
         className={`grow-x ${props.hero ? "fill-hero" : "fill-l2"}`}
         height={MARK_WEIGHT}
@@ -279,23 +283,30 @@ const Group = (props: GroupProps) => {
   );
 };
 
-const describe = (d: BoxDatum, format: (v: number) => string): string => {
+/** A box in words, one fact a line: median, middle half, outliers. */
+const tipLines = (d: BoxDatum, format: (v: number) => string) => {
   const n = d.outliers?.length ?? 0;
-  const tail = n > 0 ? ` · ${n} outlier${n > 1 ? "s" : ""}` : "";
 
-  return `median ${format(d.median)} · middle half ${format(d.q1)}–${format(d.q3)}${tail}`;
+  return [
+    `median ${format(d.median)}`,
+    `middle half ${format(d.q1)}–${format(d.q3)}`,
+    ...(n > 0 ? [`${n} outlier${n > 1 ? "s" : ""}`] : []),
+  ];
 };
+
+const describe = (d: BoxDatum, format: (v: number) => string) =>
+  tipLines(d, format).join(" · ");
 
 /**
  * F15 Box plot. The box is the middle half, diagonal hatch on paper inside a
  * 1px rule; a 2px rung marks the median, whiskers and caps are
  * hairlines, outliers are hollow. The lowest median (or highest, with
- * `darkest`) is crosshatched in ink, its median an ink rung in a paper gutter.
+ * `darkest`) is paper in a 2px ink outline, its median an ink rung.
  */
 export const TickBox = (props: TickBoxProps) => {
   const { data } = props;
   const height = props.height ?? 400;
-  const format = props.format ?? String;
+  const format = props.format ?? fmtNumber;
   const hover = useHover<number>();
   const textures = useTextureIds("box");
 
@@ -312,10 +323,12 @@ export const TickBox = (props: TickBoxProps) => {
       overlay={
         hover.at === null ? null : (
           <Tooltip x={hover.at.x} y={hover.at.y}>
-            <TipText
-              facts={[describe(data[hover.at.key], format)]}
-              lead={data[hover.at.key].label}
-            />
+            <b>{data[hover.at.key].label}</b>
+            {tipLines(data[hover.at.key], format).map((line) => (
+              <span className="block" key={line}>
+                {line}
+              </span>
+            ))}
           </Tooltip>
         )
       }
@@ -339,7 +352,6 @@ export const TickBox = (props: TickBoxProps) => {
           >
             <defs>
               <Hatch id={textures("hatch")} tone="fill-l4" />
-              <CrossHatch id={textures("cross")} tone="fill-hero" />
             </defs>
             <Grid format={format} layout={layout} ticks={layout.ticks} />
             {data.map((d, i) => (
@@ -347,7 +359,7 @@ export const TickBox = (props: TickBoxProps) => {
                 datum={d}
                 dim={hover.dim(i)}
                 hero={d === hero}
-                textures={textures}
+                hatch={textures("hatch")}
                 format={format}
                 index={i}
                 key={d.label}

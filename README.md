@@ -41,14 +41,11 @@ How to use the package lives on the docs site in [`site/`](site): getting starte
 
 ## Using it in an app
 
-`@howells/hairline` is MIT licensed and not yet published to npm. Once it is, the install will be `npm install @howells/hairline`. Until then, build it locally. Clone the repository, then:
+`@howells/hairline` is MIT licensed and on npm. The host needs React 19.
 
 ```sh
-pnpm install
-pnpm build:lib     # writes lib/
+npm install @howells/hairline
 ```
-
-and install it into the app from a path (`"@howells/hairline": "file:../hairline"`). A `file:` install is a copy, so rebuild and reinstall after any change. The host needs React 19.
 
 Every packaged chart is also its own subpath (`@howells/hairline/rung-bars`, `/hairline-line`, `/hairline-area`, `/dumbbell-queue`, `/plumb-scatter`, `/range-dots`, `/slope`), so a bundle takes only what it draws. The map charts are behind `@howells/hairline/maps`.
 
@@ -87,7 +84,7 @@ import { RungBars } from "@howells/hairline/rung-bars";
   </div>;
   ```
 
-- **Data is required.** The package never falls back to demo data. The six charts with schemas take a `data` (or, for `Slope`, `rows`) prop that a zod 4 schema validates; see the chart's page on the docs site.
+- **Data is required.** The package never falls back to demo data. The seven charts with schemas take a `data` (or, for `Slope`, `rows`) prop that a zod 4 schema validates; see the chart's page on the docs site.
 - **The schema contract.** `@howells/hairline/schema` is React-free: one schema per chart, the types inferred from it, `validate` returning path-specific issues, formatter descriptors (`"percent"`, or Intl number-format options; functions still work from TypeScript), and a `registry` of each chart's `kind`, Visual Vocabulary job, data shape, limits and guidance. The JSON Schemas are emitted at build to `lib/json-schema/<kind>.json` (`@howells/hairline/json-schema/<kind>.json`), with an `index.json`.
 - **Server mode.** Pass `width` and `height` for a fixed-size chart that is complete in the server's first HTML (`renderToString` returns the drawn chart), and it is drawn and ready (`data-hl-ready="true"`) with no client: a fixed-size chart defaults to `animate="off"`, while `animate="scroll"` or `"mount"` asks for the entry animation (then it starts hidden). The responsive chart defaults to `"scroll"`. Omit `width` for the measured, responsive chart, and give it `initialWidth` so its first render is real. A summary and a data table are in the markup for screen readers; `table` shows the table to everyone. Every module starts with `"use client"`, so a server component can render a chart whose props are plain data. A formatter function cannot cross that boundary, so use a descriptor, or wrap the chart in a client component of your own.
 - **Export mode.** For slides and rendered images, draw at the logical `width` and set `scale` to show the whole composition larger through the viewBox, type and textures with it. `fit` fills the container at the chart's aspect ratio. A scaled chart (`scale` or `fit`) keeps every stroke at one device pixel however large it is shown: `strokes="device"` is its default, and `strokes="proportional"` lets strokes grow with the composition. An unscaled chart is unchanged. The policy acts on stroked geometry only (rules, lines, rings, outlines); filled marks such as RungBars' bars scale with the composition either way, so there it changes just the baseline rule. `animate="off"` and `onReady` tell a renderer when the chart has settled.
@@ -97,7 +94,7 @@ import { RungBars } from "@howells/hairline/rung-bars";
 - **Size.** One chart costs a host, minified and gzipped with React left out and every other dependency bundled: DumbbellQueue 52 KB, HairlineArea 62 KB, HairlineLine 62 KB, PlumbScatter 55 KB, RangeDots 51 KB, RungBars 49 KB, Slope 51 KB (1 KB = 1,000 bytes). `tests/bundle-size.test.ts` bundles each subpath and fails a chart that outgrows its budget; raising one is a reviewed edit to the test and to this line.
 - **Types.** Each packaged chart exports its props and datum types by name (`RungBarsProps`, `RungDatum`); for the rest use `ComponentProps<typeof Chart>`.
 - **The kit.** `@howells/hairline/kit` exports the parts the charts are drawn from (`Plot`, `ChartSvg`, `Label`, the rules, marks and textures), for a new chart drawn in the same hand.
-- **The frame.** Charts draw only the plot and take no title or source. The host composes those, or sets `Frame` from `@howells/hairline/frame` round any chart: `<Frame name source footnote note>` is the gallery cell (the name, an (i) opening `note`, the chart, then the source and footnote). The in-plot unit key is the chart's `unitNote` prop; `note` is its deprecated old name.
+- **The frame.** Charts draw only the plot and take no title or source. The host composes those, or sets `Frame` from `@howells/hairline/frame` round any chart: `<Frame name source footnote note>` is the gallery cell (the name, an (i) opening `note`, the chart, then the source and footnote). The in-plot unit key is the chart's `unitNote` prop.
 
 ## The system
 

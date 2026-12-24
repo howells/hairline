@@ -1,3 +1,5 @@
+import { format as d3Format } from "d3-format";
+
 import type { NoteProps } from "../../schema/options";
 import { Plot, Tooltip } from "../core";
 import { useHover } from "../hooks";
@@ -12,8 +14,12 @@ import { argMax } from "./util-b";
 
 interface BallotTallyProps extends NoteProps {
   data: TallyDatum[];
-  /** The whole sample, for the tooltip: "44 of 100 went". */
+  /** The whole sample: it caps the ruler, and the tip reads "44 of 100". */
   total?: number;
+  /** Words after the count in the tip, e.g. "went". */
+  noun?: string;
+  /** The drawing's accessible title. */
+  title?: string;
   height?: number;
   format?: (v: number) => string;
   /** Index of the row drawn in the hero colour. Defaults to the largest. */
@@ -44,6 +50,8 @@ interface RowProps {
   ruler: number;
 }
 
+const fmtGrouped = d3Format(",.2~f");
+
 /** Ruler tick heights in px: every tick, every fifth, every tenth. */
 const RULER = { five: TICK.md, one: TICK.sm, ten: TICK.lg } as const;
 
@@ -51,9 +59,9 @@ const RULER = { five: TICK.md, one: TICK.sm, ten: TICK.lg } as const;
  * Ruler length: the next ten above the largest value, so the tens keep
  * their cadence and even the longest run leaves a little ruler showing.
  */
-const rulerLength = (data: TallyDatum[], total: number) =>
+const rulerLength = (data: TallyDatum[], total: number | undefined) =>
   Math.min(
-    total,
+    total ?? Number.POSITIVE_INFINITY,
     (Math.floor(Math.max(0, ...data.map((d) => d.value)) / 10) + 1) * 10
   );
 
@@ -85,7 +93,6 @@ const RulerRow = ({
     <>
       <HitRect height={band.h} width={band.w} x={band.x} y={band.y} />
       <Label
-        muted={!hero}
         order={index}
         tier="series"
         voice="label"
@@ -111,22 +118,17 @@ const RulerRow = ({
         })}
       </g>
       <g className={tone}>
-        {Array.from({ length: n }, (_, k) => {
-          // Tall ticks keep the ruler's cadence: the tens stand tallest.
-          const h = tall - RULER.ten + rulerTick(k);
-
-          return (
-            <rect
-              className="grow-y"
-              height={h}
-              key={`tall-${row.label}-${k}`}
-              style={stagger(index * 12 + k, "dense")}
-              width={1}
-              x={x0 + pitch * k}
-              y={base - h}
-            />
-          );
-        })}
+        {Array.from({ length: n }, (_, k) => (
+          <rect
+            className="grow-y"
+            height={tall}
+            key={`tall-${row.label}-${k}`}
+            style={stagger(index * 12 + k, "dense")}
+            width={1}
+            x={x0 + pitch * k}
+            y={base - tall}
+          />
+        ))}
       </g>
       <Label
         order={index + 3}
@@ -149,8 +151,9 @@ const RulerRow = ({
  */
 export const BallotTally = (props: BallotTallyProps) => {
   const { data } = props;
-  const total = props.total ?? 100;
-  const format = props.format ?? String;
+  const { total } = props;
+  const of = total === undefined ? "" : ` of ${total}`;
+  const format = props.format ?? fmtGrouped;
   const height = props.height ?? 460;
   const hover = useHover<number>();
   const hero = props.highlight ?? argMax(data.map((d) => d.value));
@@ -196,10 +199,10 @@ export const BallotTally = (props: BallotTallyProps) => {
             <ChartSvg
               height={height}
               label={data
-                .map((d) => `${d.label}: ${format(d.value)} of ${total}`)
+                .map((d) => `${d.label}: ${format(d.value)}${of}`)
                 .join(", ")}
               leave={hover.clear}
-              title="Days out"
+              title={props.title ?? "Tally of answers"}
               width={width}
             >
               {data.map((d, i) => (
@@ -228,7 +231,9 @@ export const BallotTally = (props: BallotTallyProps) => {
                 y={layoutAt(hover.key).base - tall - 24}
               >
                 <TipText
-                  facts={[`${format(tip.value)} of ${total} went`]}
+                  facts={[
+                    `${format(tip.value)}${of} ${props.noun ?? ""}`.trim(),
+                  ]}
                   lead={tip.label}
                 />
               </Tooltip>

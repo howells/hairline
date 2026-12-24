@@ -30,20 +30,6 @@ export interface AlmanacCell {
   flag?: boolean;
 }
 
-export interface AlmanacNote {
-  category: string;
-  year: number;
-  text: string;
-  /** Offset of the note text from the bubble centre, in px. */
-  dx: number;
-  dy: number;
-}
-
-export interface AlmanacEvent {
-  label: string;
-  text: string;
-}
-
 export const bubbleAlmanacDemo: AlmanacCell[] = [
   { category: "Brazil", core: 1.51, value: 3.024, year: 2016 },
   { category: "Brazil", core: 1.49, flag: true, value: 2.685, year: 2017 },
@@ -160,5 +146,3 @@ export const bubbleAlmanacDemo: AlmanacCell[] = [
   { category: "Mexico", core: 0.3, value: 0.195, year: 2023 },
   { category: "Mexico", core: 0.29, flag: true, value: 0.194, year: 2024 },
 ];
-
-export const bubbleAlmanacLabelled = [];

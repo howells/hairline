@@ -7,6 +7,8 @@ export interface BulletDatum {
    */
   ranges: [number, number, number];
   target: number;
+  /** What the value counts, printed after it: "members". */
+  unit?: string;
   value: number;
 }
 
@@ -15,8 +17,32 @@ export interface BulletDatum {
  * on its own scale: the ranges are the plan's poor, fair and good.
  */
 export const bulletDemo: BulletDatum[] = [
-  { label: "Orders", ranges: [600, 850, 1000], target: 1000, value: 820 },
-  { label: "Members", ranges: [1800, 2700, 3500], target: 3000, value: 3100 },
-  { label: "Brands", ranges: [30, 45, 60], target: 60, value: 44 },
-  { label: "Searches", ranges: [0.8, 1.4, 2], target: 2, value: 1.2 },
+  {
+    label: "Orders",
+    ranges: [600, 850, 1000],
+    target: 1000,
+    unit: "orders",
+    value: 820,
+  },
+  {
+    label: "Members",
+    ranges: [1800, 2700, 3500],
+    target: 3000,
+    unit: "members",
+    value: 3100,
+  },
+  {
+    label: "Brands",
+    ranges: [30, 45, 60],
+    target: 60,
+    unit: "brands",
+    value: 44,
+  },
+  {
+    label: "Searches",
+    ranges: [0.8, 1.4, 2],
+    target: 2,
+    unit: "million",
+    value: 1.2,
+  },
 ];

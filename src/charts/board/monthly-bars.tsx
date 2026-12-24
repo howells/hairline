@@ -1,28 +1,25 @@
 import { scaleBand, scaleLinear } from "d3-scale";
 import type { ScaleBand, ScaleLinear } from "d3-scale";
-import type { ReactNode } from "react";
 
-import { MONTHS } from "../../lib/data";
+import { fmtMonth } from "../../lib/format";
 import { phase } from "../axes";
 import type { Margin } from "../axes";
 import { Chart } from "../core";
 import { useScrub } from "../hooks";
 import type { Sync } from "../hooks";
-import { ReferenceOverlay } from "../references";
-import { LABEL, MARK, OUTLINE } from "../roles";
+import { MARK, OUTLINE, VALUE } from "../roles";
 import { HRule } from "../rules";
 import { ChartSvg } from "../svg";
 import { Label } from "../text";
 import { Hatch, Rules, Stipple } from "../texture";
 import { TEXTURE_PITCH, paint, useTextureIds } from "../texture-ids";
-import { stagger } from "../util";
+import { sansWidth, stagger } from "../util";
 import { ValueGrid } from "../value-grid";
 import { Key } from "./key";
 import type { KeyItem } from "./key";
 import { MonthAxis } from "./month-axis";
 import { labelledTicks, monthTickIndices } from "./month-ticks";
-import { SIDE_GAP, sideRoom } from "./room";
-import { gridEnd, sideMargins } from "./time-frame";
+import { RIGHT_GUTTER, gridEnd, sideMargins } from "./time-frame";
 import type { YAxis } from "./time-frame";
 
 type Phase = "past" | "active" | "future";
@@ -79,8 +76,11 @@ const THIN: Record<Grammar, Record<Phase, string>> = {
   s4: { active: "fill-l5", future: "fill-l5", past: "fill-l5" },
 };
 
-/** Narrower than this, px, a bar's engraving breaks up. */
+/** Narrower than this, px, a lone bar's engraving breaks up. */
 const MIN_ENGRAVED = 5;
+
+/** Stacked bars turn solid sooner: thin segments of engraving read as stripes. */
+const MIN_STACKED = 9;
 
 const segmentPaint = (
   grammar: Grammar,
@@ -104,8 +104,8 @@ const BarPatterns = (props: { tex: (name: string) => string }) => {
     <defs>
       <Hatch id={tex("s1")} tone="fill-l3" />
       <Stipple id={tex("s2")} tone="fill-l3" />
-      <Rules id={tex("s3")} tone="fill-l5" />
-      <Rules angle="upright" id={tex("s4")} tone="fill-l5" />
+      <Rules id={tex("s3")} tone="fill-l4" />
+      <Rules angle="upright" id={tex("s4")} tone="fill-l4" />
       <Hatch angle="falling" id={tex("over")} tone="fill-hero" />
       <Hatch id={tex("gain")} tone="fill-l2" />
       <Stipple id={tex("loss")} pitch={TEXTURE_PITCH.dense} tone="fill-l2" />
@@ -113,12 +113,18 @@ const BarPatterns = (props: { tex: (name: string) => string }) => {
   );
 };
 
-/** A key swatch for each series, in its resting grammar. */
+/** A key swatch for each series, as its resting bars are drawn. */
 const keySwatch = (
   tone: Stack["tone"],
-  tex: (name: string) => string
-): Pick<KeyItem, "fill" | "tone"> =>
-  tone === "s1" ? { tone: "fill-l2" } : { fill: paint(tex(tone)) };
+  tex: (name: string) => string,
+  thin: boolean
+): Pick<KeyItem, "fill" | "tone"> => {
+  if (tone === "s1") {
+    return { tone: "fill-l2" };
+  }
+
+  return thin ? { tone: THIN[tone].past } : { fill: paint(tex(tone)) };
+};
 
 export interface Stack {
   values: (number | null)[];
@@ -128,6 +134,7 @@ export interface Stack {
 
 interface Plan {
   value: number;
+  /** The target's name, printed over its value past the end of its line. */
   label?: string;
 }
 
@@ -150,8 +157,8 @@ interface MonthlyBarsProps {
   compact?: boolean;
   sync?: Sync;
   label: string;
-  /** One bar per month, first of the month in UTC. Defaults to Jan 2023 – Dec 2024. */
-  months?: Date[];
+  /** One bar per month, first of the month in UTC. */
+  months: Date[];
 }
 
 /** Plot geometry shared by every layer of one render. */
@@ -176,19 +183,14 @@ const barX = (frame: Frame, i: number) => ({
   x: Math.round(frame.x(i) ?? 0),
 });
 
-const LABEL_FILL = {
-  s1: "var(--hl-text)",
-  s2: "var(--hl-board-label-2)",
-  s3: "var(--hl-muted)",
-  s4: "var(--hl-muted)",
-};
-
-const hasLabel = (s: Stack) => s.label !== undefined && s.label !== "";
 const monthKey = (months: Date[], i: number) => months[i].toISOString();
 
-/** Series names sit beside the last bar unless a key above names them. */
-const sideLabelled = (props: MonthlyBarsProps, readout: Readout) =>
-  readout !== "legend" && props.stacks.some(hasLabel);
+/** Clear space kept past the plan's line before its name, px. */
+const PLAN_GAP = 6;
+
+/** The right margin that holds the plan's name, clear of the bars. */
+const planRoom = (plan: Plan) =>
+  Math.max(RIGHT_GUTTER, Math.ceil(sansWidth(plan.label ?? "", 11)) + PLAN_GAP);
 
 const plotMargin = (props: MonthlyBarsProps, readout: Readout): Margin => {
   if (props.compact === true) {
@@ -196,41 +198,35 @@ const plotMargin = (props: MonthlyBarsProps, readout: Readout): Margin => {
   }
 
   const top = props.y.side === "right" ? 18 : 8;
-  const right = sideLabelled(props, readout) ? sideRoom(props.stacks) : 2;
+  const sides = sideMargins(props.y, 12, 2);
+  const right = props.plan === undefined ? sides.right : planRoom(props.plan);
 
   return {
     bottom: 30,
-    ...sideMargins(props.y, 12, right),
-    top: readout === "value" ? 30 : top,
+    ...sides,
+    right,
+    top: readout === "value" ? 36 : top,
     ...props.margin,
   };
 };
 
-const chartTop = (
-  props: MonthlyBarsProps,
-  readout: Readout,
-  index: number,
-  tex: (name: string) => string
-): ReactNode => {
-  if (props.compact === true) {
-    return null;
-  }
-
-  if (readout === "legend") {
-    return (
-      <Key
-        className="mb-3"
-        items={props.stacks.map((s) => ({
-          ...keySwatch(s.tone, tex),
-          label: s.label,
-          value: props.format(s.values[index] ?? 0),
-        }))}
-      />
-    );
-  }
-
-  return null;
-};
+/** The key over the plot: the cursor's month, then each series' value in it. */
+const Legend = (props: {
+  chart: MonthlyBarsProps;
+  index: number;
+  tex: (name: string) => string;
+  thin: boolean;
+}) => (
+  <Key
+    className="mb-3"
+    date={fmtMonth(props.chart.months[props.index])}
+    items={props.chart.stacks.map((s) => ({
+      ...keySwatch(s.tone, props.tex, props.thin),
+      label: s.label,
+      value: props.chart.format(s.values[props.index] ?? 0),
+    }))}
+  />
+);
 
 /** One segment: its fill, and the 1px rule around it when it is engraved. */
 const SegmentRect = (props: {
@@ -321,12 +317,31 @@ const segmentsFor = (props: MonthlyBarsProps, frame: Frame, i: number) => {
 /** The least height an overflow cap is drawn at, px, so a sliver still shows. */
 const MIN_OVER = 3;
 
-/** A cap smaller than this either way, px, can't carry its hatch: solid ink. */
+/** A cap smaller than this either way, px, can't carry its hatch. */
 const MIN_HATCH = 8;
 
 /**
+ * The part over the plan: solid ink at the cursor and on a sliver; elsewhere
+ * hatched, or on a bar too narrow to hatch, hollow inside its ink rule.
+ */
+const overPaint = (
+  frame: Frame,
+  tone: Phase,
+  width: number,
+  height: number
+): Paint => {
+  if (tone === "active" || height < MIN_HATCH) {
+    return solid("fill-hero");
+  }
+
+  return width < MIN_HATCH
+    ? { className: "fill-paper", fill: undefined, outline: OVER_OUTLINE }
+    : segmentPaint("over", tone, frame);
+};
+
+/**
  * A segment's whole-pixel edges and paint. An overflow cap is never shorter
- * than MIN_OVER, and too small to engrave cleanly it is solid ink instead.
+ * than MIN_OVER.
  */
 const placeSegment = (
   seg: Segment,
@@ -344,11 +359,10 @@ const placeSegment = (
   }
 
   const capTop = Math.min(top, bottom - MIN_OVER);
-  const small = bottom - capTop < MIN_HATCH || width < MIN_HATCH;
 
   return {
     bottom,
-    paint: small ? solid("fill-hero") : segmentPaint("over", tone, frame),
+    paint: overPaint(frame, tone, width, bottom - capTop),
     top: capTop,
   };
 };
@@ -372,6 +386,28 @@ const StackedBar = (props: {
         />
       ))}
     </g>
+  );
+};
+
+/** A stacked column at the cursor is ruled round in ink, top to base. */
+const ColumnMark = (props: {
+  chart: MonthlyBarsProps;
+  frame: Frame;
+  i: number;
+}) => {
+  const { chart, frame, i } = props;
+  const total = chart.stacks.reduce((sum, s) => sum + (s.values[i] ?? 0), 0);
+  const { width, x } = barX(frame, i);
+  const top = Math.round(frame.y(total));
+
+  return (
+    <rect
+      className="shape-crisp stroke-ink fill-none"
+      height={Math.max(0, Math.round(frame.y(0)) - top - 1)}
+      width={width - 1}
+      x={x + 0.5}
+      y={top + 0.5}
+    />
   );
 };
 
@@ -415,117 +451,109 @@ const Bars = (props: {
   });
 };
 
-/** The plan as a target line across the plot, named at its start. */
-const PlanRule = (props: { plan: Plan; frame: Frame }) => {
-  const { m, plotBottom, width, y } = props.frame;
+/**
+ * The plan as a target line across the plot, its name and value in the margin
+ * past the line's end.
+ */
+const PlanRule = (props: {
+  plan: Plan;
+  format: (v: number) => string;
+  frame: Frame;
+  /** A sparkline: the line alone, to the plot's end. */
+  compact: boolean;
+}) => {
+  const { m, width, y } = props.frame;
   const { label, value } = props.plan;
+  const at = Math.round(y(value));
+  const x = width - m.right + PLAN_GAP;
+
+  const rule = <HRule kind="target" x0={m.left} x1={width - m.right} y={at} />;
+
+  if (props.compact) {
+    return <g className="fade">{rule}</g>;
+  }
 
   return (
-    <ReferenceOverlay
-      along="y"
-      plane={{ x0: m.left, x1: width - m.right, y0: m.top, y1: plotBottom }}
-      refs={[
-        label === undefined || label === ""
-          ? { value }
-          : { at: "start", label, value },
-      ]}
-      scale={y}
-    />
+    <g className="fade">
+      {rule}
+      {label === undefined ? null : (
+        <Label voice="axis" x={x} y={at - 3}>
+          {label}
+        </Label>
+      )}
+      <Label dy="0.71em" voice="value" x={x} y={at + 3}>
+        {props.format(value)}
+      </Label>
+    </g>
   );
 };
 
-/** Series labels beside the last bar, centred on each segment. */
-const SideLabels = (props: { stacks: Stack[]; frame: Frame }) => {
-  const { m, months, width, y } = props.frame;
-  const last = months.length - 1;
-  let acc = 0;
-
-  return props.stacks.map((s) => {
-    const v = s.values[last] ?? 0;
-    const mid = acc + v / 2;
-    acc += v;
-
-    if (s.label === undefined || s.label === "") {
-      return null;
-    }
-
-    return (
-      <text
-        key={s.label}
-        className={`${LABEL} fade`}
-        x={width - m.right + SIDE_GAP}
-        y={y(mid)}
-        dy="0.34em"
-        style={{ fill: LABEL_FILL[s.tone] }}
-      >
-        {s.label}
-      </text>
-    );
-  });
-};
-
-const Axes = (props: {
-  chart: MonthlyBarsProps;
-  frame: Frame;
-  readout: Readout;
-  ticks: number[];
-}) => {
-  const { chart, frame } = props;
+const Axes = (props: { frame: Frame; ticks: number[] }) => {
+  const { frame } = props;
 
   return (
-    <>
-      <MonthAxis
-        ticks={labelledTicks(props.ticks, (i) => frame.months[i], frame.center)}
-        y={frame.plotBottom + 14}
-        width={frame.width}
-      />
-      {sideLabelled(chart, props.readout) && (
-        <SideLabels stacks={chart.stacks} frame={frame} />
-      )}
-    </>
+    <MonthAxis
+      ticks={labelledTicks(props.ticks, (i) => frame.months[i], frame.center)}
+      y={frame.plotBottom + 14}
+      width={frame.width}
+    />
   );
 };
 
 /** Clear space between a bar's end and its value, px. */
 const VALUE_LIFT = 6;
 
+/** The date's line above (or below) the value's, px. */
+const LINE_STEP = 13;
+
 /**
- * The total (or signed value) at the cursor. At rest it sits just off its
- * bar's end; while scrubbing it rides at the top of the plot, over the cursor.
+ * The total (or signed value) at the cursor, just past its bar's end: over a
+ * gain, under a loss. The month stands on the line beyond it.
  */
 const ValueReadout = (props: {
   chart: MonthlyBarsProps;
   frame: Frame;
   index: number;
-  scrubbing: boolean;
 }) => {
   const { chart, frame, index } = props;
+  const values = chart.stacks.map((s) => s.values[index]);
 
-  const value =
-    chart.diverging === true
-      ? (chart.stacks[0].values[index] ?? 0)
-      : chart.stacks.reduce((sum, s) => sum + (s.values[index] ?? 0), 0);
+  const value = values.every((v) => v === null)
+    ? null
+    : values.reduce<number>((sum, v) => sum + (v ?? 0), 0);
 
-  const end = Math.round(frame.y(value));
-  const below = !props.scrubbing && value < 0;
-  let y = end - VALUE_LIFT;
+  const below = value !== null && value < 0;
+  const end = Math.round(frame.y(value ?? 0));
+  const y = below ? end + VALUE_LIFT : end - VALUE_LIFT;
+  const step = below ? LINE_STEP : -LINE_STEP;
+  const dy = below ? "0.71em" : undefined;
+  const date = fmtMonth(frame.months[index]);
+  const name = chart.stacks[0].label ?? "";
+  const text = value === null ? "" : chart.format(value);
 
-  if (props.scrubbing) {
-    y = frame.m.top - 16;
-  } else if (below) {
-    y = end + VALUE_LIFT;
-  }
+  const half =
+    Math.max(sansWidth(`${name} ${text}`, 11), sansWidth(date, 11)) / 2;
+
+  const x = Math.min(frame.width - half, Math.max(half, frame.center(index)));
 
   return (
-    <Label
-      anchor="middle"
-      dy={below ? "0.71em" : undefined}
-      voice="value"
-      x={frame.center(index)}
-      y={y}
-    >
-      {chart.format(value)}
-    </Label>
+    <g>
+      {value !== null && (
+        <Label anchor="middle" dy={dy} voice="axis" x={x} y={y}>
+          {name === "" ? "" : `${name} `}
+          <tspan className={VALUE}>{text}</tspan>
+        </Label>
+      )}
+      <Label
+        anchor="middle"
+        dy={dy}
+        voice="axis"
+        x={x}
+        y={value === null ? y : y + step}
+      >
+        {date}
+      </Label>
+    </g>
   );
 };
 
@@ -534,12 +562,13 @@ type Scrub = ReturnType<typeof useScrub>;
 const makeFrame = (
   chart: MonthlyBarsProps,
   readout: Readout,
-  months: Date[],
   tex: (name: string) => string,
   width: number
 ): Frame => {
   const m = plotMargin(chart, readout);
   const h = chart.height;
+  const { months } = chart;
+  const stacked = chart.stacks.length > 1;
 
   const x = scaleBand<number>()
     .domain(months.map((_, i) => i))
@@ -554,7 +583,7 @@ const makeFrame = (
     months,
     plotBottom: h - m.bottom,
     tex,
-    thin: x.bandwidth() < MIN_ENGRAVED,
+    thin: x.bandwidth() < (stacked ? MIN_STACKED : MIN_ENGRAVED),
     width,
     x,
     y: scaleLinear()
@@ -567,20 +596,20 @@ const MonthlyBarsPlot = (props: {
   chart: MonthlyBarsProps;
   cursor: number;
   tex: (name: string) => string;
-  months: Date[];
   readout: Readout;
   scrub: Scrub;
   width: number;
 }) => {
-  const { chart, cursor, months, readout, scrub, width } = props;
-  const frame = makeFrame(chart, readout, months, props.tex, width);
-  const { center, m } = frame;
+  const { chart, cursor, readout, scrub, width } = props;
+  const frame = makeFrame(chart, readout, props.tex, width);
+  const { center, m, months } = frame;
   const positions = months.map((_, i) => center(i));
   const ticks = monthTickIndices(months);
   const compact = chart.compact === true;
   // Rules reach a little left of the first bar, unless the scale sits right.
   const ruleX0 = m.left - (compact || chart.y.side === "right" ? 0 : 4);
   const ruleX1 = gridEnd(chart.y, width, m.right);
+  const marked = !compact && chart.stacks.length > 1 && cursor !== Infinity;
   const diverging = chart.diverging === true;
   // The baseline: zero for signed bars, else the bottom of the scale.
   const baseY = frame.y(diverging ? 0 : chart.y.domain[0]);
@@ -608,18 +637,19 @@ const MonthlyBarsPlot = (props: {
         />
       )}
       <Bars chart={chart} frame={frame} cursor={cursor} />
-      {chart.plan !== undefined && <PlanRule plan={chart.plan} frame={frame} />}
-      <HRule x0={ruleX0} x1={ruleX1} y={baseY} />
-      {!compact && (
-        <Axes chart={chart} frame={frame} readout={readout} ticks={ticks} />
-      )}
-      {readout === "value" && cursor !== Infinity && (
-        <ValueReadout
-          chart={chart}
+      {marked && <ColumnMark chart={chart} frame={frame} i={scrub.index} />}
+      {chart.plan !== undefined && (
+        <PlanRule
+          plan={chart.plan}
+          format={chart.format}
           frame={frame}
-          index={scrub.index}
-          scrubbing={scrub.isHovering}
+          compact={compact}
         />
+      )}
+      <HRule x0={ruleX0} x1={ruleX1} y={baseY} />
+      {!compact && <Axes frame={frame} ticks={ticks} />}
+      {readout === "value" && cursor !== Infinity && (
+        <ValueReadout chart={chart} frame={frame} index={scrub.index} />
       )}
     </ChartSvg>
   );
@@ -628,26 +658,35 @@ const MonthlyBarsPlot = (props: {
 /** Monthly bars, single or stacked, with a scrub cursor splitting past from future. */
 export const MonthlyBars = (props: MonthlyBarsProps) => {
   const tex = useTextureIds("mb");
-  const months = props.months ?? MONTHS;
-  const scrub = useScrub(props.rest ?? 0, months, props.sync);
+  const scrub = useScrub(props.rest ?? 0, props.months, props.sync);
 
   const cursor =
     props.rest === null && !scrub.isHovering ? Infinity : scrub.index;
 
   const readout = props.readout ?? "none";
+  const legend = readout === "legend" && props.compact !== true;
 
   return (
-    <Chart top={chartTop(props, readout, scrub.index, tex)}>
+    <Chart>
       {(width) => (
-        <MonthlyBarsPlot
-          chart={props}
-          cursor={cursor}
-          tex={tex}
-          months={months}
-          readout={readout}
-          scrub={scrub}
-          width={width}
-        />
+        <>
+          {legend && (
+            <Legend
+              chart={props}
+              index={scrub.index}
+              tex={tex}
+              thin={makeFrame(props, readout, tex, width).thin}
+            />
+          )}
+          <MonthlyBarsPlot
+            chart={props}
+            cursor={cursor}
+            tex={tex}
+            readout={readout}
+            scrub={scrub}
+            width={width}
+          />
+        </>
       )}
     </Chart>
   );

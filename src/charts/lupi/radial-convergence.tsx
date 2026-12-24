@@ -16,8 +16,11 @@ import { argMax } from "./util-b";
 interface RadialConvergenceProps extends NoteProps {
   data: ConvergenceItem[];
   height?: number;
-  /** Noun for the tooltip, e.g. "storm". */
+  /** Noun for one item and several, for the tip and label: "storm", "storms". */
   noun?: string;
+  nouns?: string;
+  /** The drawing's accessible title. */
+  title?: string;
 }
 
 interface Hub {
@@ -45,6 +48,9 @@ interface RimGeometry {
 
 /** Hub radius: area = count, scaled down with a small rim. */
 const hubR = (n: number, R: number) => clamp(R / 90, 1.4, 2.2) * Math.sqrt(n);
+
+/** Clear air between the rim and its labels' anchors, px. */
+const LABEL_OFF = 20;
 
 /** Labels this far from straight up or down sit beside the rim. */
 const SIDE = 0.35;
@@ -82,10 +88,15 @@ const ThemeLabel = (props: {
   rim: RimGeometry;
 }) => {
   const { hub, rim } = props;
-  const [px, ly] = clock(rim.cx, rim.cy, rim.R + 16, hub.angle);
+  const [px, ly] = clock(rim.cx, rim.cy, rim.R + LABEL_OFF, hub.angle);
   const side = Math.sin((hub.angle * Math.PI) / 180);
-  const beside = Math.abs(side) > SIDE;
-  const stack = beside && rim.stacked;
+  const stack = rim.stacked;
+  // A two-line label over or under the rim grows away from it.
+  let first = "-0.2em";
+
+  if (Math.abs(side) <= SIDE) {
+    first = Math.cos((hub.angle * Math.PI) / 180) > 0 ? "-1em" : "0.34em";
+  }
 
   const textW = stack
     ? sansWidth(hub.theme, 11)
@@ -115,7 +126,7 @@ const ThemeLabel = (props: {
           x={lx}
           y={ly}
         >
-          <tspan x={lx} dy="-0.2em">
+          <tspan x={lx} dy={first}>
             {hub.theme}
           </tspan>
           <tspan x={lx} dy="1.25em">
@@ -207,7 +218,7 @@ const rimFor = (
   noteH: number
 ) => {
   // Theme names reach this far above and below the rim.
-  const reach = 28;
+  const reach = 40;
   const themes = themeAngles(data);
 
   // Left and right ink of the rim and its labels about the centre.
@@ -217,12 +228,9 @@ const rimFor = (
 
     for (const t of themes) {
       const side = Math.sin((t.angle * Math.PI) / 180);
-      const px = (R + 16) * side;
+      const px = (R + LABEL_OFF) * side;
 
-      const w = sansWidth(
-        stacked && Math.abs(side) > SIDE ? t.theme : `${t.theme} · ${t.count}`,
-        12
-      );
+      const w = sansWidth(stacked ? t.theme : `${t.theme} · ${t.count}`, 12);
 
       if (side > SIDE) {
         hi = Math.max(hi, px + w);
@@ -274,7 +282,8 @@ const rimFor = (
 export const RadialConvergence = (props: RadialConvergenceProps) => {
   const { data } = props;
   const height = props.height ?? 460;
-  const noun = props.noun ?? "storm";
+  const noun = props.noun ?? "item";
+  const nouns = props.nouns ?? `${noun}s`;
   const [focus, setFocus] = useState<Focus | null>(null);
 
   const [tip, setTip] = useState<{
@@ -313,9 +322,9 @@ export const RadialConvergence = (props: RadialConvergenceProps) => {
         return (
           <ChartSvg
             height={plotH}
-            label={`${data.length} named storms in ${hubs.length} seasons: ${hubs.map((h) => `${h.theme} ${h.count}`).join(", ")}`}
+            label={`${data.length} ${nouns} in ${hubs.length} groups: ${hubs.map((h) => `${h.theme} ${h.count}`).join(", ")}`}
             leave={clear}
-            title="Named storms on a rim bundled into season hubs"
+            title={props.title ?? "Items on a rim bundled into group hubs"}
             width={width}
           >
             <DotRing
@@ -336,7 +345,7 @@ export const RadialConvergence = (props: RadialConvergenceProps) => {
                   setFocus({ item: null, theme: hub.theme });
                   setTip({
                     label: hub.theme,
-                    value: `${hub.count} ${noun}s`,
+                    value: `${hub.count} ${hub.count === 1 ? noun : nouns}`,
                     x: hub.x,
                     y: hub.y - hubR(hub.count, rim.R) - 4,
                   });

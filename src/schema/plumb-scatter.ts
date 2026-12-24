@@ -50,10 +50,10 @@ export const plumbScatterSchema = z
     format: formatSchema
       .optional()
       .describe("How y prints: a preset name or Intl number-format options."),
-    /** How x prints. Defaults to a rounded integer. */
+    /** How x prints: a preset name or Intl number-format options. */
     formatX: formatSchema
       .optional()
-      .describe("How x prints. Defaults to a rounded integer."),
+      .describe("How x prints: a preset name or Intl number-format options."),
     /** Fixed height in px. Without it a scatter is 440 tall. */
     height: z
       .number()
@@ -86,11 +86,13 @@ export const plumbScatterSchema = z
       .describe("Fixed width in px. Giving it turns measuring off."),
     /** The x axis range, [low, high]. */
     xDomain: domainSchema.optional().describe("The x axis range, [low, high]."),
-    /** Names for the low and high ends of the x axis. */
+    /** Words for the low and high ends of the x axis, printed instead of its values. */
     xLabels: z
       .tuple([z.string(), z.string()])
       .optional()
-      .describe("Names for the low and high ends of the x axis."),
+      .describe(
+        "Words for the low and high ends of the x axis, printed instead of its values."
+      ),
     /** Target lines and bands on the x axis. */
     xReferences: referencesSchema
       .optional()
@@ -99,11 +101,11 @@ export const plumbScatterSchema = z
       ),
     /** The y axis range, [low, high]. */
     yDomain: domainSchema.optional().describe("The y axis range, [low, high]."),
-    /** Name for the y direction, drawn up the left side. */
+    /** What y measures, printed above the plot. */
     yLabel: z
       .string()
       .optional()
-      .describe("Name for the y direction, drawn up the left side."),
+      .describe("What y measures, printed above the plot."),
   })
   .superRefine((props, ctx) => {
     const keys = new Set(props.data.map(keyOf));

@@ -16,7 +16,7 @@ import { Label } from "../text";
 import { Hatch } from "../texture";
 import { paint, useTextureIds } from "../texture-ids";
 import { noteSpace, ranks, stagger } from "../util";
-import { labelRoom } from "./util-a";
+import { labelRoom, plain } from "./util-a";
 import { density, silverman } from "./util-b";
 import type { ViolinGroup } from "./violin.data";
 
@@ -24,9 +24,11 @@ interface ViolinProps extends NoteProps {
   data: ViolinGroup[];
   height?: number;
   format?: (v: number) => string;
-  /** Unit noun for the tooltip, e.g. "towers". */
+  /** Unit of the values, e.g. "cwt". */
   unit?: string;
-  /** Darkest = lowest median (true) or highest (false, e.g. the heaviest bells). */
+  /** What the records are, for the tooltip count, e.g. "towers". */
+  noun?: string;
+  /** Darkest = lowest median (true) or highest (false). */
   lowIsBest?: boolean;
   /** Index of the group to draw in the hero colour. */
   highlight?: number;
@@ -62,10 +64,11 @@ interface FigureProps {
   y: ScaleLinear<number, number>;
 }
 
-const hundredweight = (v: number) => `${Math.round(v * 10) / 10}`;
+const oneDp = (v: number) => plain(Math.round(v * 10) / 10);
 
-/** The unit, printed once on the scale's top label and after each value in the tooltip. */
-const UNIT = "cwt";
+/** A value with its unit, when there is one. */
+const withUnit = (text: string, unit: string | undefined) =>
+  unit === undefined ? text : `${text} ${unit}`;
 
 const statsOf = (g: ViolinGroup): GroupStats => {
   const sorted = g.values.toSorted((a, b) => a - b);
@@ -221,7 +224,7 @@ const Figure = (p: FigureProps) => {
 };
 
 /**
- * G19 Tenor weights. One filled density silhouette per group, mirrored around
+ * G19 One filled density silhouette per group, mirrored around
  * its centre line; width = how many records sit at that value. A 2px
  * paper-coloured rung marks the median, printed beside it. The lowest-median group
  * (or the highlight, or the highest median when `lowIsBest` is false) is solid ink; the rest are hatched inside
@@ -230,8 +233,9 @@ const Figure = (p: FigureProps) => {
 export const Violin = (props: ViolinProps) => {
   const { data } = props;
   const height = props.height ?? 420;
-  const format = props.format ?? hundredweight;
-  const unit = props.unit ?? "towers";
+  const format = props.format ?? oneDp;
+  const { unit } = props;
+  const noun = props.noun ?? "records";
   const hover = useHover<number>();
   const stats = useMemo(() => data.map((g) => statsOf(g)), [data]);
 
@@ -243,7 +247,7 @@ export const Violin = (props: ViolinProps) => {
   const maxV = Math.max(...stats.map((s) => s.hi));
   const heroIndex = props.highlight ?? order.indexOf(0);
   const tex = useTextureIds("violin");
-  const label = `Violins: ${data.map((g, i) => `${g.label} median ${format(stats[i].med)} ${UNIT}`).join(", ")}`;
+  const label = `Violins: ${data.map((g, i) => `${g.label} median ${withUnit(format(stats[i].med), unit)}`).join(", ")}`;
 
   return (
     <Plot
@@ -252,9 +256,9 @@ export const Violin = (props: ViolinProps) => {
           <Tooltip x={hover.at.x} y={hover.at.y}>
             <TipText
               facts={[
-                `median ${format(stats[hover.at.key].med)} ${UNIT}`,
-                `90% under ${format(stats[hover.at.key].p90)} ${UNIT}`,
-                `${stats[hover.at.key].n} ${unit}`,
+                `median ${withUnit(format(stats[hover.at.key].med), unit)}`,
+                `90% under ${withUnit(format(stats[hover.at.key].p90), unit)}`,
+                `${plain(stats[hover.at.key].n)} ${noun}`,
               ]}
               lead={data[hover.at.key].label}
             />
@@ -279,7 +283,7 @@ export const Violin = (props: ViolinProps) => {
           ticks: y
             .ticks(4)
             .map((t, k, all) =>
-              k === all.length - 1 ? `${format(t)} ${UNIT}` : format(t)
+              k === all.length - 1 ? withUnit(format(t), unit) : format(t)
             ),
           width,
         });
@@ -314,7 +318,9 @@ export const Violin = (props: ViolinProps) => {
                   y={y(t)}
                 />
                 <Label anchor="end" middle voice="axis" x={m.left - 8} y={y(t)}>
-                  {t === y.ticks(4).at(-1) ? `${format(t)} ${UNIT}` : format(t)}
+                  {t === y.ticks(4).at(-1)
+                    ? withUnit(format(t), unit)
+                    : format(t)}
                 </Label>
               </g>
             ))}

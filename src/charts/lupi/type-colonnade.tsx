@@ -24,6 +24,12 @@ interface TypeColonnadeProps extends NoteProps {
   unit?: string;
   /** Owner to draw in the hero colour. */
   highlight?: string;
+  /** Plural for the owners, in the accessible label: "keepers". */
+  ownerNoun?: string;
+  /** How an item relates to its owner, in the tip: "kept by". */
+  relation?: string;
+  /** The drawing's accessible title. */
+  title?: string;
 }
 
 interface Focus {
@@ -214,6 +220,26 @@ const layoutFor = (
   };
 };
 
+/**
+ * Where a tip stands: in the open paper between an owner's fan and its
+ * neighbour's, well clear of the column of items.
+ */
+const gapBeside = (
+  at: Layout,
+  owners: OwnerNode[],
+  owner: string | undefined
+) => {
+  const k = owners.findIndex((o) => o.owner === owner);
+  const here = at.yOwner(owners[k]?.owner ?? "");
+  const next = owners[k === 0 ? 1 : k - 1];
+  const there = next === undefined ? here : at.yOwner(next.owner);
+
+  return {
+    x: at.xTick1 + (at.xOwner - at.xTick1) * 0.68,
+    y: (here + there) / 2 + 18,
+  };
+};
+
 interface LayerProps {
   data: OwnershipDatum[];
   owners: OwnerNode[];
@@ -281,14 +307,14 @@ const Lights = ({ data, at, focus, isHero, onFocus }: LayerProps) => (
             y={y - at.pitch / 2}
           />
           <Ring
-            className={`pop transition-tone ${ink ? "stroke-ink" : "stroke-l3"}`}
+            className={`pop transition-tone ${ink ? "stroke-ink" : "stroke-l2"}`}
             cx={at.xDot}
             cy={y}
             size="xs"
             style={stagger(i, "dense")}
           />
           <line
-            className={`draw transition-tone ${ink ? "stroke-ink" : "stroke-l5"}`}
+            className={`draw transition-tone ${ink ? "stroke-ink" : "stroke-l4"}`}
             pathLength={1}
             strokeWidth={1}
             style={stagger(i, "fine")}
@@ -367,7 +393,7 @@ const Owners = ({
             height={Math.max(r, 9) * 2}
           />
           <circle
-            className={`pop ${hero ? "stroke-hero" : "stroke-l5"}`}
+            className={`pop ${hero ? "stroke-hero" : "stroke-l3"}`}
             cx={at.xOwner}
             cy={y}
             fill={paint(hero ? fills.hero : fills.hatch)}
@@ -400,6 +426,8 @@ export const TypeColonnade = (props: TypeColonnadeProps) => {
   const height = props.height ?? 460;
   const strong = props.strong ?? 1;
   const unit = props.unit ?? "items";
+  const ownerNoun = props.ownerNoun ?? "owners";
+  const relation = props.relation ?? "owned by";
   const [focus, setFocus] = useState<Focus | null>(null);
   const owners = tally(data);
   const tex = useTextureIds("owners");
@@ -432,24 +460,25 @@ export const TypeColonnade = (props: TypeColonnadeProps) => {
           owners,
         };
 
-        const focusOwner = focus?.owner;
-
         const focusItem =
           focus?.item === undefined ? undefined : data[focus.item];
+
+        const focusOwner = focus?.owner ?? focusItem?.owner;
+        const tipAt = gapBeside(at, owners, focusOwner);
 
         return (
           <div className="relative">
             <ChartSvg
               height={at.height}
-              label={`${data.length} ${unit} across ${owners.length} keepers: ${owners.map((o) => `${o.owner} ${o.count}`).join(", ")}`}
+              label={`${data.length} ${unit} across ${owners.length} ${ownerNoun}: ${owners.map((o) => `${o.owner} ${o.count}`).join(", ")}`}
               leave={() => {
                 setFocus(null);
               }}
-              title="Lights by keeper"
+              title={props.title ?? "Items by owner"}
               width={width}
             >
               <defs>
-                <Hatch id={fills.hatch} tone="fill-l4" />
+                <Hatch id={fills.hatch} tone="fill-l3" />
                 <CrossHatch id={fills.hero} tone="fill-hero" />
               </defs>
               <Lights {...layer} />
@@ -460,31 +489,21 @@ export const TypeColonnade = (props: TypeColonnadeProps) => {
                 width={width}
               />
             </ChartSvg>
-            {focusOwner !== undefined && (
-              <Tooltip
-                x={at.xOwner}
-                y={
-                  at.yOwner(focusOwner) -
-                  at.rOf(
-                    owners.find((o) => o.owner === focusOwner)?.count ?? 1
-                  ) -
-                  4
-                }
-              >
-                <TipText
-                  facts={[
-                    `${owners.find((o) => o.owner === focusOwner)?.count ?? 0} ${unit}`,
-                  ]}
-                  lead={focusOwner}
-                />
-              </Tooltip>
-            )}
-            {focusItem !== undefined && focus?.item !== undefined && (
-              <Tooltip x={at.xTick1} y={at.yItem(focus.item) - 6}>
-                <TipText
-                  facts={[`kept by ${focusItem.owner}`]}
-                  lead={focusItem.name}
-                />
+            {focus !== null && focusOwner !== undefined && (
+              <Tooltip x={tipAt.x} y={tipAt.y}>
+                {focusItem === undefined ? (
+                  <TipText
+                    facts={[
+                      `${owners.find((o) => o.owner === focusOwner)?.count ?? 0} ${unit}`,
+                    ]}
+                    lead={focusOwner}
+                  />
+                ) : (
+                  <TipText
+                    facts={[`${relation} ${focusItem.owner}`]}
+                    lead={focusItem.name}
+                  />
+                )}
               </Tooltip>
             )}
           </div>

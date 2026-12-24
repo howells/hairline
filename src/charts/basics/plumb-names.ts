@@ -1,5 +1,6 @@
 import type { PlumbDatum, PlumbScatterProps } from "../../schema/plumb-scatter";
 import { avoidBoxes } from "../pointer-model";
+import type { Box } from "../pointer-model";
 import { sansWidth } from "../util";
 
 /*
@@ -29,6 +30,9 @@ const PLACEMENTS: Placement[] = [
   { anchor: "end", dx: -10, dy: 4 },
 ];
 
+/** Where a hero's name goes when every other spot is taken: beside its stem, under the dot. */
+const BESIDE_STEM: Placement = { anchor: "start", dx: 10, dy: 20 };
+
 /** Horizontal extent of a name set with `place` at `px`. */
 const extent = (place: Placement, px: number, w: number) => {
   if (place.anchor === "middle") {
@@ -40,9 +44,28 @@ const extent = (place: Placement, px: number, w: number) => {
     : [px + place.dx - w, px + place.dx];
 };
 
+/** A printed name's box, halo included. */
+const boxOf = (
+  place: Placement,
+  self: { px: number; py: number; w: number }
+): Box => {
+  const [left, right] = extent(place, self.px, self.w);
+  const baseline = self.py + place.dy;
+
+  return {
+    bottom: baseline + NAME_DROP,
+    left,
+    right,
+    top: baseline - NAME_RISE,
+  };
+};
+
+const overlaps = (a: Box, b: Box) =>
+  a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
+
 /**
- * The first placement whose name stays inside the svg and crosses no other
- * point's stem: a stem runs from its dot down to the floor, so a name set low
+ * The first placement whose name stays inside the svg, off the names already
+ * printed, and crosses no other point's stem: a stem runs from its dot down to the floor, so a name set low
  * beside a tall stem would cut it. Failing that, the hero's name takes the
  * first that stays inside, or sits above slid in from the edge; any other
  * name is left to the tooltip.
@@ -51,12 +74,18 @@ const placeName = (
   self: { px: number; py: number; w: number },
   stems: { px: number; py: number }[],
   width: number,
-  hero: boolean
+  hero: boolean,
+  printed: readonly Box[]
 ): Placement | undefined => {
   const inside = (place: Placement) => {
     const [l, r] = extent(place, self.px, self.w);
 
-    return l >= EDGE && r <= width - EDGE && self.py + place.dy - 10 > 0;
+    return (
+      l >= EDGE &&
+      r <= width - EDGE &&
+      self.py + place.dy - 10 > 0 &&
+      printed.every((box) => !overlaps(box, boxOf(place, self)))
+    );
   };
 
   const clear = (place: Placement) => {
@@ -80,7 +109,7 @@ const placeName = (
   const half = self.w / 2;
 
   return (
-    PLACEMENTS.find(inside) ?? {
+    [...PLACEMENTS, BESIDE_STEM].find(inside) ?? {
       ...ABOVE,
       dx: Math.max(
         EDGE + half - self.px,
@@ -132,44 +161,25 @@ export const namesOf = (data: PlumbDatum[], a: NamesArgs) => {
     ),
   }));
 
-  const places = selves.map((self, i) =>
-    labelled.has(i)
-      ? placeName(
-          self,
-          selves.map((o) => ({ px: o.px, py: o.py })),
-          width,
-          heroes.has(i)
-        )
-      : undefined
-  );
+  const printed: Box[] = [];
+
+  const places = selves.map((self, i) => {
+    const place = labelled.has(i)
+      ? placeName(self, selves, width, heroes.has(i), printed)
+      : undefined;
+
+    if (place !== undefined) {
+      printed.push(boxOf(place, self));
+    }
+
+    return place;
+  });
 
   const avoid = [
     ...data.map((d) => ({ x: x(d.x), y: y(d.y) })),
     ...selves.flatMap((self, i) => nameSpots(places[i], self)),
   ];
 
-  // Each printed name's box, so the tip stands off the plates it would hide.
-  const names = avoidBoxes(
-    selves.flatMap((self, i) => {
-      const place = places[i];
-
-      if (place === undefined) {
-        return [];
-      }
-
-      const [l, r] = extent(place, self.px, self.w);
-      const baseline = self.py + place.dy;
-
-      return [
-        {
-          bottom: baseline + NAME_DROP,
-          left: l,
-          right: r,
-          top: baseline - NAME_RISE,
-        },
-      ];
-    })
-  );
-
-  return { avoid, names, places };
+  // The tip stands off every printed name.
+  return { avoid, names: avoidBoxes(printed), places };
 };

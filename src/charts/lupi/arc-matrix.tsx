@@ -203,8 +203,8 @@ const Frame = (props: {
 export const ArcMatrix = (props: ArcMatrixProps) => {
   const { data } = props;
   const height = props.height ?? 440;
-  const format = props.format ?? ((v: number) => `${fmtInt(v)} ha`);
-  const noun = props.noun ?? "of new woodland";
+  const format = props.format ?? fmtInt;
+  const noun = props.noun ?? "";
   const [hover, setHover] = useState<CellHover | null>(null);
 
   const cells: MatrixCell[] = data.values.flatMap((row, r) =>
@@ -220,21 +220,7 @@ export const ArcMatrix = (props: ArcMatrixProps) => {
     hover === null || hover.r === d.r || hover.c === d.c;
 
   return (
-    <Plot
-      overlay={
-        hover === null ? null : (
-          <Tooltip x={hover.x} y={hover.y}>
-            <TipText
-              facts={[
-                data.cols[hover.c],
-                `${format(data.values[hover.r][hover.c])} ${noun}`,
-              ]}
-              lead={data.rows[hover.r]}
-            />
-          </Tooltip>
-        )
-      }
-    >
+    <Plot>
       {(width) => {
         const noteH = noteSpace(props.unitNote, width - 16, 20);
         const layout = arcLayout(width, height, data, max, noteH);
@@ -245,58 +231,71 @@ export const ArcMatrix = (props: ArcMatrixProps) => {
             {props.glyphKey === false ? null : (
               <ArcKey data={data} format={format} noun={noun} width={width} />
             )}
-            <ChartSvg
-              height={svgH}
-              label={`Matrix of ${data.rows.length} by ${data.cols.length}. Largest: ${ranked.map((d) => `${data.rows[d.r]} in ${data.cols[d.c]} ${format(d.v)}`).join(", ")}`}
-              leave={() => {
-                setHover(null);
-              }}
-              title="Bubble matrix with bowed rows"
-              width={width}
-            >
-              <Frame data={data} hover={hover} layout={layout} />
-              {cells.map((d) => {
-                const x = layout.colX(d.c);
-                const y = layout.arcY(d.r, x);
-                const rr = layout.radius(d.v);
-                const isTop = topIds.has(d.id);
+            <div className="relative">
+              <ChartSvg
+                height={svgH}
+                label={`Matrix of ${data.rows.length} by ${data.cols.length}. Largest: ${ranked.map((d) => `${data.rows[d.r]} in ${data.cols[d.c]} ${format(d.v)}`).join(", ")}`}
+                leave={() => {
+                  setHover(null);
+                }}
+                title="Bubble matrix with bowed rows"
+                width={width}
+              >
+                <Frame data={data} hover={hover} layout={layout} />
+                {cells.map((d) => {
+                  const x = layout.colX(d.c);
+                  const y = layout.arcY(d.r, x);
+                  const rr = layout.radius(d.v);
+                  const isTop = topIds.has(d.id);
 
-                return (
-                  <g
-                    className={`transition-opacity ${inCross(d) ? "" : "opacity-50"}`}
-                    key={d.id}
-                    onPointerEnter={() => {
-                      setHover({ c: d.c, r: d.r, x, y: y - rr - 4 });
-                    }}
-                  >
-                    <HitCircle
-                      cx={x}
-                      cy={y}
-                      r={Math.max(rr, layout.colPitch / 2.2)}
-                    />
-                    <circle
-                      className={`pop ${d.id === heroId ? "fill-hero" : "fill-l4"}`}
-                      cx={x}
-                      cy={y}
-                      r={rr}
-                      style={stagger(d.r * 3 + d.c, "dense")}
-                    />
-                    {isTop ? (
-                      <Label
-                        anchor="middle"
-                        className="fade"
-                        voice={d.id === heroId ? "value" : "axis"}
-                        x={x}
-                        y={y - rr - 6}
-                      >
-                        {format(d.v)}
-                      </Label>
-                    ) : null}
-                  </g>
-                );
-              })}
-              <FootNote height={svgH} text={props.unitNote} width={width} />
-            </ChartSvg>
+                  return (
+                    <g
+                      className={`transition-opacity ${inCross(d) ? "" : "opacity-50"}`}
+                      key={d.id}
+                      onPointerEnter={() => {
+                        setHover({ c: d.c, r: d.r, x, y: y - rr - 4 });
+                      }}
+                    >
+                      <HitCircle
+                        cx={x}
+                        cy={y}
+                        r={Math.max(rr, layout.colPitch / 2.2)}
+                      />
+                      <circle
+                        className={`pop ${d.id === heroId ? "fill-hero" : "fill-l4"}`}
+                        cx={x}
+                        cy={y}
+                        r={rr}
+                        style={stagger(d.r * 3 + d.c, "dense")}
+                      />
+                      {isTop ? (
+                        <Label
+                          anchor="middle"
+                          className="fade"
+                          voice={d.id === heroId ? "value" : "axis"}
+                          x={x}
+                          y={y - rr - 6}
+                        >
+                          {format(d.v)}
+                        </Label>
+                      ) : null}
+                    </g>
+                  );
+                })}
+                <FootNote height={svgH} text={props.unitNote} width={width} />
+              </ChartSvg>
+              {hover === null ? null : (
+                <Tooltip x={hover.x} y={hover.y}>
+                  <TipText
+                    facts={[
+                      data.cols[hover.c],
+                      `${format(data.values[hover.r][hover.c])} ${noun}`.trim(),
+                    ]}
+                    lead={data.rows[hover.r]}
+                  />
+                </Tooltip>
+              )}
+            </div>
           </>
         );
       }}

@@ -1,3 +1,4 @@
+import { ticks } from "d3-array";
 import { scaleRadial } from "d3-scale";
 import type { ScaleRadial } from "d3-scale";
 import { arc, pie } from "d3-shape";
@@ -15,11 +16,12 @@ import { DotRing, Hatch } from "../texture";
 import { paint, useTextureIds } from "../texture-ids";
 import { noteSpace, ranks, sansWidth, stagger } from "../util";
 import type { SliceDatum } from "./big-slice.data";
+import { plain } from "./util-a";
 
 interface BigSliceProps extends NoteProps {
   data: SliceDatum[];
   height?: number;
-  /** Intensity values for the reference rings. */
+  /** Intensity values for the reference rings; round steps by default. */
   rings?: number[];
   /** Labels for the reference rings. */
   ringFormat?: (v: number) => string;
@@ -27,6 +29,8 @@ interface BigSliceProps extends NoteProps {
   formatShare?: (v: number) => string;
   /** Formats an intensity value. */
   format?: (v: number) => string;
+  /** What a share is of, in the tooltip, e.g. "adults". */
+  noun?: string;
   /** Words after the intensity in the tooltip, e.g. "a day". */
   intensityLabel?: string;
   /** Index of the slice to draw in the hero colour. */
@@ -51,7 +55,7 @@ interface SliceProps {
   i: number;
   labelRadius: number;
   narrow: boolean;
-  onEnter: (x: number, y: number) => void;
+  onEnter: () => void;
   r: ScaleRadial<number, number>;
   shareText: string;
   slice: PieArcDatum<SliceDatum>;
@@ -61,21 +65,14 @@ interface SliceProps {
 
 const pct = (v: number) => `${Math.round(v)}%`;
 
-const minutes = (v: number) => {
-  const total = Math.round(v);
-
-  return total < 60
-    ? `${total}m`
-    : `${Math.floor(total / 60)}h ${String(total % 60).padStart(2, "0")}m`;
-};
-
-const ringHours = (v: number) => `${v / 60}h`;
-
 const TAU = Math.PI * 2;
 
 /** Space between a slice's name and its figures, and the label's offset past the pie. */
 const LABEL_SPACE = 6;
 const LABEL_OFFSET = 14;
+
+/** Height the tip takes under the pie, px. */
+const TIP_BAND = 44;
 
 /** Angular distance from 12 o'clock. */
 const fromTop = (a: number) => Math.min(a % TAU, TAU - (a % TAU));
@@ -309,10 +306,7 @@ const Slice = (p: SliceProps) => {
     <DimGroup
       dim={p.dim}
       onPointerEnter={() => {
-        p.onEnter(
-          cx + Math.sin(mid) * ro * 0.7,
-          cy - Math.cos(mid) * ro * 0.7 - 8
-        );
+        p.onEnter();
       }}
     >
       <path
@@ -409,7 +403,7 @@ const RingGuides = (p: { rings: RingGuide[] }) => (
 );
 
 /**
- * G13 Free time. A pie where the angle is the share and the radius is
+ * G13 A pie where the angle is the share and the radius is
  * the intensity. Radius runs on a radial (square-root) scale so slice area
  * stays honest. Evenly dotted 1px rings mark the intensity scale; the most
  * intense slice (or the highlight) is solid ink, the rest hatched on paper
@@ -418,10 +412,11 @@ const RingGuides = (p: { rings: RingGuide[] }) => (
 export const BigSlice = (props: BigSliceProps) => {
   const { data } = props;
   const height = props.height ?? 400;
-  const rings = props.rings ?? [240, 360];
+  const peak = Math.max(...data.map((d) => d.intensity));
+  const rings = props.rings ?? ticks(0, peak, 3).filter((t) => t > 0);
   const fmtShare = props.formatShare ?? pct;
-  const format = props.format ?? minutes;
-  const ringFormat = props.ringFormat ?? ringHours;
+  const format = props.format ?? plain;
+  const ringFormat = props.ringFormat ?? format;
   const hover = useHover<number>();
   const rank = ranks(data.map((d) => d.intensity));
   const heroIndex = props.highlight ?? rank.indexOf(0);
@@ -440,7 +435,7 @@ export const BigSlice = (props: BigSliceProps) => {
           <Tooltip x={hover.at.x} y={hover.at.y}>
             <TipText
               facts={[
-                `${shareOf(data[hover.at.key])} of adults`,
+                `${shareOf(data[hover.at.key])} of ${props.noun ?? "the total"}`,
                 `${format(data[hover.at.key].intensity)}${suffix}`,
               ]}
               lead={data[hover.at.key].label}
@@ -483,11 +478,15 @@ export const BigSlice = (props: BigSliceProps) => {
         const inner = outer * 0.24;
         const centre = { cx, cy: 28 + outer };
 
-        // Narrow screens: the pie is width-bound, so trim the unused height.
+        // Narrow screens: the pie is width-bound, so trim the unused height,
+        // keeping a band under the labels for the tip.
         const svgH = Math.min(
           height,
-          Math.round(centre.cy + outer + 34 + bottom)
+          Math.round(centre.cy + outer + 34 + bottom + (narrow ? TIP_BAND : 0))
         );
+
+        // The tip goes under the pie, clear of every wedge.
+        const tipY = narrow ? svgH : centre.cy + outer + TIP_BAND;
 
         const r = scaleRadial().domain([0, max]).range([inner, outer]);
         const guides = ringGuides(rings, slices, r, ringFormat);
@@ -521,7 +520,9 @@ export const BigSlice = (props: BigSliceProps) => {
                   i={i}
                   labelRadius={r(rings.at(-1) ?? max)}
                   narrow={narrow}
-                  onEnter={hover.showAt(i)}
+                  onEnter={() => {
+                    hover.show(i, centre.cx, tipY);
+                  }}
                   r={r}
                   shareText={shareOf(s.data)}
                   slice={s}
