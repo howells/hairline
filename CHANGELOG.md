@@ -1,5 +1,36 @@
 # @howells/hairline
 
+## 0.6.0
+
+### Minor Changes
+
+- d1e02b9: Every chart's data is required. The charts outside the registry used to draw the gallery's own data when `data` (or `nodes`, `links`, `cells`, `feed`) was missing, so a host with an undefined payload showed someone else's numbers. They no longer do, and the package no longer carries that data into a bundle.
+  
+  `note`, the old name for `unitNote`, is gone. Rename it.
+- dc58e76: `drawers[kind](payload)` from `@howells/hairline/draw` now throws a `ChartValidationError` carrying the payload's `issues` (path, pointer, code and message for each), instead of a plain `Error` with the issues joined into its message. The message text is unchanged.
+- 163b1f2: Charts print only what they are given. Units, nouns, periods and labels that belonged to the gallery's data ("%", "$", "MPs", "k moves") are no longer built in: values default to plain grouped numbers, and each chart takes `format`, `unit`, `noun`, `labels` or `periods` where it needs words. Most charts also take `title`, their accessible name.
+  
+  `Violin`'s `unit` is now the unit of what it measures; what is counted is `noun`. If you passed `unit` to `Violin`, rename it.
+  
+  Props that drew nothing are gone: `aside`, `notes`, `events` and `annotation` on the barcode, almanac and calendar charts.
+- 163b1f2: `PlumbScatter` prints both scales: quiet gridlines with y's values, and x's values along the floor. `xLabels` still names x's two ends in words, now instead of its values. "Low", "High" and "Higher ↑" are no longer printed by default. Points' names keep off each other.
+  
+  `DumbbellQueue` takes `labels`, the names of its two dots (`["2019", "2025"]`), and draws a key for them.
+  
+  `HairlineLine` prints the opening date. Marks that step back behind a hero or a target are a step darker, so they show in Dark.
+- dd5bb21: Slope takes `alert` ("rise", "fall" or "none"), as DumbbellQueue does: which direction of change is bad news. Its biggest change is drawn in the alert colour and the other direction's biggest in the hero colour. It defaults to "rise", which is how Slope already drew, so set "fall" for a measure where rising is good, such as visits or revenue.
+- be115e4: Slope takes `unitNote`, the in-plot key the other charts already take, so a JSON payload can name its unit. It prints under the plot, and the columns stop above it. The gallery's range-dots chart now shows real data: 2023 e-cigarette use from the CDC's BRFSS, with 95% intervals.
+- d1e02b9: Tips keep off the words a chart prints: one that would cover a label steps to the side of its mark. `placeClear` in the kit is the arithmetic. Records dropped back by a hover stay at half strength, so their names and values can still be read. `Facets` no longer leaves one panel alone on its last row where a column fewer fills the grid.
+
+### Patch Changes
+
+- ab1c2d6: Move shared chart tooltips with transforms while retaining their existing glide for pointer input, and place keyboard tooltips instantly. Make scripted travel follow the same cubic-bezier as the CSS travel token.
+- 9329208: Internal: linted with @howells/lint 3.10.2. Settle and playback timers keep their state in refs rather than reassigning render-time locals; no change to what charts draw.
+- 0d0b791: `BarRace` moves smoothly. Values flow through the periods instead of stopping at each one, bars grow by fractions of a pixel, and an overtake keeps its speed when the order changes again. A new leader's ink fades in, and seeking or replaying glides instead of cutting.
+- d04a5b5: HairlineLine and HairlineArea print values to the precision of their value axis when no `format` is given. On an axis labelled 7.5, 7.75, 8, a reading of 7.81 now prints "7.81" beside its dot and in the description and table, where it printed "8". The internal daily grid's `wholeNumbers` prop is gone; the grid takes the chart's format.
+  
+  HairlineArea staggers its entry stem by stem rather than by day, so a year of monthly stems settles in about 1.5 seconds instead of 6.
+
 ## 0.5.0
 
 ### Minor Changes
