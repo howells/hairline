@@ -11,13 +11,12 @@ import { HRule } from "../rules";
 import { ChartSvg } from "../svg";
 import { Label } from "../text";
 import { TEXTURE_PITCH, paint } from "../texture-ids";
-import { noteSpace, sansWidth, stagger, noteOf } from "../util";
-import { hourglassDemo } from "./hourglass-stream.data";
+import { noteSpace, sansWidth, stagger } from "../util";
 import type { StageDatum } from "./hourglass-stream.data";
 import { vCurve } from "./util-b";
 
 interface HourglassStreamProps extends NoteProps {
-  data?: StageDatum[];
+  data: StageDatum[];
   height?: number;
   format?: (v: number) => string;
   /** Index of the stage drawn in the hero colour. Defaults to the last. */
@@ -236,7 +235,7 @@ const StepGradients = (props: {
  * leader running into that step's fan.
  */
 export const HourglassStream = (props: HourglassStreamProps) => {
-  const data = props.data ?? hourglassDemo;
+  const { data } = props;
   const height = props.height ?? 470;
   const format = props.format ?? fmtInt;
   const hover = useHover<number>();
@@ -272,7 +271,7 @@ export const HourglassStream = (props: HourglassStreamProps) => {
                 top -
                 h / 2 -
                 12 -
-                noteSpace(noteOf(props), noteW, 24)) /
+                noteSpace(props.unitNote, noteW, 24)) /
               (data.length - 1)
             : 0;
 
@@ -331,7 +330,7 @@ export const HourglassStream = (props: HourglassStreamProps) => {
                 </DimGroup>
               ))}
               <PlotNote
-                text={noteOf(props)}
+                text={props.unitNote}
                 width={noteW}
                 x={cx}
                 y={height - 6}

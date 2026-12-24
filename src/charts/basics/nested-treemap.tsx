@@ -11,12 +11,11 @@ import { Label } from "../text";
 import { Hatch, PlateLabel, Rules, Stipple } from "../texture";
 import { paint, useTextureIds } from "../texture-ids";
 import { sansWidth, stagger, sum } from "../util";
-import { nestedTreemapDemo } from "./nested-treemap.data";
 import type { TreemapGroup } from "./nested-treemap.data";
 import { maxIndex } from "./util-b";
 
 interface NestedTreemapProps {
-  data?: TreemapGroup[];
+  data: TreemapGroup[];
   /** Formats a leaf's value, bare: the chart's name carries the unit. */
   format?: (v: number) => string;
   height?: number;
@@ -303,7 +302,7 @@ const TileMark = (props: {
  * ink.
  */
 export const NestedTreemap = (props: NestedTreemapProps) => {
-  const data = props.data ?? nestedTreemapDemo;
+  const { data } = props;
   const height = props.height ?? 420;
   const format = props.format ?? fmtInt;
   const hover = useHover<string>();

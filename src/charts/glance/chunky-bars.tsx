@@ -11,13 +11,12 @@ import { ChartSvg } from "../svg";
 import { Label } from "../text";
 import { Hatch } from "../texture";
 import { paint, useTextureIds } from "../texture-ids";
-import { noteSpace, stagger, noteOf } from "../util";
-import { chunkyBarsDemo } from "./chunky-bars.data";
+import { noteSpace, stagger } from "../util";
 import type { ChunkyDatum } from "./chunky-bars.data";
 import { rankTones } from "./util-a";
 
 interface ChunkyBarsProps extends NoteProps {
-  data?: ChunkyDatum[];
+  data: ChunkyDatum[];
   height?: number;
   format?: (v: number) => string;
   /** Footnote under the labels. */
@@ -60,7 +59,7 @@ const defaultFormat = (v: number) => `£${(v / 100).toFixed(2)}`;
  * 1px outline.
  */
 export const ChunkyBars = (props: ChunkyBarsProps) => {
-  const data = props.data ?? chunkyBarsDemo;
+  const { data } = props;
   const height = props.height ?? 400;
   const format = props.format ?? defaultFormat;
   const hover = useHover<number>();
@@ -92,7 +91,7 @@ export const ChunkyBars = (props: ChunkyBarsProps) => {
         const narrow = width < 460;
 
         const m = {
-          bottom: 34 + noteSpace(noteOf(props), width - 16, 18),
+          bottom: 34 + noteSpace(props.unitNote, width - 16, 18),
           left: 8,
           right: 8,
           top: 40,
@@ -170,7 +169,7 @@ export const ChunkyBars = (props: ChunkyBarsProps) => {
               );
             })}
             <HRule x0={m.left} x1={width - m.right} y={floor} />
-            <FootNote height={height} text={noteOf(props)} width={width} />
+            <FootNote height={height} text={props.unitNote} width={width} />
           </ChartSvg>
         );
       }}

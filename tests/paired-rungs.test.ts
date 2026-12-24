@@ -15,7 +15,7 @@ const data = [
   { current: 0.5, label: "Education and public", previous: 7.5 },
 ];
 
-const render = (props: ComponentProps<typeof PairedRungs>) =>
+const render = (props: Omit<ComponentProps<typeof PairedRungs>, "data">) =>
   renderToString(createElement(PairedRungs, { data, unit: 2, ...props }));
 
 const svgHeight = (html: string) =>

@@ -13,13 +13,12 @@ import { ChartSvg } from "../svg";
 import { Label } from "../text";
 import { Hatch, Stipple } from "../texture";
 import { paint, useTextureIds } from "../texture-ids";
-import { noteSpace, stagger, noteOf } from "../util";
-import { divergingBarDemo } from "./diverging-bar.data";
+import { noteSpace, stagger } from "../util";
 import type { DivergingDatum } from "./diverging-bar.data";
 import { labelRoom } from "./util-a";
 
 interface DivergingBarProps extends NoteProps {
-  data?: DivergingDatum[];
+  data: DivergingDatum[];
   height?: number;
   format?: (v: number) => string;
   /** Draw losses in the alert colour instead of a light ladder tone. */
@@ -189,7 +188,7 @@ const fillOf = (
  * ends are squared with a 2px corner.
  */
 export const DivergingBar = (props: DivergingBarProps) => {
-  const data = props.data ?? divergingBarDemo;
+  const { data } = props;
   const height = props.height ?? 340;
   const format = props.format ?? defaultFormat;
   const hover = useHover<number>();
@@ -231,7 +230,7 @@ export const DivergingBar = (props: DivergingBarProps) => {
         );
 
         const m = {
-          bottom: 4 + noteSpace(noteOf(props), width - 16, 24),
+          bottom: 4 + noteSpace(props.unitNote, width - 16, 24),
           left: labelW + 16,
           right: 40,
           top: 4,
@@ -294,7 +293,7 @@ export const DivergingBar = (props: DivergingBarProps) => {
               );
             })}
             <VRule x={x(0)} y0={m.top} y1={height - m.bottom} />
-            <FootNote height={height} text={noteOf(props)} width={width} />
+            <FootNote height={height} text={props.unitNote} width={width} />
           </ChartSvg>
         );
       }}

@@ -13,7 +13,6 @@ import { Label } from "../text";
 import { DotRing, Hatch, PlateLabel } from "../texture";
 import { paint, useTextureIds } from "../texture-ids";
 import { stagger } from "../util";
-import { signupMonthsDemo } from "./radial-year.data";
 import type { MonthValue } from "./radial-year.data";
 import { angleOf, fmtRing, polar } from "./year-geometry";
 import { YearKey } from "./year-key";
@@ -181,11 +180,11 @@ const Trace = (props: DialProps & { peak: number }) => {
  * evenly dotted rings; the peak month is the single ink mark, with its value.
  */
 export const RadialYear = (props: {
-  data?: MonthValue[];
+  data: MonthValue[];
   /** Draw one month large above the chart, its parts named (default true). */
   glyphKey?: boolean;
 }) => {
-  const data = props.data ?? signupMonthsDemo;
+  const { data } = props;
   const hover = useHover<number>();
   const hatch = useTextureIds("year")("hatch");
   const values = data.map((d) => d.value);

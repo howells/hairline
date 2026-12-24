@@ -3,7 +3,6 @@ import type { CSSProperties } from "react";
 import { mulberry32 } from "../lib/random";
 import { INTER_METRICS, textWidth } from "../schema/metrics";
 import type { FontMetrics } from "../schema/metrics";
-import type { NoteNames } from "../schema/options";
 import type { StaggerTier } from "./motion";
 
 /*
@@ -65,11 +64,12 @@ export const stagger = (i: number, tier?: StaggerTier): CSSProperties =>
     : { "--hl-i": i, "--hl-stagger": `var(--hl-stagger-${tier})` };
 
 /**
- * The default hover: the hovered record stays, the rest drop to 30%.
+ * The default hover: the hovered record stays, the rest drop to half, where
+ * their words can still be read against it.
  * Put it on every hoverable record group, dimmed or not, so it transitions.
  */
 export const dimClass = (dim: boolean): string =>
-  dim ? "opacity-30 transition-opacity" : "transition-opacity";
+  dim ? "opacity-50 transition-opacity" : "transition-opacity";
 
 /** Rank of each value, 0 = largest (or smallest when `ascending`). */
 export const ranks = (values: readonly number[], ascending = false) => {
@@ -201,12 +201,6 @@ export const wrapWords = (
 
   return lines;
 };
-
-/**
- * A chart's in-plot note: `unitNote`, else the deprecated `note` it replaces.
- * The one place the old name is read.
- */
-export const noteOf = (props: NoteNames) => props.unitNote ?? props.note;
 
 /** The most rungs one bar, or one gap, ever draws. */
 const MAX_RUNGS = 500;

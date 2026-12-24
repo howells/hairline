@@ -9,12 +9,11 @@ import { FootNote } from "../plot-note";
 import { ChartSvg } from "../svg";
 import { Label } from "../text";
 import { PixelLine } from "../texture";
-import { clamp, noteSpace, sansWidth, stagger, noteOf } from "../util";
-import { dotCascadeDemo } from "./dot-cascade.data";
+import { clamp, noteSpace, sansWidth, stagger } from "../util";
 import type { DotCascadeDatum } from "./dot-cascade.data";
 
 interface DotCascadeProps extends NoteProps {
-  data?: DotCascadeDatum[];
+  data: DotCascadeDatum[];
   /** Puzzles per tick. */
   unit?: number;
   /** Sort ascending (the staircase). Default true. */
@@ -181,7 +180,7 @@ const Column = ({
  * ranking reads as a staircase. A 2px cap tops each column, its value above.
  */
 export const DotCascade = (props: DotCascadeProps) => {
-  const raw = props.data ?? dotCascadeDemo;
+  const raw = props.data;
 
   const data =
     props.sort === false ? raw : raw.toSorted((a, b) => a.value - b.value);
@@ -214,7 +213,7 @@ export const DotCascade = (props: DotCascadeProps) => {
           height,
           counts,
           data.map((d) => d.label),
-          noteSpace(noteOf(props), width - 16, 20)
+          noteSpace(props.unitNote, width - 16, 20)
         );
 
         const fx0 = layout.colX(0) - layout.pitch * 0.7;
@@ -254,7 +253,7 @@ export const DotCascade = (props: DotCascadeProps) => {
             )}
             <FootNote
               height={layout.height}
-              text={noteOf(props)}
+              text={props.unitNote}
               width={width}
             />
           </ChartSvg>

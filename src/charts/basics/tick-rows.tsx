@@ -6,21 +6,13 @@ import { FootNote } from "../plot-note";
 import { HRule } from "../rules";
 import { ChartSvg } from "../svg";
 import { Label } from "../text";
-import {
-  NOTE_LINE,
-  hasText,
-  noteLines,
-  stagger,
-  noteOf,
-  wrapWords,
-} from "../util";
+import { NOTE_LINE, hasText, noteLines, stagger, wrapWords } from "../util";
 import { RUNG } from "./rung-geometry";
-import { tickRowsDemo } from "./tick-rows.data";
 import type { CountDatum } from "./tick-rows.data";
 import { inkWidth, maxIndex } from "./util-b";
 
 interface TickRowsProps extends NoteProps {
-  data?: CountDatum[];
+  data: CountDatum[];
   /** Units per tick. */
   unit?: number;
   height?: number;
@@ -179,10 +171,10 @@ const Row = ({
  * tally, on a faint track with the count at the end. The leading row is ink.
  */
 export const TickRows = (props: TickRowsProps) => {
-  const data = props.data ?? tickRowsDemo;
+  const { data } = props;
   const unit = props.unit ?? 1;
   const format = props.format ?? String;
-  const hasNote = hasText(noteOf(props));
+  const hasNote = hasText(props.unitNote);
   const baseHeight = props.height ?? data.length * 66 + (hasNote ? 56 : 24);
   const hover = useHover<number>();
   const label = data.map((d) => `${d.label} ${format(d.value)}`).join(", ");
@@ -233,7 +225,7 @@ export const TickRows = (props: TickRowsProps) => {
 
         const span = (slots - 1) * pitch + 2;
         const track = slots * pitch;
-        const notes = noteLines(noteOf(props), width - 24);
+        const notes = noteLines(props.unitNote, width - 24);
         const height = baseHeight + Math.max(0, notes.length - 1) * NOTE_LINE;
         const pitchY = (baseHeight - (hasNote ? 56 : 24)) / data.length;
 
@@ -275,7 +267,7 @@ export const TickRows = (props: TickRowsProps) => {
             <FootNote
               gutter={12}
               height={height}
-              text={noteOf(props)}
+              text={props.unitNote}
               width={width}
             />
           </ChartSvg>

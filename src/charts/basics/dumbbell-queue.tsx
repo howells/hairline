@@ -21,7 +21,7 @@ import { HRule } from "../rules";
 import { chartTable, plotOptions, scoped } from "../shared-options";
 import { ChartSvg } from "../svg";
 import { Label } from "../text";
-import { stagger, noteOf, countingUnit } from "../util";
+import { stagger, countingUnit } from "../util";
 import { buildLayout, describe, reactKeys, summary } from "./before-after";
 import type { Layout, SideLabels } from "./before-after";
 import { maxIndex } from "./util-b";
@@ -287,7 +287,7 @@ const DumbbellSvg = ({
     width,
     height,
     data,
-    noteOf(props) !== undefined,
+    props.unitNote !== undefined,
     sideLabels(format),
     36,
     props.metrics,
@@ -310,7 +310,7 @@ const DumbbellSvg = ({
 
   const [lowEnd, highEnd] = layout.x.domain();
   const ends = props.ends ?? [format(lowEnd), format(highEnd)];
-  const endsY = height - (noteOf(props) === undefined ? 10 : 40);
+  const endsY = height - (props.unitNote === undefined ? 10 : 40);
   // At a narrow width a rung per unit would pack the gaps solid, so the
   // rungs count in the next round multiple that gives the biggest change's
   // rungs air; a gap too short for its rungs then draws none.
@@ -380,7 +380,7 @@ const DumbbellSvg = ({
       <FootNote
         height={height}
         metrics={props.metrics}
-        text={noteOf(props)}
+        text={props.unitNote}
         width={width}
       />
     </ChartSvg>

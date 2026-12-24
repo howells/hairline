@@ -10,14 +10,13 @@ import { ChartSvg } from "../svg";
 import { Label } from "../text";
 import { Hatch, PlateLabel } from "../texture";
 import { TEXTURE_PITCH, paint, useTextureIds } from "../texture-ids";
-import { noteSpace, stagger, noteOf } from "../util";
-import { rankStripDemo } from "./rank-strip.data";
+import { noteSpace, stagger } from "../util";
 import type { RankSeries, RankStripData } from "./rank-strip.data";
 import { textWidth } from "./util-a";
 import { ladderStep } from "./util-b";
 
 interface RankStripProps extends NoteProps {
-  data?: RankStripData;
+  data: RankStripData;
   /** Overrides the natural height (which follows the cell size). */
   height?: number;
   /** Label of the hero entity; defaults to the biggest climber. */
@@ -213,7 +212,7 @@ const headerOf = (periods: string[]) =>
  * row.
  */
 export const RankStrip = (props: RankStripProps) => {
-  const data = props.data ?? rankStripDemo;
+  const { data } = props;
   const nP = data.periods.length;
   const nS = data.series.length;
   const maxRank = Math.max(...data.series.flatMap((s) => s.ranks));
@@ -291,7 +290,7 @@ export const RankStrip = (props: RankStripProps) => {
             nS * cell +
             rowGap * (nS - 1) +
             10 +
-            noteSpace(noteOf(props), width - 16, 34);
+            noteSpace(props.unitNote, width - 16, 34);
 
         return (
           <ChartSvg
@@ -343,7 +342,7 @@ export const RankStrip = (props: RankStripProps) => {
                 y={top + i * (cell + rowGap)}
               />
             ))}
-            <FootNote height={height} text={noteOf(props)} width={width} />
+            <FootNote height={height} text={props.unitNote} width={width} />
           </ChartSvg>
         );
       }}

@@ -19,7 +19,7 @@ import { scoped, chartTable, plotOptions } from "../shared-options";
 import { ChartSvg } from "../svg";
 import { Stipple } from "../texture";
 import { paint, useTextureIds } from "../texture-ids";
-import { stagger, noteOf } from "../util";
+import { stagger } from "../util";
 import { DayStems, HeroMark, MonthAxis } from "./area-marks";
 import {
   edgesOf,
@@ -511,7 +511,7 @@ const HairlineAreaPlot = (props: HairlineAreaProps) => {
             height={props.height ?? 440}
             maxWidth={props.maxWidth ?? 640}
             metrics={props.metrics}
-            note={noteOf(props)}
+            note={props.unitNote}
             notes={notes}
             readings={readings}
             references={props.references}

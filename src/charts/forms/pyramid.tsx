@@ -11,12 +11,12 @@ import { Label } from "../text";
 import { Hatch } from "../texture";
 import { paint, useTextureIds } from "../texture-ids";
 import { sansWidth, stagger } from "../util";
-import { pyramidDemo, pyramidSides } from "./pyramid.data";
+import { pyramidSides } from "./pyramid.data";
 import type { PyramidDatum } from "./pyramid.data";
 
 interface PyramidProps {
   /** One band each, from the top down. */
-  data?: PyramidDatum[];
+  data: PyramidDatum[];
   /** How a value prints. */
   format?: (v: number) => string;
   /** Fixed height in px. Without it the chart is as tall as its rows need. */
@@ -119,7 +119,7 @@ const Band = (p: BandProps) => {
  * under them.
  */
 export const Pyramid = (props: PyramidProps) => {
-  const data = props.data ?? pyramidDemo;
+  const { data } = props;
   const sides = props.sides ?? pyramidSides;
   const format = props.format ?? String;
   const height = props.height ?? TOP + ROW * data.length + NAMES;

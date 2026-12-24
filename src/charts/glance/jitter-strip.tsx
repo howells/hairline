@@ -16,13 +16,12 @@ import { FootNote } from "../plot-note";
 import { VRule } from "../rules";
 import { ChartSvg } from "../svg";
 import { Label } from "../text";
-import { noteSpace, stagger, noteOf } from "../util";
-import { jitterStripDemo } from "./jitter-strip.data";
+import { noteSpace, stagger } from "../util";
 import type { JitterGroup } from "./jitter-strip.data";
 import { labelRoom, textWidth } from "./util-a";
 
 interface JitterStripProps extends NoteProps {
-  data?: JitterGroup[];
+  data: JitterGroup[];
   height?: number;
   format?: (v: number) => string;
   /** Axis caption, e.g. "days after 21 March". */
@@ -247,7 +246,7 @@ const Band = (p: BandProps) => {
  * 2px ink tick; every other median is a quiet 2px rule.
  */
 export const JitterStrip = (props: JitterStripProps) => {
-  const data = props.data ?? jitterStripDemo;
+  const { data } = props;
   const height = props.height ?? 420;
   const format = props.format ?? plain;
   const unit = props.unit ?? "record";
@@ -298,7 +297,7 @@ export const JitterStrip = (props: JitterStripProps) => {
         const ticks = gridTicks(max);
 
         const m = {
-          bottom: 40 + noteSpace(noteOf(props), width - 16, 16),
+          bottom: 40 + noteSpace(props.unitNote, width - 16, 16),
           // Room for the longest group name.
           left: labelRoom(data.map((d) => d.label)) + 10,
           // Half the last tick label hangs past its gridline.
@@ -365,7 +364,7 @@ export const JitterStrip = (props: JitterStripProps) => {
                 x={x}
               />
             ))}
-            <FootNote height={height} text={noteOf(props)} width={width} />
+            <FootNote height={height} text={props.unitNote} width={width} />
           </ChartSvg>
         );
       }}

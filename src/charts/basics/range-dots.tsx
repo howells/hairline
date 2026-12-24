@@ -15,7 +15,7 @@ import { HRule, VGrid, VRule } from "../rules";
 import { chartTable, plotOptions, scoped } from "../shared-options";
 import { ChartSvg } from "../svg";
 import { Label } from "../text";
-import { noteOf, noteSpace, sansWidth, stagger } from "../util";
+import { noteSpace, sansWidth, stagger } from "../util";
 
 /** Margin kept between the ink and the svg edge, px. */
 const EDGE = 2;
@@ -84,7 +84,7 @@ const layoutOf = (
   const axisY = Math.round(
     size.height -
       SCALE_ROOM -
-      noteSpace(noteOf(props), size.width - 16, 20, props.metrics)
+      noteSpace(props.unitNote, size.width - 16, 20, props.metrics)
   );
 
   return {
@@ -312,7 +312,7 @@ const RangeSvg = ({
           <FootNote
             height={height}
             metrics={props.metrics}
-            text={noteOf(props)}
+            text={props.unitNote}
             width={width}
           />
         </ChartSvg>
@@ -344,7 +344,7 @@ const RangeDotsPlot = (props: RangeDotsProps) => {
     TOP +
       data.length * ROW +
       SCALE_ROOM +
-      noteSpace(noteOf(props), 480, 20, props.metrics);
+      noteSpace(props.unitNote, 480, 20, props.metrics);
 
   const cover =
     props.coverage === undefined

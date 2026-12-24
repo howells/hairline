@@ -15,10 +15,9 @@ import { ChartSvg } from "../svg";
 import { Label } from "../text";
 import { Hatch } from "../texture";
 import { paint, useTextureIds } from "../texture-ids";
-import { noteSpace, sansWidth, stagger, noteOf } from "../util";
+import { noteSpace, sansWidth, stagger } from "../util";
 import { ControlSlot } from "./control-slot";
 import { placeNames } from "./scatter-labels";
-import { scatterMorphDemo } from "./scatter-morph.data";
 import type { MorphDatum } from "./scatter-morph.data";
 import {
   blendPts,
@@ -33,7 +32,7 @@ import type { Pt } from "./util-a";
 import { CONTROL_SLOT_H } from "./util-b";
 
 interface ScatterMorphProps extends NoteProps {
-  data?: MorphDatum[];
+  data: MorphDatum[];
   height?: number;
   format?: (v: number) => string;
   /** Axis names for the scatter view. */
@@ -652,7 +651,7 @@ const MorphPlot = (p: MorphPlotProps) => {
  * continuous engraved screen.
  */
 export const ScatterMorph = (props: ScatterMorphProps) => {
-  const data = props.data ?? scatterMorphDemo;
+  const { data } = props;
   const height = props.height ?? 380;
   const format = props.format ?? defaultFormat;
   const fx = props.formatX ?? defaultFx;
@@ -689,7 +688,7 @@ export const ScatterMorph = (props: ScatterMorphProps) => {
             fx={fx}
             fy={fy}
             height={height}
-            note={noteOf(props)}
+            note={props.unitNote}
             order={order}
             reduced={reduced}
             shown={shown}

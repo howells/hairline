@@ -1,8 +1,3 @@
-// @vitest-environment jsdom
-// Seam 1: ribbons that show direction. Each ribbon of a chord ring, a sankey
-// and a funnel paints with one gradient of the ink from its source to its
-// target, dark at the start; the flows that lead are drawn as they are and the
-// rest pushed back; and no gradient id is shared between charts on a page.
 import { AggregateSankey, ChordRing, HourglassStream } from "@howells/hairline";
 import { chord } from "d3-chord";
 import { createElement } from "react";
@@ -10,6 +5,12 @@ import { renderToString } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 
 import { sharedWorkDemo } from "../src/charts/forms/chord-ring.data";
+// @vitest-environment jsdom
+// Seam 1: ribbons that show direction. Each ribbon of a chord ring, a sankey
+// and a funnel paints with one gradient of the ink from its source to its
+// target, dark at the start; the flows that lead are drawn as they are and the
+// rest pushed back; and no gradient id is shared between charts on a page.
+import { hourglassDemo } from "../src/charts/lupi/hourglass-stream.data";
 import { mount, stubBrowser } from "./measured";
 
 stubBrowser();
@@ -113,7 +114,10 @@ describe("every ribbon is one gradient of the ink, dark at the source", () => {
   });
 
   it("funnel: one vertical gradient per step, the hero step led", async () => {
-    const host = await mount(createElement(HourglassStream, {}));
+    const host = await mount(
+      createElement(HourglassStream, { data: hourglassDemo })
+    );
+
     const list = gradients(host);
     expect(list.length).toBeGreaterThan(1);
     checkAll(list);
@@ -144,7 +148,10 @@ describe("every ribbon is one gradient of the ink, dark at the source", () => {
   });
 
   it("chord ring: the focused group's ribbons are gradients, and a ribbon runs from the goods to the partner that bought them", async () => {
-    const host = await mount(createElement(ChordRing, {}));
+    const host = await mount(
+      createElement(ChordRing, { data: sharedWorkDemo })
+    );
+
     const list = gradients(host);
     const pairs = chord()(sharedWorkDemo.matrix).length;
     expect(list).toHaveLength(pairs);
@@ -167,8 +174,8 @@ describe("gradient ids are unique per chart instance", () => {
       createElement(
         "div",
         null,
-        createElement(ChordRing, { key: "a" }),
-        createElement(ChordRing, { key: "b" })
+        createElement(ChordRing, { data: sharedWorkDemo, key: "a" }),
+        createElement(ChordRing, { data: sharedWorkDemo, key: "b" })
       )
     );
 
@@ -182,9 +189,9 @@ describe("gradient ids are unique per chart instance", () => {
       createElement(
         "div",
         null,
-        createElement(HourglassStream, { key: "a" }),
-        createElement(ChordRing, { key: "b" }),
-        createElement(HourglassStream, { key: "c" })
+        createElement(HourglassStream, { data: hourglassDemo, key: "a" }),
+        createElement(ChordRing, { data: sharedWorkDemo, key: "b" }),
+        createElement(HourglassStream, { data: hourglassDemo, key: "c" })
       )
     );
 
@@ -193,7 +200,10 @@ describe("gradient ids are unique per chart instance", () => {
   });
 
   it("every ribbon's paint resolves to a gradient on the page", async () => {
-    const host = await mount(createElement(ChordRing, {}));
+    const host = await mount(
+      createElement(ChordRing, { data: sharedWorkDemo })
+    );
+
     const own = new Set(idsOf(host));
     expect(painted(host).every((id) => own.has(id))).toBe(true);
   });

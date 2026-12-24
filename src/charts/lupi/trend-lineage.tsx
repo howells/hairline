@@ -16,13 +16,12 @@ import { ChartSvg } from "../svg";
 import { Label } from "../text";
 import { DottedLine } from "../texture";
 import { TEXTURE_PITCH } from "../texture-ids";
-import { noteSpace, stagger, noteOf } from "../util";
-import { trendLineageDemo } from "./trend-lineage.data";
+import { noteSpace, stagger } from "../util";
 import type { LineageDatum } from "./trend-lineage.data";
 import { byStep } from "./util-b";
 
 interface TrendLineageProps extends NoteProps {
-  data?: LineageDatum[];
+  data: LineageDatum[];
   /** First and last year on the axis; defaults to the data's span. */
   years?: [number, number];
   height?: number;
@@ -245,7 +244,7 @@ const FeatureColumn = ({
  * at a small dot where it was dropped. The oldest area in use is the hero.
  */
 export const TrendLineage = (props: TrendLineageProps) => {
-  const data = props.data ?? trendLineageDemo;
+  const { data } = props;
   const height = props.height ?? 460;
   const hover = useHover<number>();
 
@@ -283,7 +282,7 @@ export const TrendLineage = (props: TrendLineageProps) => {
       {(width) => {
         const m = {
           bottom:
-            (width < 480 ? 84 : 76) + noteSpace(noteOf(props), width - 16, 24),
+            (width < 480 ? 84 : 76) + noteSpace(props.unitNote, width - 16, 24),
           // The year names, then the columns run to the right edge.
           left: 16 + yearW,
           right: 0,
@@ -356,7 +355,7 @@ export const TrendLineage = (props: TrendLineageProps) => {
                   />
                 </DimGroup>
               ))}
-              <FootNote height={height} text={noteOf(props)} width={width} />
+              <FootNote height={height} text={props.unitNote} width={width} />
             </ChartSvg>
             {tip !== undefined && hover.key !== null && (
               <Tooltip x={cx(hover.key)} y={y(tip.shipped) - DOT[size] - 4}>

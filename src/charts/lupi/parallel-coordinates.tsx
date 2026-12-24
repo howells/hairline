@@ -13,8 +13,7 @@ import { ChartSvg } from "../svg";
 import { Label } from "../text";
 import { Hatch, Stipple } from "../texture";
 import { paint, useTextureIds } from "../texture-ids";
-import { noteSpace, sansWidth, stagger, noteOf, wrapWords } from "../util";
-import { parallelDemo } from "./parallel-coordinates.data";
+import { noteSpace, sansWidth, stagger, wrapWords } from "../util";
 import type {
   ParallelAxis,
   ParallelData,
@@ -22,7 +21,7 @@ import type {
 } from "./parallel-coordinates.data";
 
 interface ParallelCoordinatesProps extends NoteProps {
-  data?: ParallelData;
+  data: ParallelData;
   height?: number;
   format?: (v: number) => string;
   /** Name of the entity to draw in ink and label at the end. */
@@ -308,7 +307,7 @@ const statPoints = (
  * dotted at each axis and named.
  */
 export const ParallelCoordinates = (props: ParallelCoordinatesProps) => {
-  const data = props.data ?? parallelDemo;
+  const { data } = props;
   const height = props.height ?? 470;
   const format = props.format ?? ((v: number) => `${v}`);
   const hover = useHover<number>();
@@ -332,7 +331,7 @@ export const ParallelCoordinates = (props: ParallelCoordinatesProps) => {
         const right = (width + blockW) / 2 - edge.r;
         const top = 58;
         const noteW = width - 16 - Math.abs(left + right - width);
-        const bottom = height - (30 + noteSpace(noteOf(props), noteW, 24));
+        const bottom = height - (30 + noteSpace(props.unitNote, noteW, 24));
 
         const ax = (k: number) =>
           left + ((right - left) * k) / Math.max(1, data.axes.length - 1);
@@ -406,7 +405,7 @@ export const ParallelCoordinates = (props: ParallelCoordinatesProps) => {
                 />
               ))}
               <PlotNote
-                text={noteOf(props)}
+                text={props.unitNote}
                 width={noteW}
                 x={(left + right) / 2}
                 y={height - 6}

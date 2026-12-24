@@ -16,15 +16,14 @@ import { ChartSvg } from "../svg";
 import { Label } from "../text";
 import { Hatch } from "../texture";
 import { paint, useTextureIds } from "../texture-ids";
-import { noteSpace, sansWidth, noteOf } from "../util";
-import { barRaceDemo } from "./bar-race.data";
+import { noteSpace, sansWidth } from "../util";
 import type { RaceData, RaceSeries } from "./bar-race.data";
 import { ControlSlot } from "./control-slot";
 import { labelRoom, textWidth } from "./util-a";
 import { CONTROL_SLOT_H } from "./util-b";
 
 interface BarRaceProps extends NoteProps {
-  data?: RaceData;
+  data: RaceData;
   height?: number;
   format?: (v: number) => string;
   /** Milliseconds per period. */
@@ -351,7 +350,7 @@ const margins = (data: RaceData, format: (v: number) => string) => ({
  * under reduced motion.
  */
 export const BarRace = (props: BarRaceProps) => {
-  const data = props.data ?? barRaceDemo;
+  const { data } = props;
   // The plot's share of the height, under the control slot.
   const height = (props.height ?? 460) - CONTROL_SLOT_H;
   const format = props.format ?? millions;
@@ -412,7 +411,7 @@ export const BarRace = (props: BarRaceProps) => {
             .domain([0, Math.max(1, order[0]?.v ?? 1)])
             .range([0, width - m.left - m.right]);
 
-          const svgH = height + noteSpace(noteOf(props), width - 16, 22);
+          const svgH = height + noteSpace(props.unitNote, width - 16, 22);
 
           return (
             <ChartSvg
@@ -461,7 +460,7 @@ export const BarRace = (props: BarRaceProps) => {
                 width={width}
                 y={height - 14}
               />
-              <FootNote height={svgH} text={noteOf(props)} width={width} />
+              <FootNote height={svgH} text={props.unitNote} width={width} />
             </ChartSvg>
           );
         }}

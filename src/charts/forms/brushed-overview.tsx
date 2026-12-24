@@ -20,7 +20,6 @@ import { clamp, weeklyMean } from "../util";
 import { ValueGrid } from "../value-grid";
 import type { Span } from "./brush-math";
 import { BrushStrip } from "./brush-strip";
-import { activeDaysDemo } from "./brushed-overview.data";
 import type { DayValue } from "./brushed-overview.data";
 
 const fmtDay = utcFormat("%a %-d %b");
@@ -249,8 +248,8 @@ const Detail = (props: DetailProps) => {
  * hottest day in ink, read off a right-hand scale. Opens on a two-month
  * window centred on the year's hottest day.
  */
-export const BrushedOverview = (props: { data?: DayValue[] }) => {
-  const data = props.data ?? activeDaysDemo;
+export const BrushedOverview = (props: { data: DayValue[] }) => {
+  const { data } = props;
 
   const mean = weeklyMean(
     data.map((d) => d.value),

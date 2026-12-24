@@ -14,13 +14,12 @@ import { ChartSvg } from "../svg";
 import { Label } from "../text";
 import { CrossHatch, Hatch } from "../texture";
 import { paint, useTextureIds } from "../texture-ids";
-import { stagger, noteOf } from "../util";
-import { tickBoxDemo } from "./tick-box.data";
+import { stagger } from "../util";
 import type { BoxDatum } from "./tick-box.data";
 import { inkWidth } from "./util-b";
 
 interface TickBoxProps extends NoteProps {
-  data?: BoxDatum[];
+  data: BoxDatum[];
   /** "low" (default) puts the lowest median in ink; "high" the highest. */
   darkest?: "high" | "low";
   format?: (v: number) => string;
@@ -294,7 +293,7 @@ const describe = (d: BoxDatum, format: (v: number) => string): string => {
  * `darkest`) is crosshatched in ink, its median an ink rung in a paper gutter.
  */
 export const TickBox = (props: TickBoxProps) => {
-  const data = props.data ?? tickBoxDemo;
+  const { data } = props;
   const height = props.height ?? 400;
   const format = props.format ?? String;
   const hover = useHover<number>();
@@ -326,7 +325,7 @@ export const TickBox = (props: TickBoxProps) => {
           width,
           height,
           data,
-          noteOf(props) !== undefined,
+          props.unitNote !== undefined,
           format,
           props.ticks
         );
@@ -356,7 +355,7 @@ export const TickBox = (props: TickBoxProps) => {
                 onHover={hover.showAt(i)}
               />
             ))}
-            <FootNote height={height} text={noteOf(props)} width={width} />
+            <FootNote height={height} text={props.unitNote} width={width} />
           </ChartSvg>
         );
       }}

@@ -7,15 +7,14 @@ import { FootNote } from "../plot-note";
 import { ChartSvg } from "../svg";
 import { Label } from "../text";
 import { DotRing } from "../texture";
-import { clamp, stagger, noteOf } from "../util";
-import { tickGaugeDemo } from "./tick-gauge.data";
+import { clamp, stagger } from "../util";
 import type { TickGaugeDatum } from "./tick-gauge.data";
 import { polar } from "./util-b";
 
 interface TickGaugeProps extends NoteProps {
   /** Line under the big number; receives the ticks still to come. Defaults to the amount to come. */
   caption?: (remaining: number) => string;
-  data?: TickGaugeDatum;
+  data: TickGaugeDatum;
   /** Formats the raw value and target for the tooltip. */
   format?: (v: number) => string;
   height?: number;
@@ -258,7 +257,7 @@ const HitBands = (props: {
  * The big number says it plainly.
  */
 export const TickGauge = (props: TickGaugeProps) => {
-  const data = props.data ?? tickGaugeDemo;
+  const { data } = props;
   const height = props.height ?? 350;
   const format = props.format ?? String;
   const n = props.ticks ?? 100;
@@ -304,7 +303,7 @@ export const TickGauge = (props: TickGaugeProps) => {
           sweep,
           n,
           earned,
-          noteOf(props) !== undefined
+          props.unitNote !== undefined
         );
 
         return (
@@ -333,7 +332,11 @@ export const TickGauge = (props: TickGaugeProps) => {
                 hover.show(part, x, y);
               }}
             />
-            <FootNote height={dial.height} text={noteOf(props)} width={width} />
+            <FootNote
+              height={dial.height}
+              text={props.unitNote}
+              width={width}
+            />
           </ChartSvg>
         );
       }}

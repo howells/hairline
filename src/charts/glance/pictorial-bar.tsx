@@ -7,13 +7,12 @@ import { ChartSvg } from "../svg";
 import { Label } from "../text";
 import { Hatch } from "../texture";
 import { paint, useTextureIds } from "../texture-ids";
-import { noteSpace, stagger, noteOf } from "../util";
-import { pictorialBarDemo } from "./pictorial-bar.data";
+import { noteSpace, stagger } from "../util";
 import type { PictorialDatum } from "./pictorial-bar.data";
 import { labelRoom, rankTones } from "./util-a";
 
 interface PictorialBarProps extends NoteProps {
-  data?: PictorialDatum[];
+  data: PictorialDatum[];
   /** Amount one icon stands for (same units as `value`). */
   unit?: number;
   height?: number;
@@ -258,7 +257,7 @@ const TrackClips = (p: { g: Geometry; id: string; rows: Row[] }) => {
  * row is inked; the others are engraved in one grey.
  */
 export const PictorialBar = (props: PictorialBarProps) => {
-  const data = props.data ?? pictorialBarDemo;
+  const { data } = props;
   const unit = props.unit ?? 50;
   const height = props.height ?? 320;
   const format = props.format ?? defaultFormat;
@@ -302,7 +301,7 @@ export const PictorialBar = (props: PictorialBarProps) => {
         const pitch = Math.min(30, (width - names - right) / perLine);
         const x0 = rowOrigin(width, names, perLine * pitch, valueW);
         const scale = Math.min(1.1, (pitch * 0.82) / ICON_W);
-        const noteH = noteSpace(noteOf(props), width - 16, 22);
+        const noteH = noteSpace(props.unitNote, width - 16, 22);
 
         // Small icons on a phone sit closer together, so the rows close up.
         const rowH = Math.min(
@@ -377,7 +376,7 @@ export const PictorialBar = (props: PictorialBarProps) => {
                 )}
               />
             ))}
-            <FootNote height={svgH} text={noteOf(props)} width={width} />
+            <FootNote height={svgH} text={props.unitNote} width={width} />
           </ChartSvg>
         );
       }}

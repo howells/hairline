@@ -21,7 +21,6 @@ export const agentDetails = (registry: readonly ChartEntry[]) =>
 
 const Rows = z.array(
   z.object({
-    deprecated: z.boolean(),
     description: z.string(),
     name: z.string(),
     required: z.boolean(),
@@ -41,7 +40,7 @@ const props: ComponentMarkdown = (context) => {
     "| --- | --- | --- | --- |",
     ...rows.map(
       (row) =>
-        `| \`${row.name}\` | \`${cell(row.type)}\` | ${row.required ? "yes" : "no"} | ${cell(row.deprecated ? `Deprecated. ${row.description}` : row.description)} |`
+        `| \`${row.name}\` | \`${cell(row.type)}\` | ${row.required ? "yes" : "no"} | ${cell(row.description)} |`
     ),
   ].join("\n");
 };

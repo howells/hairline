@@ -18,7 +18,7 @@ import {
 import { sansWidth, stagger } from "../util";
 import { fmtPercent } from "./format";
 import { Key } from "./key";
-import { LEVELS, MEDIAN, responseTimes } from "./response-time.data";
+import { LEVELS, MEDIAN } from "./response-time.data";
 import type { ChannelTimes } from "./response-time.data";
 
 const TOP = 30;
@@ -208,7 +208,7 @@ const Screens = ({ tex }: { tex: (name: string) => string }) => (
 );
 
 interface ResponseTimeProps {
-  data?: ChannelTimes[];
+  data: ChannelTimes[];
 }
 
 /**
@@ -217,7 +217,7 @@ interface ResponseTimeProps {
  * whose dots swell where constituencies crowd. The highest median is in ink.
  */
 export const ResponseTime = (props: ResponseTimeProps) => {
-  const data = props.data ?? responseTimes;
+  const { data } = props;
   const hover = useHover<number>();
   const tex = useTextureIds("response-time");
   const medians = data.map((d) => d.q[MEDIAN]);

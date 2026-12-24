@@ -4,6 +4,7 @@
 import {
   avoidBoxes,
   nearest,
+  placeClear,
   placeTip,
   spoken,
   stepTo,
@@ -191,6 +192,31 @@ describe("placeTip: where the tip stands", () => {
     });
 
     expect(placed.top).toBe(4);
+  });
+});
+
+describe("placeClear: a tip keeps off the words a chart prints", () => {
+  const bounds = { h: 300, w: 400 };
+  const tip = { h: 80, w: 120 };
+  const over = { above: 28, at: { x: 100, y: 200 }, bounds, tip };
+
+  it("stands where placeTip puts it when that covers nothing", () => {
+    const far = { bottom: 20, left: 0, right: 400, top: 0 };
+    expect(placeClear(over, [far])).toStrictEqual(placeTip(over));
+  });
+
+  it("steps to the side of the mark rather than cover a label", () => {
+    const label = { bottom: 130, left: 60, right: 100, top: 118 };
+    expect(placeClear(over, [label])).toStrictEqual({
+      left: 112,
+      side: "right",
+      top: 92,
+    });
+  });
+
+  it("stays put when words stand on every side", () => {
+    const wall = { bottom: 300, left: 0, right: 400, top: 0 };
+    expect(placeClear(over, [wall])).toStrictEqual(placeTip(over));
   });
 });
 

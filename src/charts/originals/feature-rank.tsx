@@ -9,7 +9,7 @@ import { Label } from "../text";
 import { CrossHatch, Hatch } from "../texture";
 import { paint, useTextureIds } from "../texture-ids";
 import { clamp, ranks, sansWidth, stagger } from "../util";
-import { featureUse, QUARTERS } from "./feature-rank.data";
+import { QUARTERS } from "./feature-rank.data";
 import type { FeatureUse } from "./feature-rank.data";
 
 const TOP = 40;
@@ -203,7 +203,7 @@ const Staff = ({ count, lay }: { count: number; lay: Layout }) => (
 );
 
 interface FeatureRankProps {
-  data?: FeatureUse[];
+  data: FeatureUse[];
 }
 
 /**
@@ -214,7 +214,7 @@ interface FeatureRankProps {
  * crosshatched in ink, thickening as it climbs.
  */
 export const FeatureRank = (props: FeatureRankProps) => {
-  const data = props.data ?? featureUse;
+  const { data } = props;
   const [hover, setHover] = useState<Hover | null>(null);
   const tex = useTextureIds("feature-rank");
   const byQuarter = QUARTERS.map((_, q) => ranks(data.map((d) => d.weekly[q])));

@@ -12,8 +12,7 @@ import { ChartSvg } from "../svg";
 import { Label } from "../text";
 import { Hatch, Rules } from "../texture";
 import { paint, useTextureIds } from "../texture-ids";
-import { NOTE_LINE, hasText, noteLines, stagger, noteOf } from "../util";
-import { pairedRungsDemo } from "./paired-rungs.data";
+import { NOTE_LINE, hasText, noteLines, stagger } from "../util";
 import type { PairDatum } from "./paired-rungs.data";
 import { RUNG, rungPitch, rungY } from "./rung-geometry";
 import { Rungs } from "./rungs";
@@ -21,7 +20,7 @@ import { SeriesKey } from "./series-key";
 import { maxIndex } from "./util-b";
 
 interface PairedRungsProps extends NoteProps {
-  data?: PairDatum[];
+  data: PairDatum[];
   /** Units per rung. */
   unit?: number;
   height?: number;
@@ -418,12 +417,12 @@ const columnsOf = (data: PairDatum[], width: number, unit: number) => {
  * the chart grows taller instead of crowding.
  */
 export const PairedRungs = (props: PairedRungsProps) => {
-  const data = props.data ?? pairedRungsDemo;
+  const { data } = props;
   const unit = props.unit ?? 1;
   const height = props.height ?? 440;
   const format = props.format ?? String;
   const [prevName, curName] = props.periods ?? ["2011", "2021"];
-  const hasNote = hasText(noteOf(props));
+  const hasNote = hasText(props.unitNote);
   const ids = useTextureIds("paired");
   const label = pairsLabel(data, format, prevName, curName);
 
@@ -439,7 +438,7 @@ export const PairedRungs = (props: PairedRungsProps) => {
               hasNote={hasNote}
               ids={ids}
               label={label}
-              note={noteOf(props)}
+              note={props.unitNote}
               prevName={prevName}
               highlight={props.highlight}
               unit={unit}
@@ -449,7 +448,7 @@ export const PairedRungs = (props: PairedRungsProps) => {
         }
 
         const { band, gap, max, plotW, x, x0 } = columnsOf(data, width, unit);
-        const notes = noteLines(noteOf(props), width - 24);
+        const notes = noteLines(props.unitNote, width - 24);
 
         const floor = Math.round(
           height -
@@ -525,7 +524,7 @@ export const PairedRungs = (props: PairedRungsProps) => {
                 <FootNote
                   gutter={12}
                   height={height}
-                  text={noteOf(props)}
+                  text={props.unitNote}
                   width={width}
                 />
               </ChartSvg>

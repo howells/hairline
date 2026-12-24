@@ -7,15 +7,14 @@ import { Dot, Ring } from "../markers";
 import { FootNote } from "../plot-note";
 import { ChartSvg } from "../svg";
 import { Label } from "../text";
-import { clamp, noteSpace, sansWidth, stagger, sum, noteOf } from "../util";
-import { clusterFieldDemo } from "./cluster-field.data";
+import { clamp, noteSpace, sansWidth, stagger, sum } from "../util";
 import type {
   ClusterDatum,
   ClusterField as ClusterFieldData,
 } from "./cluster-field.data";
 
 interface ClusterFieldProps extends NoteProps {
-  data?: ClusterFieldData;
+  data: ClusterFieldData;
   /** Noun for one member, e.g. "variety". */
   noun?: string;
   /** Plural of `noun`, e.g. "varieties". */
@@ -252,7 +251,7 @@ const Paths = (props: {
  * Hovering a cluster names it, with its members and their total size.
  */
 export const ClusterField = (props: ClusterFieldProps) => {
-  const data = props.data ?? clusterFieldDemo;
+  const { data } = props;
 
   const core = data.clusters
     .toSorted((a, b) => b.members.length - a.members.length)
@@ -291,7 +290,7 @@ export const ClusterField = (props: ClusterFieldProps) => {
 
         const height =
           props.height ??
-          layout.height + noteSpace(noteOf(props), width - 16, 24);
+          layout.height + noteSpace(props.unitNote, width - 16, 24);
 
         return (
           <ChartSvg
@@ -312,7 +311,7 @@ export const ClusterField = (props: ClusterFieldProps) => {
                 s={layout.s}
               />
             ))}
-            <FootNote height={height} text={noteOf(props)} width={width} />
+            <FootNote height={height} text={props.unitNote} width={width} />
           </ChartSvg>
         );
       }}

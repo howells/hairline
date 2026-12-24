@@ -9,12 +9,8 @@ import { FootNote } from "../plot-note";
 import { ChartSvg } from "../svg";
 import { Label } from "../text";
 import { PixelLine } from "../texture";
-import { noteSpace, sansWidth, stagger, noteOf } from "../util";
-import {
-  ARRIVAL_WEEKS,
-  arrivalWeekDate,
-  launchFanDemo,
-} from "./launch-fan.data";
+import { noteSpace, sansWidth, stagger } from "../util";
+import { ARRIVAL_WEEKS, arrivalWeekDate } from "./launch-fan.data";
 import type { LaunchFanDatum } from "./launch-fan.data";
 import { arcPath, clock } from "./util-a";
 import { argMax } from "./util-b";
@@ -23,7 +19,7 @@ import { argMax } from "./util-b";
 export type FanUnit = "month" | "week";
 
 interface LaunchFanProps extends NoteProps {
-  data?: LaunchFanDatum[];
+  data: LaunchFanDatum[];
   /** The last week: where every spoke ends. Same as `periods`. */
   weeks?: number;
   /**
@@ -333,9 +329,7 @@ const spanOf = (props: LaunchFanProps) => {
  * at every one since, as long as that period's reading.
  */
 export const LaunchFan = (props: LaunchFanProps) => {
-  const data = (props.data ?? launchFanDemo).toSorted(
-    (a, b) => a.launch - b.launch
-  );
+  const data = props.data.toSorted((a, b) => a.launch - b.launch);
 
   const { periodDate, unit, weeks } = spanOf(props);
   const height = props.height ?? 460;
@@ -383,7 +377,7 @@ export const LaunchFan = (props: LaunchFanProps) => {
       }
     >
       {(width) => {
-        const noteH = noteSpace(noteOf(props), width - 16, 30);
+        const noteH = noteSpace(props.unitNote, width - 16, 30);
         const layout = fanLayout(width, height, data, weeks, ringLabelW, noteH);
         // On narrow screens the fan is width-bound: drop the unused height.
         const svgH = Math.min(height, Math.round(layout.bottom + 6 + noteH));
@@ -411,7 +405,7 @@ export const LaunchFan = (props: LaunchFanProps) => {
                 weeks={weeks}
               />
             ))}
-            <FootNote height={svgH} text={noteOf(props)} width={width} />
+            <FootNote height={svgH} text={props.unitNote} width={width} />
           </ChartSvg>
         );
       }}

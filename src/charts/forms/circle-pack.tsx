@@ -9,7 +9,6 @@ import { Label } from "../text";
 import { PlateLabel, Stipple } from "../texture";
 import { paint, useTextureIds } from "../texture-ids";
 import { sansWidth, stagger } from "../util";
-import { orgDemo } from "./circle-pack.data";
 import type { OrgNode } from "./circle-pack.data";
 
 type Circle = HierarchyCircularNode<OrgNode>;
@@ -104,8 +103,8 @@ const layout = (data: OrgNode, size: number) =>
  * paper discs on them; the county with most towers is the only ink mark.
  * Hover any circle for its count.
  */
-export const CirclePack = (props: { data?: OrgNode }) => {
-  const data = props.data ?? orgDemo;
+export const CirclePack = (props: { data: OrgNode }) => {
+  const { data } = props;
   const [hover, setHover] = useState<Hover | null>(null);
   const stipple = useTextureIds("towers")("stipple");
 

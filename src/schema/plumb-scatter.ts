@@ -150,7 +150,7 @@ export type PlumbScatterData = z.infer<typeof plumbScatterSchema>;
 
 /** What `<PlumbScatter>` takes: the payload, with formats also allowed as functions. */
 export type PlumbScatterProps = SharedCallbacks &
-  Omit<z.input<typeof plumbScatterSchema>, "format" | "formatX" | "note"> & {
+  Omit<z.input<typeof plumbScatterSchema>, "format" | "formatX"> & {
     format?: FormatInput;
     formatX?: FormatInput;
   } & NoteProps;

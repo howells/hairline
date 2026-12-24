@@ -2,8 +2,11 @@ import type { GalleryEntry } from "../gallery/types";
 import { PlumbScatter } from "./basics/plumb-scatter";
 import { plumbScatterDemo } from "./basics/plumb-scatter.data";
 import { CircularGraph } from "./big/circular-graph";
+import { circularGraphDemo } from "./big/circular-graph.data";
 import { ForceGalaxy } from "./big/force-galaxy";
+import { forceGalaxyDemo } from "./big/force-galaxy.data";
 import { ForceGraph } from "./glance/force-graph";
+import { forceGraphDemo } from "./glance/force-graph.data";
 
 /*
  * The same charts with one thing singled out: a hero group against grey or
@@ -42,19 +45,25 @@ export const entries: GalleryEntry[] = [
     family: "glance",
     id: "G23",
     name: "From the Wey",
-    render: () => <ForceGraph selected="Wey" />,
+    render: () => (
+      <ForceGraph
+        nodes={forceGraphDemo.nodes}
+        links={forceGraphDemo.links}
+        selected="Wey"
+      />
+    ),
   },
   {
     family: "big",
     id: "B4",
     name: "From Germany",
-    render: () => <CircularGraph selected="Germany" />,
+    render: () => <CircularGraph data={circularGraphDemo} selected="Germany" />,
     span: "full",
   },
   {
     family: "big",
     id: "B5",
     name: "From Piccadilly",
-    render: () => <ForceGalaxy selected="Piccadilly" />,
+    render: () => <ForceGalaxy data={forceGalaxyDemo} selected="Piccadilly" />,
   },
 ];

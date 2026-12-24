@@ -87,6 +87,7 @@ export {
   stepTo,
   avoidBoxes,
   placeTip,
+  placeClear,
   spoken,
 } from "./charts/pointer-model";
 

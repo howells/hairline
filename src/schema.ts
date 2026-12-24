@@ -90,7 +90,7 @@ export type { DailyNote } from "./schema/notes";
 
 export { sharedShape, noteShape } from "./schema/options";
 
-export type { NoteNames, NoteProps, SharedCallbacks } from "./schema/options";
+export type { NoteProps, SharedCallbacks } from "./schema/options";
 
 export { plumbDatumSchema, plumbScatterSchema } from "./schema/plumb-scatter";
 

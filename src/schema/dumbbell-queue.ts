@@ -112,6 +112,6 @@ export type DumbbellQueueData = z.infer<typeof dumbbellQueueSchema>;
 
 /** What `<DumbbellQueue>` takes: the payload, with `format` also allowed as a function. */
 export type DumbbellQueueProps = SharedCallbacks &
-  Omit<z.input<typeof dumbbellQueueSchema>, "format" | "note"> & {
+  Omit<z.input<typeof dumbbellQueueSchema>, "format"> & {
     format?: FormatInput;
   } & NoteProps;

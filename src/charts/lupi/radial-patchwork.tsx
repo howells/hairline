@@ -8,16 +8,15 @@ import { ChartSvg } from "../svg";
 import { Label } from "../text";
 import { CrossHatch, Hatch, PixelLine } from "../texture";
 import { paint, TEXTURE_PITCH, useTextureIds } from "../texture-ids";
-import { clamp, noteSpace, stagger, noteOf } from "../util";
+import { clamp, noteSpace, stagger } from "../util";
 import { FlareKey } from "./flare-key";
 import { FlareWedge } from "./flare-wedge";
-import { radialPatchworkDemo } from "./radial-patchwork.data";
 import type { PatchworkEvent } from "./radial-patchwork.data";
 import { clock, hhmm, sectorPath, spanOf } from "./util-a";
 import type { Dial, Span } from "./util-a";
 
 interface RadialPatchworkProps extends NoteProps {
-  data?: PatchworkEvent[];
+  data: PatchworkEvent[];
   height?: number;
   /** What a flagged (crosshatched) wedge means, e.g. "class M or stronger". */
   outlined?: string;
@@ -224,7 +223,7 @@ const HitWedges = (props: {
  * flagged wedges are crosshatched in ink.
  */
 export const RadialPatchwork = (props: RadialPatchworkProps) => {
-  const data = props.data ?? radialPatchworkDemo;
+  const { data } = props;
   const height = props.height ?? 460;
   const outlined = props.outlined ?? "class M or stronger";
   const hover = useHover<number>();
@@ -252,7 +251,7 @@ export const RadialPatchwork = (props: RadialPatchworkProps) => {
     >
       {(width) => {
         // Hour labels reach ~40px beyond the rim, above and below.
-        const noteH = noteSpace(noteOf(props), width - 16, 20);
+        const noteH = noteSpace(props.unitNote, width - 16, 20);
 
         const R = clamp(
           Math.min(width / 2 - 48, (height - 88 - noteH) / 2),
@@ -314,7 +313,7 @@ export const RadialPatchwork = (props: RadialPatchworkProps) => {
                 }}
                 spans={spans}
               />
-              <FootNote height={svgH} text={noteOf(props)} width={width} />
+              <FootNote height={svgH} text={props.unitNote} width={width} />
             </ChartSvg>
           </>
         );

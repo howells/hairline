@@ -15,14 +15,13 @@ import { PlotNote } from "../plot-note";
 import { Stem, VRule } from "../rules";
 import { ChartSvg } from "../svg";
 import { Label } from "../text";
-import { clamp, noteSpace, sansWidth, stagger, noteOf } from "../util";
-import { barcodeLollipopDemo } from "./barcode-lollipop.data";
+import { clamp, noteSpace, sansWidth, stagger } from "../util";
 import type { BarcodeDatum } from "./barcode-lollipop.data";
 import { TideKey } from "./tide-key";
 import { argMax } from "./util-b";
 
 interface BarcodeLollipopProps extends NoteProps {
-  data?: BarcodeDatum[];
+  data: BarcodeDatum[];
   height?: number;
   format?: (v: number) => string;
   /** Ignored: the margin paragraph is no longer drawn. */
@@ -224,7 +223,7 @@ const Barcode = (props: {
  * in the stem lengths. The highest high waters are labelled.
  */
 export const BarcodeLollipop = (props: BarcodeLollipopProps) => {
-  const data = props.data ?? barcodeLollipopDemo;
+  const { data } = props;
   const height = props.height ?? 440;
   const format = props.format ?? metres;
   const topN = props.top ?? 3;
@@ -259,7 +258,7 @@ export const BarcodeLollipop = (props: BarcodeLollipopProps) => {
     >
       {(width) => {
         const m = {
-          bottom: 30 + noteSpace(noteOf(props), width - 12, 20),
+          bottom: 30 + noteSpace(props.unitNote, width - 12, 20),
           left: 4,
           right: 8,
           top: 10,
@@ -331,7 +330,7 @@ export const BarcodeLollipop = (props: BarcodeLollipopProps) => {
                 />
               ))}
               <PlotNote
-                text={noteOf(props)}
+                text={props.unitNote}
                 width={width - m.left - m.right}
                 x={(m.left + width - m.right) / 2}
                 y={height - 6}

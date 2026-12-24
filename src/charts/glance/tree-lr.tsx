@@ -10,13 +10,12 @@ import { Dot } from "../markers";
 import { FootNote } from "../plot-note";
 import { ChartSvg } from "../svg";
 import { Label } from "../text";
-import { dimClass, noteSpace, stagger, noteOf } from "../util";
-import { treeLRDemo } from "./tree-lr.data";
+import { dimClass, noteSpace, stagger } from "../util";
 import type { TreeDatum } from "./tree-lr.data";
 import { fillFor, labelRoom, strokeFor } from "./util-a";
 
 interface TreeLRProps extends NoteProps {
-  data?: TreeDatum;
+  data: TreeDatum;
   height?: number;
   /** Name of a top-level branch to draw in the hero colour. */
   highlight?: string;
@@ -145,7 +144,7 @@ const TreeNode = ({ n, x, y, k, tone, lit, hitRight, onEnter }: NodeProps) => {
  * others share one grey. Hover any node to trace its path back to the root.
  */
 export const TreeLR = (props: TreeLRProps) => {
-  const data = props.data ?? treeLRDemo;
+  const { data } = props;
   const height = props.height ?? 360;
   const [tip, setTip] = useState<Tip | null>(null);
   const label = `Language family: ${(data.children ?? []).map((c) => `${c.name} (${(c.children ?? []).map((g) => g.name).join(", ")})`).join("; ")}`;
@@ -169,7 +168,7 @@ export const TreeLR = (props: TreeLRProps) => {
     >
       {(width) => {
         const m = {
-          bottom: 10 + noteSpace(noteOf(props), width - 16, 20),
+          bottom: 10 + noteSpace(props.unitNote, width - 16, 20),
           // The root's name hangs left of its dot, the leaf names right of theirs.
           left: labelRoom([data.name], "t-label") + 10,
           right: labelRoom(leafNames(data), "t-label") + 6,
@@ -247,7 +246,7 @@ export const TreeLR = (props: TreeLRProps) => {
                 }}
               />
             ))}
-            <FootNote height={height} text={noteOf(props)} width={width} />
+            <FootNote height={height} text={props.unitNote} width={width} />
           </ChartSvg>
         );
       }}

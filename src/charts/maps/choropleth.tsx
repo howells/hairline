@@ -178,7 +178,7 @@ const RegionLayer = (props: {
   territories: Territory[];
   width: number;
 }) => (
-  <g className="transition-opacity group-data-[focus=true]/map:opacity-30">
+  <g className="transition-opacity group-data-[focus=true]/map:opacity-50">
     {props.territories.map((t) => {
       const f = territoryFill(t, props.pid);
 

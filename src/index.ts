@@ -177,7 +177,7 @@ export type { MotionCallbacks } from "./schema/motion";
 
 export type { DailyNote } from "./schema/notes";
 
-export type { NoteNames, NoteProps, SharedCallbacks } from "./schema/options";
+export type { NoteProps, SharedCallbacks } from "./schema/options";
 
 export type {
   PlumbDatum,

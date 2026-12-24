@@ -30,7 +30,7 @@ import { ChartSvg } from "../svg";
 import { Label } from "../text";
 import { DottedLine } from "../texture";
 import { TEXTURE_PITCH } from "../texture-ids";
-import { NOTE_LINE, hasText, noteLines, stagger, noteOf } from "../util";
+import { NOTE_LINE, hasText, noteLines, stagger } from "../util";
 import { EDGE, namesOf } from "./plumb-names";
 import type { Placement } from "./plumb-names";
 
@@ -315,10 +315,10 @@ const floorOf = (
   size: { height: number; width: number }
 ) =>
   Math.round(size.height) -
-  (hasText(noteOf(props)) ? 58 : 36) -
+  (hasText(props.unitNote) ? 58 : 36) -
   Math.max(
     0,
-    noteLines(noteOf(props), size.width - 24, props.metrics).length - 1
+    noteLines(props.unitNote, size.width - 24, props.metrics).length - 1
   ) *
     NOTE_LINE;
 
@@ -438,7 +438,7 @@ const PlumbScatterSvg = ({
             gutter={12}
             height={height}
             metrics={props.metrics}
-            text={noteOf(props)}
+            text={props.unitNote}
             width={width}
           />
         </ChartSvg>

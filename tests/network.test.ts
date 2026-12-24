@@ -316,7 +316,10 @@ describe(ForceGalaxy, () => {
   const start = forceGalaxyDemo.nodes[0].id;
 
   it("a preselected star lights itself, what it reaches, and the rest fades", async () => {
-    const host = await mount(createElement(ForceGalaxy, { selected: start }));
+    const host = await mount(
+      createElement(ForceGalaxy, { data: forceGalaxyDemo, selected: start })
+    );
+
     const svg = svgOf(host);
     expect(svg.dataset.focus).toBe("true");
     expect(svg.querySelectorAll('[data-step="0"]').length).toBeGreaterThan(0);
@@ -333,7 +336,10 @@ describe(ForceGalaxy, () => {
   });
 
   it("with nothing selected nothing is lit; the arrow keys select, Escape clears", async () => {
-    const host = await mount(createElement(ForceGalaxy, {}));
+    const host = await mount(
+      createElement(ForceGalaxy, { data: forceGalaxyDemo })
+    );
+
     const svg = svgOf(host);
     expect(svg.dataset.focus).not.toBe("true");
     await press(svg, "ArrowRight");

@@ -23,7 +23,7 @@ import { ChartSvg } from "../svg";
 import { Label, XLabels } from "../text";
 import { DottedLine } from "../texture";
 import { TEXTURE_PITCH } from "../texture-ids";
-import { stagger, noteOf } from "../util";
+import { stagger } from "../util";
 import { DailyEmpty } from "./daily-empty";
 import { DailyGrid, DailyLine } from "./daily-grid";
 import { dailyFacts, dailyKeepOff } from "./daily-keep-off";
@@ -645,7 +645,7 @@ const HairlineLinePlot = (props: HairlineLineProps) => {
             hero={props.hero}
             height={props.height ?? 440}
             metrics={props.metrics}
-            note={noteOf(props)}
+            note={props.unitNote}
             notes={notes}
             readings={readings}
             references={props.references}

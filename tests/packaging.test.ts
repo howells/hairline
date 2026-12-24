@@ -15,7 +15,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 import { RungBars } from "@howells/hairline/rung-bars";
-import { describe, expect, it } from "vitest";
+import { beforeAll, describe, expect, it } from "vitest";
 import { z } from "zod";
 
 const root = fileURLToPath(new URL("../", import.meta.url));
@@ -184,8 +184,14 @@ describe("exports conditions", () => {
 });
 
 describe("tarball", () => {
+  // One npm run for the block: starting npm twice timed out on a busy machine.
+  let files: string[] = [];
+
+  beforeAll(() => {
+    files = packed();
+  }, 60_000);
+
   it("has no source maps and no node_modules paths", () => {
-    const files = packed();
     expect(files.length).toBeGreaterThan(50);
     expect(files.filter((file) => file.endsWith(".map"))).toStrictEqual([]);
     expect(files.filter((file) => file.includes("node_modules"))).toStrictEqual(
@@ -194,7 +200,7 @@ describe("tarball", () => {
   });
 
   it("every exports target is in it", () => {
-    const files = new Set(packed());
+    const inTarball = new Set(files);
 
     const targets = Object.values(manifest.exports)
       .flatMap((target) => {
@@ -207,7 +213,9 @@ describe("tarball", () => {
       .filter((target) => !target.includes("*"))
       .map((target) => target.replace(/^\.\//u, ""));
 
-    expect(targets.filter((target) => !files.has(target))).toStrictEqual([]);
+    expect(targets.filter((target) => !inTarball.has(target))).toStrictEqual(
+      []
+    );
   });
 });
 
@@ -222,7 +230,7 @@ describe("types under NodeNext", () => {
         { cwd: root, encoding: "utf-8", stdio: "pipe" }
       )
     ).not.toThrow();
-  });
+  }, 60_000);
 });
 
 describe("release tooling", () => {

@@ -11,12 +11,11 @@ import { FootNote } from "../plot-note";
 import { ChartSvg } from "../svg";
 import { Label } from "../text";
 import { DottedLine } from "../texture";
-import { noteSpace, sansWidth, stagger, noteOf } from "../util";
-import { threadTriptychDemo } from "./thread-triptych.data";
+import { noteSpace, sansWidth, stagger } from "../util";
 import type { ThreadPath, TriptychData } from "./thread-triptych.data";
 
 interface ThreadTriptychProps extends NoteProps {
-  data?: TriptychData;
+  data: TriptychData;
   height?: number;
   /** Column titles, left to right, one per column. */
   headings?: string[];
@@ -223,7 +222,7 @@ const THREAD_OPACITY = 0.16;
 /** Every thread at rest plus wide invisible hit paths, built once per size. */
 const ThreadBase = (props: { threads: Thread[] }) => (
   <g
-    className="transition-opacity group-data-[focus=true]/threads:opacity-30"
+    className="transition-opacity group-data-[focus=true]/threads:opacity-50"
     fill="none"
   >
     {props.threads.map((t, i) => (
@@ -292,7 +291,7 @@ const StopMark = (props: {
   triptych: Triptych;
 }) => {
   const { stop, triptych } = props;
-  const tone = props.lit === false ? "opacity-30" : "";
+  const tone = props.lit === false ? "opacity-50" : "";
   const bright = props.lit === true;
   const x = triptych.xs[stop.column] ?? 0;
   // 2px ticks on whole pixels.
@@ -662,7 +661,7 @@ const TriptychSvg = (props: {
  * its count: all stops at rest, the lit ones under focus.
  */
 export const ThreadTriptych = (props: ThreadTriptychProps) => {
-  const data = props.data ?? threadTriptychDemo;
+  const { data } = props;
   const [hover, setHover] = useState<Focus | null>(null);
   const [pinned, setPinned] = useState<Focus | null>(null);
   const focus = pinned ?? hover;
@@ -686,7 +685,7 @@ export const ThreadTriptych = (props: ThreadTriptychProps) => {
             props.headings ?? ["Genera", "Families", "Orders", "Superorders"]
           }
           height={props.height ?? 560}
-          note={noteOf(props)}
+          note={props.unitNote}
           onHover={(f) => {
             setHover((h) => (sameFocus(h, f) ? h : f));
           }}

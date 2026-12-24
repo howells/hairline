@@ -1,6 +1,3 @@
-// Seam 1: many charts on one page, as a deck viewer or print view renders
-// them. Every texture, clip, mask and gradient id must be unique across the
-// page, including across separate React roots told apart by an id prefix.
 import { readFileSync, readdirSync } from "node:fs";
 import path from "node:path";
 
@@ -19,6 +16,16 @@ import { IdScope } from "@howells/hairline/kit";
 import { createElement } from "react";
 import { renderToString } from "react-dom/server";
 import { describe, expect, it } from "vitest";
+
+import { candlestickDemo } from "../src/charts/basics/candlestick.data";
+import { pairedRungsDemo } from "../src/charts/basics/paired-rungs.data";
+import { stackedRungsDemo } from "../src/charts/basics/stacked-rungs.data";
+// Seam 1: many charts on one page, as a deck viewer or print view renders
+// them. Every texture, clip, mask and gradient id must be unique across the
+// page, including across separate React roots told apart by an id prefix.
+import { streamRibbonDemo } from "../src/charts/basics/stream-ribbon.data";
+import { tickBoxDemo } from "../src/charts/basics/tick-box.data";
+import { planWeeksDemo } from "../src/charts/forms/area-difference.data";
 
 const bars: RungDatum[] = [
   { label: "2021", value: 19 },
@@ -54,12 +61,12 @@ const root = (idPrefix?: string): string => {
     createElement(RungBars, { data: bars, key: "c", ...sized }),
     createElement(HairlineArea, { data: days, key: "d", ...sized }),
     createElement(HairlineArea, { data: days, key: "e", ...sized }),
-    createElement(AreaDifference, { key: "f" }),
-    createElement(Candlestick, { key: "g" }),
-    createElement(PairedRungs, { key: "h" }),
-    createElement(StackedRungs, { key: "i" }),
-    createElement(StreamRibbon, { key: "j" }),
-    createElement(TickBox, { key: "k" }),
+    createElement(AreaDifference, { data: planWeeksDemo, key: "f" }),
+    createElement(Candlestick, { data: candlestickDemo, key: "g" }),
+    createElement(PairedRungs, { data: pairedRungsDemo, key: "h" }),
+    createElement(StackedRungs, { data: stackedRungsDemo, key: "i" }),
+    createElement(StreamRibbon, { data: streamRibbonDemo, key: "j" }),
+    createElement(TickBox, { data: tickBoxDemo, key: "k" }),
   ];
 
   const page = createElement("div", null, ...charts);

@@ -17,13 +17,12 @@ import { ChartSvg } from "../svg";
 import { Label } from "../text";
 import { Hatch, Rules } from "../texture";
 import { paint, useTextureIds } from "../texture-ids";
-import { noteSpace, stagger, noteOf } from "../util";
-import { rainfallDemo } from "./rainfall-dual-area.data";
+import { noteSpace, stagger } from "../util";
 import type { RainfallDatum } from "./rainfall-dual-area.data";
 import { labelRoom } from "./util-a";
 
 interface RainfallDualAreaProps extends NoteProps {
-  data?: RainfallDatum[];
+  data: RainfallDatum[];
   height?: number;
   formatInput?: (v: number) => string;
   formatOutput?: (v: number) => string;
@@ -85,7 +84,7 @@ const Rain = ({ f, fmt }: { f: Frame; fmt: (v: number) => string }) => {
         d.input > 0 ? (
           <path
             key={d.date.toISOString()}
-            className={`grow-y from-top transition-opacity ${f.hover === i ? "fill-l2 stroke-l2" : "stroke-l5"} shape-crisp ${f.hover !== null && f.hover !== i ? "opacity-30" : ""}`}
+            className={`grow-y from-top transition-opacity ${f.hover === i ? "fill-l2 stroke-l2" : "stroke-l5"} shape-crisp ${f.hover !== null && f.hover !== i ? "opacity-50" : ""}`}
             style={stagger(i, "mark")}
             d={barPath(
               crisp(f.cx(i) - bw / 2),
@@ -210,7 +209,7 @@ const Cursor = (p: { datum: RainfallDatum; f: Frame; i: number }) => (
  * shared time axis. Scrub to read a day.
  */
 export const RainfallDualArea = (props: RainfallDualAreaProps) => {
-  const data = props.data ?? rainfallDemo;
+  const { data } = props;
   const height = props.height ?? 420;
   const fIn = props.formatInput ?? defaultIn;
   const fOut = props.formatOutput ?? defaultOut;
@@ -233,7 +232,7 @@ export const RainfallDualArea = (props: RainfallDualAreaProps) => {
         const inTop = inputTicks(Math.max(...data.map((d) => d.input))).at(-1);
 
         const m = {
-          bottom: 24 + noteSpace(noteOf(props), width - 16, 20),
+          bottom: 24 + noteSpace(props.unitNote, width - 16, 20),
           left: labelRoom([fIn(inTop ?? 0), fOut(outTop)], "t-axis") + 12,
           right: 0,
           top: 6,
@@ -307,7 +306,7 @@ export const RainfallDualArea = (props: RainfallDualAreaProps) => {
               {hover.key !== null && h !== undefined ? (
                 <Cursor datum={h} f={f} i={hover.key} />
               ) : null}
-              <FootNote height={height} text={noteOf(props)} width={width} />
+              <FootNote height={height} text={props.unitNote} width={width} />
             </ChartSvg>
             {hover.key !== null && h !== undefined ? (
               <Tooltip x={cx(hover.key)} y={f.yOut(h.output) - 8}>

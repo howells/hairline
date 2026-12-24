@@ -6,13 +6,12 @@ import { TICK } from "../marks";
 import { FootNote } from "../plot-note";
 import { ChartSvg } from "../svg";
 import { Label } from "../text";
-import { noteSpace, sansWidth, stagger, noteOf } from "../util";
-import { ballotTallyDemo } from "./ballot-tally.data";
+import { noteSpace, sansWidth, stagger } from "../util";
 import type { TallyDatum } from "./ballot-tally.data";
 import { argMax } from "./util-b";
 
 interface BallotTallyProps extends NoteProps {
-  data?: TallyDatum[];
+  data: TallyDatum[];
   /** The whole sample, for the tooltip: "44 of 100 went". */
   total?: number;
   height?: number;
@@ -149,7 +148,7 @@ const RulerRow = ({
  * value, so the rows compare at the widest scale. Rows are independent.
  */
 export const BallotTally = (props: BallotTallyProps) => {
-  const data = props.data ?? ballotTallyDemo;
+  const { data } = props;
   const total = props.total ?? 100;
   const format = props.format ?? String;
   const height = props.height ?? 460;
@@ -160,7 +159,7 @@ export const BallotTally = (props: BallotTallyProps) => {
   return (
     <Plot>
       {(width) => {
-        const noteH = noteSpace(noteOf(props), width - 16, 24);
+        const noteH = noteSpace(props.unitNote, width - 16, 24);
         // Whole-pixel pitch, the widest that fits the ruler and the value
         // after its longest run; that block is centred.
         const valueW = data.map((d) => sansWidth(format(d.value), 11));
@@ -220,7 +219,7 @@ export const BallotTally = (props: BallotTallyProps) => {
                   />
                 </DimGroup>
               ))}
-              <FootNote height={height} text={noteOf(props)} width={width} />
+              <FootNote height={height} text={props.unitNote} width={width} />
             </ChartSvg>
             {tip !== undefined && hover.key !== null && (
               <Tooltip

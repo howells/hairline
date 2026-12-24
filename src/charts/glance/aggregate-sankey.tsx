@@ -12,13 +12,12 @@ import { flowClass } from "../roles";
 import { ChartSvg } from "../svg";
 import { Label } from "../text";
 import { paint } from "../texture-ids";
-import { noteSpace, ranks, stagger, noteOf, wrapWords } from "../util";
-import { aggregateSankeyDemo } from "./aggregate-sankey.data";
+import { noteSpace, ranks, stagger, wrapWords } from "../util";
 import type { AggregateSankeyData, SankeyFlow } from "./aggregate-sankey.data";
 import { textWidth } from "./util-a";
 
 interface AggregateSankeyProps extends NoteProps {
-  data?: AggregateSankeyData;
+  data: AggregateSankeyData;
   height?: number;
   format?: (v: number) => string;
   /** Unit noun for the tooltip, e.g. "MPs". */
@@ -394,7 +393,7 @@ const NodeMark = (p: NodeProps) => {
  * lead.
  */
 export const AggregateSankey = (props: AggregateSankeyProps) => {
-  const data = props.data ?? aggregateSankeyDemo;
+  const { data } = props;
   const height = props.height ?? 420;
   const format = props.format ?? round;
   const unit = props.unit ?? "MPs";
@@ -451,7 +450,7 @@ export const AggregateSankey = (props: AggregateSankeyProps) => {
     >
       {(width) => {
         const narrow = width < 480;
-        const bottom = 8 + noteSpace(noteOf(props), width - 16, 32);
+        const bottom = 8 + noteSpace(props.unitNote, width - 16, 32);
 
         const margins = labelMargins(data, width, narrow, (name) =>
           totals ? format(total(name)) : ""
@@ -502,7 +501,7 @@ export const AggregateSankey = (props: AggregateSankeyProps) => {
                 valueText={totals ? format(n.value ?? 0) : ""}
               />
             ))}
-            <FootNote height={height} text={noteOf(props)} width={width} />
+            <FootNote height={height} text={props.unitNote} width={width} />
           </ChartSvg>
         );
       }}

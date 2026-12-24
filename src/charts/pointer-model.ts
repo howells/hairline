@@ -260,6 +260,50 @@ export const placeTip = (o: PlaceOptions): Placement => {
   return { left: best.edge.left, side: best.edge.side, top: best.top };
 };
 
+/** How much of the printed words a tip at `spot` lies on, px². */
+const wordsUnder = (tip: Size, spot: Placement, printed: readonly Box[]) => {
+  let area = 0;
+
+  for (const b of printed) {
+    const w =
+      Math.min(spot.left + tip.w, b.right) - Math.max(spot.left, b.left);
+
+    const h = Math.min(spot.top + tip.h, b.bottom) - Math.max(spot.top, b.top);
+    area += Math.max(0, w) * Math.max(0, h);
+  }
+
+  return area;
+};
+
+/**
+ * Where a tip stands so it keeps off the words the chart prints: where
+ * `placeTip` puts it, unless that covers any; then the places round the mark
+ * in turn (the same height leading off to either side, then level with it),
+ * taking the one that covers least. Never the far side of the anchor, where
+ * the mark itself stands.
+ */
+export const placeClear = (
+  o: PlaceOptions,
+  printed: readonly Box[]
+): Placement => {
+  const first = placeTip({ ...o, avoid: o.avoid ?? avoidBoxes(printed) });
+  const reach = (o.clear ?? 0) + TIP_GAP;
+  const lowestTop = Math.max(TIP_INSET, o.bounds.h - o.tip.h - TIP_INSET);
+
+  const level = Math.min(Math.max(o.at.y - o.tip.h / 2, TIP_INSET), lowestTop);
+
+  const round = [first.top, level].flatMap((top): Placement[] => [
+    { left: o.at.x + reach, side: "right", top },
+    { left: o.at.x - reach - o.tip.w, side: "left", top },
+  ]);
+
+  const inside = round.filter(
+    (s) => s.left >= TIP_INSET && s.left <= o.bounds.w - o.tip.w - TIP_INSET
+  );
+
+  return lowest([first, ...inside], (s) => wordsUnder(o.tip, s, printed));
+};
+
 /** The words a screen reader gets for a stop: its title, then each row. */
 export const spoken = (
   stop: { lead: string; rows: readonly { name?: string; value: string }[] },

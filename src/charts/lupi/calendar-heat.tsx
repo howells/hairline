@@ -16,12 +16,11 @@ import {
   paint,
   useTextureIds,
 } from "../texture-ids";
-import { noteSpace, stagger, noteOf } from "../util";
-import { calendarHeatDemo } from "./calendar-heat.data";
+import { noteSpace, stagger } from "../util";
 import type { DayDatum } from "./calendar-heat.data";
 
 interface CalendarHeatProps extends NoteProps {
-  data?: DayDatum[];
+  data: DayDatum[];
   /** Plural noun for the count, e.g. "births". */
   unit?: string;
   /** Ignored: the busiest-day callout text is no longer drawn. */
@@ -365,7 +364,7 @@ const layout = (
  * month ringed by a stepped 1px contour, the busiest day crosshatched in ink.
  */
 export const CalendarHeat = (props: CalendarHeatProps) => {
-  const data = props.data ?? calendarHeatDemo;
+  const { data } = props;
   const unit = props.unit ?? "events";
   const hover = useHover<number>();
   const ids = useTextureIds("almanac");
@@ -376,7 +375,7 @@ export const CalendarHeat = (props: CalendarHeatProps) => {
       {(width) => {
         const days = toDays(data, width < 640 ? NARROW_MONTHS : WIDE_MONTHS);
         const peak = days.find((d) => d.value === max);
-        const extra = 6 + noteSpace(noteOf(props), width - 16, 24);
+        const extra = 6 + noteSpace(props.unitNote, width - 16, 24);
         const g = layout(width, days, max, extra, props.height);
 
         const index = new Map(
@@ -422,7 +421,7 @@ export const CalendarHeat = (props: CalendarHeatProps) => {
                   y={cellY(g, hovered) + 0.5}
                 />
               )}
-              <FootNote height={g.svgH} text={noteOf(props)} width={width} />
+              <FootNote height={g.svgH} text={props.unitNote} width={width} />
             </ChartSvg>
             {hovered !== undefined && (
               <Tooltip

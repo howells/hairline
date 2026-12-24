@@ -9,7 +9,6 @@ import { Label } from "../text";
 import { CrossHatch, DotScreen, EngravedRect, Hatch } from "../texture";
 import { paint, TEXTURE_PITCH, useTextureIds } from "../texture-ids";
 import { clamp, sansWidth, stagger, sum } from "../util";
-import { planRevenue } from "./revenue-by-plan.data";
 import type { PlanRevenue } from "./revenue-by-plan.data";
 
 /** Baseline of the 0–100% scale, and the rule the ticks hang from. */
@@ -328,7 +327,7 @@ const Scale = ({ x, x1 }: { x: (f: number) => number; x1: number }) => (
 );
 
 interface RevenueByPlanProps {
-  data?: PlanRevenue[];
+  data: PlanRevenue[];
 }
 
 /**
@@ -338,7 +337,7 @@ interface RevenueByPlanProps {
  * years earlier. The dearest good is crosshatched in ink.
  */
 export const RevenueByPlan = (props: RevenueByPlanProps) => {
-  const segments = segmentsOf(props.data ?? planRevenue);
+  const segments = segmentsOf(props.data);
   const hover = useHover<number>();
   const tex = useTextureIds("revenue-by-plan");
   const gMax = Math.max(...segments.map((s) => s.growth));

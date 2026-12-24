@@ -3,14 +3,13 @@ import type { FeatureCollection } from "geojson";
 import { useMemo } from "react";
 
 import type { NoteProps } from "../../schema/options";
-import { noteOf } from "../util";
 import { Choropleth } from "./choropleth";
 import { withoutRemoteIslets, withoutWrappedParts } from "./geo";
-import { worldChoroplethDemo, worldCountries } from "./world-choropleth.data";
+import { worldCountries } from "./world-choropleth.data";
 import type { CountryDatum } from "./world-choropleth.data";
 
 interface WorldChoroplethProps extends NoteProps {
-  data?: CountryDatum[];
+  data: CountryDatum[];
   /** Legend and tooltip text for countries with no value. */
   emptyLabel?: string;
   format?: (v: number) => string;
@@ -49,7 +48,7 @@ const regions = worldCountries.map((r) =>
  * legend scale that isolates a step.
  */
 export const WorldChoropleth = (props: WorldChoroplethProps) => {
-  const data = props.data ?? worldChoroplethDemo;
+  const { data } = props;
   const format = props.format ?? fmtLitres;
 
   const rows = useMemo(
@@ -81,7 +80,7 @@ export const WorldChoropleth = (props: WorldChoroplethProps) => {
       format={format}
       labels={labels}
       maxHeight={props.height ?? 480}
-      note={noteOf(props)}
+      note={props.unitNote}
       project={project}
       regions={regions}
       short={props.short ?? litres}

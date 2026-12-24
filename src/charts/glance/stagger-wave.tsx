@@ -14,13 +14,12 @@ import { ChartSvg } from "../svg";
 import { Label } from "../text";
 import { Hatch } from "../texture";
 import { paint, useTextureIds } from "../texture-ids";
-import { cx, noteSpace, stagger, noteOf } from "../util";
-import { staggerWaveDemo } from "./stagger-wave.data";
+import { cx, noteSpace, stagger } from "../util";
 import type { WaveDatum } from "./stagger-wave.data";
 import { labelRoom } from "./util-a";
 
 interface StaggerWaveProps extends NoteProps {
-  data?: WaveDatum[];
+  data: WaveDatum[];
   height?: number;
   format?: (v: number) => string;
   /** Index of the bar to draw in the hero colour. */
@@ -137,7 +136,7 @@ const DayTicks = (props: {
  * outline. The card's Replay re-runs it.
  */
 export const StaggerWave = (props: StaggerWaveProps) => {
-  const data = props.data ?? staggerWaveDemo;
+  const { data } = props;
   const height = props.height ?? 340;
   const format = props.format ?? defaultFormat;
   const hover = useHover<number>();
@@ -162,7 +161,7 @@ export const StaggerWave = (props: StaggerWaveProps) => {
       }
     >
       {(width) => {
-        const bottom = 24 + noteSpace(noteOf(props), width - 16, 16);
+        const bottom = 24 + noteSpace(props.unitNote, width - 16, 16);
         const floor = height - bottom;
 
         const y = scaleLinear()
@@ -246,7 +245,7 @@ export const StaggerWave = (props: StaggerWaveProps) => {
               ticks={ticks.map((t) => ({ at: x(t.i) ?? 0, d: t.d }))}
               y={floor + 16}
             />
-            <FootNote height={height} text={noteOf(props)} width={width} />
+            <FootNote height={height} text={props.unitNote} width={width} />
           </ChartSvg>
         );
       }}

@@ -541,9 +541,9 @@ describe("the pointer on real charts", () => {
     it("RungBars: the other bars drop back while one is shown", async () => {
       const { svg } = await mount(bars);
       await key(svg, "Home");
-      expect(svg.querySelectorAll("g.opacity-30")).toHaveLength(2);
+      expect(svg.querySelectorAll("g.opacity-50")).toHaveLength(2);
       await key(svg, "Escape");
-      expect(svg.querySelectorAll("g.opacity-30")).toHaveLength(0);
+      expect(svg.querySelectorAll("g.opacity-50")).toHaveLength(0);
     });
   });
 

@@ -109,7 +109,7 @@ export type HairlineLineData = z.infer<typeof hairlineLineSchema>;
 
 /** What `<HairlineLine>` takes: the payload, with both formats also allowed as functions. */
 export type HairlineLineProps = SharedCallbacks &
-  Omit<z.input<typeof hairlineLineSchema>, "dateFormat" | "format" | "note"> & {
+  Omit<z.input<typeof hairlineLineSchema>, "dateFormat" | "format"> & {
     dateFormat?: DateFormatInput;
     format?: FormatInput;
   } & NoteProps;

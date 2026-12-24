@@ -176,7 +176,6 @@ describe("the registry", () => {
       "initialWidth",
       "max",
       "metrics",
-      "note",
       "printHidden",
       "references",
       "replayKey",
@@ -383,7 +382,7 @@ describe("scale for slides", () => {
 
 describe("text measurement is deterministic in fixed-size mode", () => {
   const note = "One rung = 100 rings · Source: the county survey · Rounded";
-  const noted = { data: bars, note, ...sized };
+  const noted = { data: bars, unitNote: note, ...sized };
 
   it("never touches the document, so loaded fonts cannot change the output", () => {
     const plain = render(noted);

@@ -8,13 +8,12 @@ import { ChartSvg } from "../svg";
 import { Label } from "../text";
 import { CrossHatch, Hatch, KeySwatch, Rules, Stipple } from "../texture";
 import { paint, useTextureIds } from "../texture-ids";
-import { dimClass, noteSpace, ranks, stagger, noteOf } from "../util";
-import { dotWaffleDemo } from "./dot-waffle.data";
+import { dimClass, noteSpace, ranks, stagger } from "../util";
 import type { WaffleDatum } from "./dot-waffle.data";
 import { labelRoom } from "./util-a";
 
 interface DotWaffleProps extends NoteProps {
-  data?: WaffleDatum[];
+  data: WaffleDatum[];
   height?: number;
   format?: (v: number) => string;
   /** Footnote under the grid. */
@@ -227,7 +226,7 @@ const WaffleCells = ({ dim, dots, looks, onEnter, side }: CellsProps) => (
  * category, its share flush right.
  */
 export const DotWaffle = (props: DotWaffleProps) => {
-  const data = props.data ?? dotWaffleDemo;
+  const { data } = props;
   const height = props.height ?? 340;
   const format = props.format ?? defaultFormat;
   const hover = useHover<number>();
@@ -263,7 +262,7 @@ export const DotWaffle = (props: DotWaffleProps) => {
         const narrow = width < 460;
         const entryW = narrow ? 0 : entryWidth(data, format);
         const legendW = narrow ? 0 : entryW + 20;
-        const noteH = noteSpace(noteOf(props), width - 16, 22);
+        const noteH = noteSpace(props.unitNote, width - 16, 22);
         const legendRows = narrow ? Math.ceil(data.length / 2) : 0;
 
         const pitch =
@@ -329,7 +328,7 @@ export const DotWaffle = (props: DotWaffleProps) => {
               inset={narrow ? 0 : 8}
               onEnter={enter}
             />
-            <FootNote height={svgH} text={noteOf(props)} width={width} />
+            <FootNote height={svgH} text={props.unitNote} width={width} />
           </ChartSvg>
         );
       }}

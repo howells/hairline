@@ -36,14 +36,24 @@ export const FACET_MIN_WIDTH = 240;
 /**
  * How many columns fit `width`: as many panels of at least `minWidth` as
  * leave `gap` between them, never more than there are panels, and at least
- * one (a phone gets one column).
+ * one (a phone gets one column). Where the last row would hold one panel
+ * alone, a column fewer that fills its rows is taken instead (four in twos).
  */
 export const facetColumns = (
   width: number,
   count: number,
   minWidth = FACET_MIN_WIDTH,
   gap = FACET_GAP
-) => Math.max(1, Math.min(count, Math.floor((width + gap) / (minWidth + gap))));
+) => {
+  const most = Math.max(
+    1,
+    Math.min(count, Math.floor((width + gap) / (minWidth + gap)))
+  );
+
+  const alone = most > 2 && count % most === 1;
+
+  return alone && count % (most - 1) === 0 ? most - 1 : most;
+};
 
 /**
  * The width each panel's plot gets in `columns` columns. A `gutter` (the

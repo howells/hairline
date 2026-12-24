@@ -24,13 +24,12 @@ import { ChartSvg } from "../svg";
 import { Label } from "../text";
 import { CrossHatch, Hatch, PlateLabel, Rules, Stipple } from "../texture";
 import { paint, useTextureIds } from "../texture-ids";
-import { sansWidth, stagger, sum, noteOf } from "../util";
-import { streamRibbonDemo } from "./stream-ribbon.data";
+import { sansWidth, stagger, sum } from "../util";
 import type { StreamData } from "./stream-ribbon.data";
 import { inkWidth, maxIndex } from "./util-b";
 
 interface StreamRibbonProps extends NoteProps {
-  data?: StreamData;
+  data: StreamData;
   format?: (v: number) => string;
   height?: number;
   /** Each date stands for a whole year (dated 1 January): ticks, tooltips and the description say years, not periods. */
@@ -250,7 +249,7 @@ const Bands = (props: {
   const ranks = toneRanks(river.steps);
 
   const dim = (k: number) =>
-    hover !== null && hover.s !== null && hover.s !== k ? "opacity-30" : "";
+    hover !== null && hover.s !== null && hover.s !== k ? "opacity-50" : "";
 
   const hero = ranks.indexOf(0);
   const heroLayer = river.layers[hero];
@@ -533,7 +532,7 @@ const HoverTip = (props: {
  * mouth.
  */
 export const StreamRibbon = (props: StreamRibbonProps) => {
-  const data = props.data ?? streamRibbonDemo;
+  const { data } = props;
   const height = props.height ?? 440;
   const format = props.format ?? fmtInt;
   const clip = useSvgId("stream");
@@ -557,7 +556,7 @@ export const StreamRibbon = (props: StreamRibbonProps) => {
       }
     >
       {(width) => {
-        const hasNote = noteOf(props) !== undefined;
+        const hasNote = props.unitNote !== undefined;
         const layout = buildLayout(width, height, data, river, hasNote, format);
 
         return (
@@ -605,7 +604,7 @@ export const StreamRibbon = (props: StreamRibbonProps) => {
               y={layout.height - (hasNote ? 84 : 42) + 10}
             />
             <PlotNote
-              text={noteOf(props)}
+              text={props.unitNote}
               width={width - 16}
               x={layout.px0 + layout.plotW / 2}
               y={layout.height - 6}

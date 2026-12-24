@@ -10,12 +10,12 @@ import { ChartSvg } from "../svg";
 import { Label } from "../text";
 import { Stipple } from "../texture";
 import { paint, useTextureIds } from "../texture-ids";
-import { clamp, noteSpace, sansWidth, stagger, noteOf } from "../util";
-import { dottyMatrixDemo, dottyPeriodLabel } from "./dotty-matrix.data";
+import { clamp, noteSpace, sansWidth, stagger } from "../util";
+import { dottyPeriodLabel } from "./dotty-matrix.data";
 import type { DottyGroup } from "./dotty-matrix.data";
 
 interface DottyMatrixProps extends NoteProps {
-  data?: DottyGroup[];
+  data: DottyGroup[];
   height?: number;
   format?: (v: number) => string;
   /** Name of grid cell `k` (0-based) for the tooltip, e.g. "Jan 2023". */
@@ -151,7 +151,7 @@ const Plane = ({ dim, g, geo, group, onHover, radius, screen }: PlaneProps) => {
  * of dots (area = amount) on a fine stipple screen, stacked in space with the most important on top.
  */
 export const DottyMatrix = (props: DottyMatrixProps) => {
-  const data = props.data ?? dottyMatrixDemo;
+  const { data } = props;
   const height = props.height ?? 440;
   const format = props.format ?? oneDecimal;
   const cellLabel = props.cellLabel ?? dottyPeriodLabel;
@@ -188,7 +188,7 @@ export const DottyMatrix = (props: DottyMatrixProps) => {
           height,
           data.length,
           n,
-          noteSpace(noteOf(props), width - 16, 20),
+          noteSpace(props.unitNote, width - 16, 20),
           Math.max(0, ...data.map((d) => sansWidth(d.label, 10.7)))
         );
 
@@ -225,7 +225,7 @@ export const DottyMatrix = (props: DottyMatrixProps) => {
                 screen={screen}
               />
             ))}
-            <FootNote height={geo.height} text={noteOf(props)} width={width} />
+            <FootNote height={geo.height} text={props.unitNote} width={width} />
           </ChartSvg>
         );
       }}

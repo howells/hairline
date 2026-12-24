@@ -10,15 +10,15 @@ import { HRule, Tick } from "../rules";
 import { ChartSvg } from "../svg";
 import { Label } from "../text";
 import { DottedLine } from "../texture";
-import { stagger, noteOf } from "../util";
+import { stagger } from "../util";
 import { rungPitch, rungY } from "./rung-geometry";
-import { binMedian, rungHistogramDemo } from "./rung-histogram.data";
+import { binMedian } from "./rung-histogram.data";
 import type { HistBin } from "./rung-histogram.data";
 import { Rungs } from "./rungs";
 import { maxIndex } from "./util-b";
 
 interface RungHistogramProps extends NoteProps {
-  data?: HistBin[];
+  data: HistBin[];
   format?: (v: number) => string;
   /** Formats bin edges on the axis, e.g. 210 → "3:30". */
   formatX?: (v: number) => string;
@@ -206,7 +206,7 @@ const Marker = (props: { label: string; layout: Layout; value: number }) => {
  * per record, every fifth darker; the tallest bin in ink with its count, and an evenly dotted guide where half the records are in.
  */
 export const RungHistogram = (props: RungHistogramProps) => {
-  const data = props.data ?? rungHistogramDemo;
+  const { data } = props;
   const height = props.height ?? 440;
   const unit = props.unit ?? 1;
   const formatX = props.formatX ?? hoursMinutes;
@@ -241,7 +241,7 @@ export const RungHistogram = (props: RungHistogramProps) => {
           height,
           data,
           unit,
-          noteOf(props) !== undefined
+          props.unitNote !== undefined
         );
 
         return (
@@ -279,7 +279,7 @@ export const RungHistogram = (props: RungHistogramProps) => {
                 value={marker}
               />
             ) : null}
-            <FootNote height={height} text={noteOf(props)} width={width} />
+            <FootNote height={height} text={props.unitNote} width={width} />
           </ChartSvg>
         );
       }}

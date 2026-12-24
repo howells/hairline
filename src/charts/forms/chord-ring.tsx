@@ -13,7 +13,6 @@ import { ChartSvg } from "../svg";
 import { Label } from "../text";
 import { paint, TEXTURE_PITCH } from "../texture-ids";
 import { sansWidth, stagger, sum } from "../util";
-import { sharedWorkDemo } from "./chord-ring.data";
 import type { SharedWork } from "./chord-ring.data";
 
 /** Millions of pounds as billions ("£59.2bn"). */
@@ -396,8 +395,8 @@ const ChordSvg = (props: {
  * direction reads without arrows; hovering another group crossfades the
  * ribbons to its pairs and dims the threads.
  */
-export const ChordRing = (props: { data?: SharedWork }) => {
-  const data = props.data ?? sharedWorkDemo;
+export const ChordRing = (props: { data: SharedWork }) => {
+  const { data } = props;
   const hover = useHover<number>();
   const totals = data.matrix.map((row) => sum(row));
 

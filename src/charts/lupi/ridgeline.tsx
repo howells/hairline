@@ -12,12 +12,11 @@ import { PlotNote } from "../plot-note";
 import { HRule, Tick } from "../rules";
 import { ChartSvg } from "../svg";
 import { Label } from "../text";
-import { noteSpace, sansWidth, stagger, noteOf } from "../util";
-import { ridgelineDemo } from "./ridgeline.data";
+import { noteSpace, sansWidth, stagger } from "../util";
 import type { RidgeSeries } from "./ridgeline.data";
 
 interface RidgelineProps extends NoteProps {
-  data?: RidgeSeries[];
+  data: RidgeSeries[];
   /** Value range of the shared x axis. */
   domain?: [number, number];
   /** Kernel bandwidth in data units; defaults to 1/26 of the domain. */
@@ -239,7 +238,7 @@ const Axis = ({ x, y, ticks, format }: AxisProps) => {
  * of the ridge's baseline.
  */
 export const Ridgeline = (props: RidgelineProps) => {
-  const data = props.data ?? ridgelineDemo;
+  const { data } = props;
   const [d0, d1] = props.domain ?? [-12, 12];
   const bw = props.bandwidth ?? (d1 - d0) / 26;
   const format = props.format ?? fmtTemperature;
@@ -279,7 +278,7 @@ export const Ridgeline = (props: RidgelineProps) => {
           .range([x0, x0 + plotW]);
 
         const noteW = width - 16 - Math.abs(2 * x0 + plotW - width);
-        const bottom = 34 + noteSpace(noteOf(props), noteW, 24);
+        const bottom = 34 + noteSpace(props.unitNote, noteW, 24);
 
         const rowGap =
           (height - bottom - 30) / (Math.max(1, ridges.length) - 1 + overlap);
@@ -328,7 +327,7 @@ export const Ridgeline = (props: RidgelineProps) => {
                 format={format}
               />
               <PlotNote
-                text={noteOf(props)}
+                text={props.unitNote}
                 width={noteW}
                 x={x0 + plotW / 2}
                 y={height - 6}

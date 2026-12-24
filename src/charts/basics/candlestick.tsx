@@ -18,15 +18,14 @@ import { ChartSvg } from "../svg";
 import { Label } from "../text";
 import { Hatch } from "../texture";
 import { paint, useTextureIds } from "../texture-ids";
-import { stagger, noteOf } from "../util";
+import { stagger } from "../util";
 import { ValueGrid } from "../value-grid";
-import { candlestickDemo } from "./candlestick.data";
 import type { CandleDatum } from "./candlestick.data";
 import { VALUE_AXIS_ROOM } from "./util-a";
 import { inkWidth } from "./util-b";
 
 interface CandlestickProps extends NoteProps {
-  data?: CandleDatum[];
+  data: CandleDatum[];
   /** Formats prices on the value axis. Defaults to the house money format. */
   format?: (v: number) => string;
   /**
@@ -229,7 +228,7 @@ const Candle = (props: CandleProps) => {
  * lowest low carry their price.
  */
 export const Candlestick = (props: CandlestickProps) => {
-  const data = props.data ?? candlestickDemo;
+  const { data } = props;
   const height = props.height ?? 420;
   const format = props.format ?? fmtMoney;
   const fmtPrice = props.formatPrice ?? fmtPrice2;
@@ -265,7 +264,7 @@ export const Candlestick = (props: CandlestickProps) => {
           height,
           data,
           [d0, d1],
-          noteOf(props) !== undefined,
+          props.unitNote !== undefined,
           [top, bottom].flatMap((d, k) =>
             d === undefined ? [] : [{ d, text: fmtPrice(k === 0 ? hi : lo) }]
           )
@@ -326,7 +325,7 @@ export const Candlestick = (props: CandlestickProps) => {
                 {fmtPrice(lo)}
               </Label>
             )}
-            <FootNote height={height} text={noteOf(props)} width={width} />
+            <FootNote height={height} text={props.unitNote} width={width} />
           </ChartSvg>
         );
       }}

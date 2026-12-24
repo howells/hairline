@@ -12,7 +12,7 @@ import type {
   SimulationNodeDatum,
 } from "d3-force";
 import { useEffect, useMemo, useRef, useState } from "react";
-import type { PointerEvent } from "react";
+import type { PointerEvent, RefObject } from "react";
 
 import type { NoteProps } from "../../schema/options";
 import { Plot, Tooltip } from "../core";
@@ -36,16 +36,15 @@ import type { Step } from "../network-steps";
 import { FootNote } from "../plot-note";
 import { ChartSvg } from "../svg";
 import { Label } from "../text";
-import { noteSpace, noteOf } from "../util";
-import { forceGraphDemo } from "./force-graph.data";
+import { noteSpace } from "../util";
 import type { ForceLink, ForceNode } from "./force-graph.data";
 import { LinkBundle } from "./link-bundle";
 import { textWidth } from "./util-a";
 import { bundleLines } from "./util-b";
 
 interface ForceGraphProps extends NoteProps {
-  nodes?: ForceNode[];
-  links?: ForceLink[];
+  nodes: ForceNode[];
+  links: ForceLink[];
   height?: number;
   format?: (v: number) => string;
   /** Node id selected until the pointer or keys choose another; everything fades out from it by links. */
@@ -411,6 +410,86 @@ const pickAt = (
     )
   ]?.datum.id ?? null;
 
+/** How many links each node stands from the focused one, or null at rest. */
+const useSteps = (graph: Graph, focusId: string | null) => {
+  const adjacency = useMemo(
+    () =>
+      adjacencyOf(
+        graph.nodes.map((n) => n.datum.id),
+        graph.edges.map((e) => ({
+          source: e.s.datum.id,
+          target: e.t.datum.id,
+        }))
+      ),
+    [graph]
+  );
+
+  return useMemo(
+    () => (focusId === null ? null : stepsFrom(adjacency, focusId)),
+    [adjacency, focusId]
+  );
+};
+
+interface DragOptions {
+  /** Moves a node's pin to the pointer. */
+  pin: (n: SimNode, e: PointerEvent<SVGGElement>) => void;
+  reduced: boolean;
+  redraw: () => void;
+  /** The centring shift, frozen while a node is held. */
+  shift: number;
+  simRef: RefObject<Simulation<SimNode, undefined> | null>;
+}
+
+/**
+ * Picking a node up, moving it and letting go. The springs run warm while it
+ * is held; under reduced motion only the held node moves.
+ */
+const dragHandlers = (
+  n: SimNode,
+  o: DragOptions,
+  drag: {
+    node: SimNode | null;
+    set: (node: SimNode | null, held: number | null) => void;
+  }
+) => ({
+  onPointerDown: (e: PointerEvent<SVGGElement>) => {
+    e.currentTarget.setPointerCapture(e.pointerId);
+    o.pin(n, e);
+    drag.set(n, o.shift);
+
+    if (!o.reduced) {
+      o.simRef.current?.alphaTarget(0.3).restart();
+    }
+  },
+  onPointerMove: (e: PointerEvent<SVGGElement>) => {
+    if (drag.node !== n) {
+      return;
+    }
+
+    o.pin(n, e);
+
+    if (o.reduced) {
+      n.x = n.fx ?? n.x;
+      n.y = n.fy ?? n.y;
+    }
+
+    o.redraw();
+  },
+  onPointerUp: (e: PointerEvent<SVGGElement>) => {
+    if (e.currentTarget.hasPointerCapture(e.pointerId)) {
+      e.currentTarget.releasePointerCapture(e.pointerId);
+    }
+
+    n.fx = n.hub ? 0 : null;
+    n.fy = n.hub ? HUB_Y : null;
+    drag.set(null, null);
+
+    if (!o.reduced) {
+      o.simRef.current?.alphaTarget(0);
+    }
+  },
+});
+
 const ForceField = (props: FieldProps) => {
   const { width, height } = props;
   const wrap = useRef<HTMLDivElement>(null);
@@ -460,25 +539,20 @@ const ForceField = (props: FieldProps) => {
     n.fy = clampY(e.clientY - box.top - cy, n.r * scale);
   };
 
+  const options = { pin, redraw, reduced, shift, simRef };
+
+  const drag = {
+    node: dragging,
+    set: (node: SimNode | null, at: number | null) => {
+      setDragging(node);
+      setHeld(at);
+    },
+  };
+
   const focusId = dragging === null ? sel.selected : dragging.datum.id;
   const focus = graph.nodes.find((n) => n.datum.id === focusId) ?? null;
 
-  const adjacency = useMemo(
-    () =>
-      adjacencyOf(
-        graph.nodes.map((n) => n.datum.id),
-        graph.edges.map((e) => ({
-          source: e.s.datum.id,
-          target: e.t.datum.id,
-        }))
-      ),
-    [graph]
-  );
-
-  const steps = useMemo(
-    () => (focusId === null ? null : stepsFrom(adjacency, focusId)),
-    [adjacency, focusId]
-  );
+  const steps = useSteps(graph, focusId);
 
   const bound = sel.bind({
     find: (x, y, within) => pickAt(graph, place, scale, { within, x, y }),
@@ -509,42 +583,7 @@ const ForceField = (props: FieldProps) => {
             left={labelLeft(n)}
             step={steps === null ? null : stepOf(steps, n.datum.id)}
             grabbing={dragging === n}
-            onPointerDown={(e) => {
-              e.currentTarget.setPointerCapture(e.pointerId);
-              setHeld(shift);
-              pin(n, e);
-              setDragging(n);
-
-              if (!reduced) {
-                simRef.current?.alphaTarget(0.3).restart();
-              }
-            }}
-            onPointerMove={(e) => {
-              if (dragging === n) {
-                pin(n, e);
-
-                if (reduced) {
-                  n.x = n.fx ?? n.x;
-                  n.y = n.fy ?? n.y;
-                }
-
-                redraw();
-              }
-            }}
-            onPointerUp={(e) => {
-              if (e.currentTarget.hasPointerCapture(e.pointerId)) {
-                e.currentTarget.releasePointerCapture(e.pointerId);
-              }
-
-              n.fx = n.hub ? 0 : null;
-              n.fy = n.hub ? HUB_Y : null;
-              setDragging(null);
-              setHeld(null);
-
-              if (!reduced) {
-                simRef.current?.alphaTarget(0);
-              }
-            }}
+            {...dragHandlers(n, options, drag)}
           />
         ))}
         {focus === null || steps === null ? null : (
@@ -588,8 +627,7 @@ const ForceField = (props: FieldProps) => {
  */
 export const ForceGraph = (props: ForceGraphProps) => {
   const height = props.height ?? 440;
-  const nodes = props.nodes ?? forceGraphDemo.nodes;
-  const links = props.links ?? forceGraphDemo.links;
+  const { links, nodes } = props;
   const format = props.format ?? defaultFormat;
 
   return (
@@ -603,7 +641,7 @@ export const ForceGraph = (props: ForceGraphProps) => {
           nodes={nodes}
           links={links}
           format={format}
-          note={noteOf(props)}
+          note={props.unitNote}
         />
       )}
     </Plot>

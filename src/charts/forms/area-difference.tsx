@@ -17,7 +17,6 @@ import { CrossHatch, Hatch } from "../texture";
 import { paint, useTextureIds } from "../texture-ids";
 import { clamp, sansWidth } from "../util";
 import { ValueGrid } from "../value-grid";
-import { planWeeksDemo } from "./area-difference.data";
 import type { PlanWeek } from "./area-difference.data";
 
 /** Value rules, as many as d3 finds for. */
@@ -295,8 +294,8 @@ const gapText = (d: PlanWeek) => {
  * crosshatch where 2022 runs above the normal and a single grey hatch where
  * it runs below.
  */
-export const AreaDifference = (props: { data?: PlanWeek[] }) => {
-  const data = props.data ?? planWeeksDemo;
+export const AreaDifference = (props: { data: PlanWeek[] }) => {
+  const { data } = props;
   const hover = useHover<number>();
 
   return (

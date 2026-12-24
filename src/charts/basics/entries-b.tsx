@@ -1,14 +1,21 @@
 import type { GalleryEntry } from "../../gallery/types";
 import { fmtInt } from "../../lib/format";
 import { Candlestick } from "./candlestick";
+import { candlestickDemo } from "./candlestick.data";
 import { DotHeat } from "./dot-heat";
+import { dotHeatDemo } from "./dot-heat.data";
 import { DumbbellQueue } from "./dumbbell-queue";
 import { dumbbellQueueDemo } from "./dumbbell-queue.data";
 import { NestedTreemap } from "./nested-treemap";
+import { nestedTreemapDemo } from "./nested-treemap.data";
 import { RungHistogram } from "./rung-histogram";
+import { rungHistogramDemo } from "./rung-histogram.data";
 import { StreamRibbon } from "./stream-ribbon";
+import { streamRibbonDemo } from "./stream-ribbon.data";
 import { TickBox } from "./tick-box";
+import { tickBoxDemo } from "./tick-box.data";
 import { TickGauge } from "./tick-gauge";
+import { tickGaugeDemo } from "./tick-gauge.data";
 
 /** Gallery entries owned by agent basics-b, in catalogue order. */
 export const entries: GalleryEntry[] = [
@@ -16,13 +23,21 @@ export const entries: GalleryEntry[] = [
     family: "basics",
     id: "F10",
     name: "Hour of birth",
-    render: () => <DotHeat format={(v) => `${v.toFixed(1)}%`} labelEvery={4} />,
+    render: () => (
+      <DotHeat
+        data={dotHeatDemo}
+        format={(v) => `${v.toFixed(1)}%`}
+        labelEvery={4}
+      />
+    ),
   },
   {
     family: "basics",
     id: "F11",
     name: "Rain so far",
-    render: () => <TickGauge format={(v) => `${Math.round(v)} mm`} />,
+    render: () => (
+      <TickGauge data={tickGaugeDemo} format={(v) => `${Math.round(v)} mm`} />
+    ),
   },
   {
     family: "basics",
@@ -42,32 +57,47 @@ export const entries: GalleryEntry[] = [
     family: "basics",
     id: "F13",
     name: "Milk by use",
-    render: () => <NestedTreemap format={(v) => `${fmtInt(v)}m litres`} />,
+    render: () => (
+      <NestedTreemap
+        data={nestedTreemapDemo}
+        format={(v) => `${fmtInt(v)}m litres`}
+      />
+    ),
   },
   {
     family: "basics",
     id: "F14",
     name: "Finish times",
-    render: () => <RungHistogram format={fmtInt} unit={50} />,
+    render: () => (
+      <RungHistogram data={rungHistogramDemo} format={fmtInt} unit={50} />
+    ),
   },
   {
     family: "basics",
     id: "F15",
     name: "Sunshine by season",
-    render: () => <TickBox format={(v) => `${Math.round(v)} h`} />,
+    render: () => (
+      <TickBox data={tickBoxDemo} format={(v) => `${Math.round(v)} h`} />
+    ),
   },
   {
     family: "basics",
     id: "F16",
     name: "Runs by source",
-    render: () => <StreamRibbon format={fmtInt} yearly />,
+    render: () => (
+      <StreamRibbon data={streamRibbonDemo} format={fmtInt} yearly />
+    ),
   },
   {
     family: "basics",
     id: "F17",
     name: "Daily price",
     render: () => (
-      <Candlestick format={fmtInt} formatPrice={(v) => v.toFixed(2)} />
+      <Candlestick
+        data={candlestickDemo}
+        format={fmtInt}
+        formatPrice={(v) => v.toFixed(2)}
+      />
     ),
   },
 ];

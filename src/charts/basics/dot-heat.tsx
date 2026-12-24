@@ -7,13 +7,12 @@ import { FootNote } from "../plot-note";
 import { ChartSvg } from "../svg";
 import { Label } from "../text";
 import { DotRing } from "../texture";
-import { stagger, noteOf } from "../util";
-import { dotHeatDemo } from "./dot-heat.data";
+import { stagger } from "../util";
 import type { DotHeatData } from "./dot-heat.data";
 import { inkWidth } from "./util-b";
 
 interface DotHeatProps extends NoteProps {
-  data?: DotHeatData;
+  data: DotHeatData;
   format?: (v: number) => string;
   height?: number;
   /** [row, column] of the cell to ring; defaults to the largest. */
@@ -313,7 +312,7 @@ const Dots = (props: DotsProps) => {
  * above the grid, over the hovered column, clear of every dot.
  */
 export const DotHeat = (props: DotHeatProps) => {
-  const data = props.data ?? dotHeatDemo;
+  const { data } = props;
   const height = props.height ?? 460;
   const format = props.format ?? String;
   const hover = useHover<number>();
@@ -354,7 +353,7 @@ export const DotHeat = (props: DotHeatProps) => {
           height,
           data,
           span,
-          noteOf(props) !== undefined,
+          props.unitNote !== undefined,
           props.labelEvery ?? 2
         );
 
@@ -384,7 +383,11 @@ export const DotHeat = (props: DotHeatProps) => {
               r={ringRadius(grid, data.values, peakR, peakC)}
               step={RING_STEP.mark}
             />
-            <FootNote height={grid.height} text={noteOf(props)} width={width} />
+            <FootNote
+              height={grid.height}
+              text={props.unitNote}
+              width={width}
+            />
           </ChartSvg>
         );
       }}

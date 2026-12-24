@@ -17,16 +17,15 @@ import { ChartSvg } from "../svg";
 import { Label } from "../text";
 import { Stipple } from "../texture";
 import { paint } from "../texture-ids";
-import { noteSpace, noteOf } from "../util";
+import { noteSpace } from "../util";
 import { ValueGrid } from "../value-grid";
 import { ControlSlot } from "./control-slot";
-import { dynamicStreamDemo } from "./dynamic-stream.data";
 import type { StreamFeed } from "./dynamic-stream.data";
 import { CONTROL_SLOT_H } from "./util-b";
 
 interface DynamicStreamProps extends NoteProps {
   /** Value for step n (n ≥ 0). Must be deterministic. */
-  feed?: StreamFeed;
+  feed: StreamFeed;
   /** Values visible at once. */
   window?: number;
   /** Milliseconds between values. */
@@ -156,7 +155,7 @@ const StreamLayer = (p: LayerProps) => (
  * rule. Runs only while on screen; the Running control pauses and resumes.
  */
 export const DynamicStream = (props: DynamicStreamProps) => {
-  const feed = props.feed ?? dynamicStreamDemo;
+  const { feed } = props;
   const win = props.window ?? 50;
   const interval = props.interval ?? 300;
   // The plot's share of the height, under the control slot.
@@ -201,7 +200,7 @@ export const DynamicStream = (props: DynamicStreamProps) => {
       >
         {(width) => {
           const m = {
-            bottom: 12 + noteSpace(noteOf(props), width - 16, 18),
+            bottom: 12 + noteSpace(props.unitNote, width - 16, 18),
             left: 4,
             // The gutter holds the head value, then the scale flush right.
             right: 64,
@@ -263,7 +262,7 @@ export const DynamicStream = (props: DynamicStreamProps) => {
                   />
                 </g>
               )}
-              <FootNote height={height} text={noteOf(props)} width={width} />
+              <FootNote height={height} text={props.unitNote} width={width} />
             </ChartSvg>
           );
         }}

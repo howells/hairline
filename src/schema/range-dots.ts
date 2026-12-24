@@ -126,7 +126,7 @@ export type RangeDotsData = z.infer<typeof rangeDotsSchema>;
 
 /** What `<RangeDots>` takes: the payload, with formats also allowed as functions. */
 export type RangeDotsProps = SharedCallbacks &
-  Omit<z.input<typeof rangeDotsSchema>, "format" | "formatMargin" | "note"> & {
+  Omit<z.input<typeof rangeDotsSchema>, "format" | "formatMargin"> & {
     format?: FormatInput;
     formatMargin?: FormatInput;
   } & NoteProps;

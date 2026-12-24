@@ -10,16 +10,16 @@ import { ChartSvg } from "../svg";
 import { Label } from "../text";
 import { Beads, Rules, Stipple } from "../texture";
 import { TEXTURE_PITCH, paint, useTextureIds } from "../texture-ids";
-import { NOTE_LINE, hasText, noteLines, sum, noteOf } from "../util";
+import { NOTE_LINE, hasText, noteLines, sum } from "../util";
 import { rungPitch, rungY } from "./rung-geometry";
 import { Rungs } from "./rungs";
 import { SeriesKey } from "./series-key";
-import { stackedRungsDemo, stackedRungsSeries } from "./stacked-rungs.data";
+import { stackedRungsSeries } from "./stacked-rungs.data";
 import type { StackDatum } from "./stacked-rungs.data";
 import { maxIndex } from "./util-b";
 
 interface StackedRungsProps extends NoteProps {
-  data?: StackDatum[];
+  data: StackDatum[];
   /** Series names, bottom (darkest) first. At most three. */
   series?: string[];
   /** Units per rung. */
@@ -187,12 +187,12 @@ const Column = ({
  * between segments. The leader's bottom segment is in ink. Segment counts sit beside the stack, the total on top.
  */
 export const StackedRungs = (props: StackedRungsProps) => {
-  const data = props.data ?? stackedRungsDemo;
+  const { data } = props;
   const series = props.series ?? stackedRungsSeries;
   const unit = props.unit ?? 1;
   const height = props.height ?? 440;
   const format = props.format ?? String;
-  const hasNote = hasText(noteOf(props));
+  const hasNote = hasText(props.unitNote);
   const ids = useTextureIds("stack");
   const partName = (k: number) => series.at(k) ?? `#${k + 1}`;
 
@@ -218,7 +218,7 @@ export const StackedRungs = (props: StackedRungsProps) => {
         const band = x.bandwidth();
         const labelRoom = width < 440 ? 18 : 26;
         const bw = Math.round(Math.min(56, band - labelRoom - 6));
-        const notes = noteLines(noteOf(props), width - 24);
+        const notes = noteLines(props.unitNote, width - 24);
 
         const floor = Math.round(
           height -
@@ -303,7 +303,7 @@ export const StackedRungs = (props: StackedRungsProps) => {
                 <FootNote
                   gutter={12}
                   height={height}
-                  text={noteOf(props)}
+                  text={props.unitNote}
                   width={width}
                 />
               </ChartSvg>

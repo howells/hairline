@@ -149,6 +149,6 @@ export type RungBarsData = z.infer<typeof rungBarsSchema>;
 
 /** What `<RungBars>` takes: the payload, with `format` also allowed as a function. */
 export type RungBarsProps = SharedCallbacks &
-  Omit<z.input<typeof rungBarsSchema>, "format" | "note"> & {
+  Omit<z.input<typeof rungBarsSchema>, "format"> & {
     format?: FormatInput;
   } & NoteProps;

@@ -23,15 +23,14 @@ import { ChartSvg } from "../svg";
 import { Label } from "../text";
 import { DotScreen } from "../texture";
 import { HALFTONE_R, paint } from "../texture-ids";
-import { noteSpace, noteOf } from "../util";
+import { noteSpace } from "../util";
 import { ValueGrid } from "../value-grid";
 import { ControlSlot } from "./control-slot";
-import { drawInDemo } from "./draw-in.data";
 import type { DrawInDatum } from "./draw-in.data";
 import { CONTROL_SLOT_H } from "./util-b";
 
 interface DrawInProps extends NoteProps {
-  data?: DrawInDatum[];
+  data: DrawInDatum[];
   height?: number;
   format?: (v: number) => string;
   /** Caption under the big number, e.g. "2024-25". */
@@ -219,8 +218,8 @@ const valueAt = (data: DrawInDatum[], e: number) => {
  * shows the end.
  */
 export const DrawIn = (props: DrawInProps) => {
-  const unitNote = noteOf(props);
-  const data = props.data ?? drawInDemo;
+  const { unitNote } = props;
+  const { data } = props;
   const format = props.format ?? goalsOf;
   const clip = useSvgId("drawin");
   const box = useRef<HTMLDivElement>(null);

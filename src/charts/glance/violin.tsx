@@ -15,14 +15,13 @@ import { ChartSvg } from "../svg";
 import { Label } from "../text";
 import { Hatch } from "../texture";
 import { paint, useTextureIds } from "../texture-ids";
-import { noteSpace, ranks, stagger, noteOf } from "../util";
+import { noteSpace, ranks, stagger } from "../util";
 import { labelRoom } from "./util-a";
 import { density, silverman } from "./util-b";
-import { violinDemo } from "./violin.data";
 import type { ViolinGroup } from "./violin.data";
 
 interface ViolinProps extends NoteProps {
-  data?: ViolinGroup[];
+  data: ViolinGroup[];
   height?: number;
   format?: (v: number) => string;
   /** Unit noun for the tooltip, e.g. "towers". */
@@ -229,7 +228,7 @@ const Figure = (p: FigureProps) => {
  * a 1px outline.
  */
 export const Violin = (props: ViolinProps) => {
-  const data = props.data ?? violinDemo;
+  const { data } = props;
   const height = props.height ?? 420;
   const format = props.format ?? hundredweight;
   const unit = props.unit ?? "towers";
@@ -265,7 +264,7 @@ export const Violin = (props: ViolinProps) => {
     >
       {(width) => {
         const narrow = width < 480;
-        const bottom = 32 + noteSpace(noteOf(props), width - 16, 20);
+        const bottom = 32 + noteSpace(props.unitNote, width - 16, 20);
 
         const y = scaleLinear()
           .domain([0, maxV])
@@ -340,7 +339,7 @@ export const Violin = (props: ViolinProps) => {
                 y={y}
               />
             ))}
-            <FootNote height={height} text={noteOf(props)} width={width} />
+            <FootNote height={height} text={props.unitNote} width={width} />
           </ChartSvg>
         );
       }}

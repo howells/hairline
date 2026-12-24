@@ -19,12 +19,11 @@ import {
   useTextureIds,
 } from "../texture-ids";
 import { sansWidth, stagger, sum } from "../util";
-import { matrixHeatDemo } from "./matrix-heat.data";
 import type { MatrixData } from "./matrix-heat.data";
 import { byStep } from "./util-b";
 
 interface MatrixHeatProps {
-  data?: MatrixData;
+  data: MatrixData;
   /** Four lower bounds splitting values into five shades. */
   thresholds?: [number, number, number, number];
   /** Unit suffix for legend and tooltip, e.g. "%". */
@@ -276,7 +275,7 @@ const Cell = ({
 
   return (
     <g
-      className={`transition-opacity ${lit ? "" : "opacity-30"}`}
+      className={`transition-opacity ${lit ? "" : "opacity-50"}`}
       onPointerEnter={() => {
         onHover([i, j]);
       }}
@@ -428,7 +427,7 @@ const geometryFor = (
  * knocked out in paper; cells with no value (the diagonal) are a 4px hatch.
  */
 export const MatrixHeat = (props: MatrixHeatProps) => {
-  const data = props.data ?? matrixHeatDemo;
+  const { data } = props;
   const { rows } = data;
   const cols = data.cols ?? data.rows;
   const t = props.thresholds ?? [10, 20, 30, 45];

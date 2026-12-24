@@ -19,14 +19,13 @@ import { FootNote } from "../plot-note";
 import { ChartSvg } from "../svg";
 import { Label } from "../text";
 import { DotRing } from "../texture";
-import { noteSpace, sansWidth, stagger, noteOf } from "../util";
+import { noteSpace, sansWidth, stagger } from "../util";
 import { captionSpot } from "./caption-spot";
 import type { Cubic } from "./caption-spot";
-import { circularGraphDemo } from "./circular-graph.data";
 import type { RingData } from "./circular-graph.data";
 
 interface CircularGraphProps extends NoteProps {
-  data?: RingData;
+  data: RingData;
   format?: (v: number) => string;
   height?: number;
   /** Node id(s) labelled at rest; defaults to the two largest of each group. */
@@ -391,7 +390,7 @@ const RingBase = (props: { layout: RingLayout; small: boolean }) => {
   ];
 
   return (
-    <g className="transition-opacity group-data-[focus=true]/ring:opacity-30">
+    <g className="transition-opacity group-data-[focus=true]/ring:opacity-50">
       <g className="fade" style={stagger(0)}>
         <DotRing cx={cx} cy={cy} r={R} step={RING_STEP.guide} tone="fill-l5" />
       </g>
@@ -633,7 +632,7 @@ const RingSvg = (props: {
  * name and reach beside it; click empty space to replay the entry.
  */
 export const CircularGraph = (props: CircularGraphProps) => {
-  const data = props.data ?? circularGraphDemo;
+  const { data } = props;
   const format = props.format ?? String;
   const [take, setTake] = useState(0);
 
@@ -646,7 +645,7 @@ export const CircularGraph = (props: CircularGraphProps) => {
           height={props.height ?? 560}
           highlight={props.highlight}
           linkUnit={props.linkUnit}
-          note={noteOf(props)}
+          note={props.unitNote}
           onReplay={() => {
             setTake((t) => t + 1);
           }}

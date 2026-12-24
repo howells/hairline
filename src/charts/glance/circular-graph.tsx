@@ -17,15 +17,14 @@ import type { Step } from "../network-steps";
 import { FootNote } from "../plot-note";
 import { ChartSvg } from "../svg";
 import { Label } from "../text";
-import { noteSpace, sansWidth, stagger, noteOf } from "../util";
-import { circularGraphDemo } from "./circular-graph.data";
+import { noteSpace, sansWidth, stagger } from "../util";
 import type { CircleLink, CircleNode } from "./circular-graph.data";
 import { LinkBundle } from "./link-bundle";
 import { bundleLines } from "./util-b";
 
 interface CircularGraphProps extends NoteProps {
-  nodes?: CircleNode[];
-  links?: CircleLink[];
+  nodes: CircleNode[];
+  links: CircleLink[];
   height?: number;
   format?: (v: number) => string;
   /** Node id to draw in the hero colour. */
@@ -218,8 +217,8 @@ const RingReadout = ({ focus, format, links, steps }: ReadoutProps) => (
  * its name and reach beside it.
  */
 export const CircularGraph = (props: CircularGraphProps) => {
-  const nodes = props.nodes ?? circularGraphDemo.nodes;
-  const links = props.links ?? circularGraphDemo.links;
+  const { nodes } = props;
+  const { links } = props;
   const height = props.height ?? 460;
   const format = props.format ?? defaultFormat;
   const sel = useNodeSelection(props.selected);
@@ -247,7 +246,7 @@ export const CircularGraph = (props: CircularGraphProps) => {
     <Plot>
       {(width) => {
         const narrow = width < 460;
-        const noteH = noteSpace(noteOf(props), width - 16, 16);
+        const noteH = noteSpace(props.unitNote, width - 16, 16);
         const rMax = narrow ? 18 : 26;
 
         const R0 = Math.min(
@@ -343,7 +342,7 @@ export const CircularGraph = (props: CircularGraphProps) => {
                   y={focus.y}
                 />
               )}
-              <FootNote height={svgH} text={noteOf(props)} width={width} />
+              <FootNote height={svgH} text={props.unitNote} width={width} />
             </ChartSvg>
             <RingReadout
               focus={sel.chosen ? focus : undefined}

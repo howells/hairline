@@ -15,15 +15,13 @@ import {
   ranks,
   sansWidth,
   stagger,
-  noteOf,
   wrapWords,
 } from "../util";
-import { tickDonutDemo } from "./tick-donut.data";
 import type { ShareDatum } from "./tick-donut.data";
 import { inkWidth } from "./util-b";
 
 interface TickDonutProps extends NoteProps {
-  data?: ShareDatum[];
+  data: ShareDatum[];
   height?: number;
   format?: (v: number) => string;
   /** Big centre number and the caption under it. Defaults to the total over "total". */
@@ -463,7 +461,7 @@ const TickDonutSvg = ({
  * the total sits in the middle, every source named outside the rim.
  */
 export const TickDonut = (props: TickDonutProps) => {
-  const data = props.data ?? tickDonutDemo;
+  const { data } = props;
   const format = props.format ?? String;
   const hover = useHover<number>();
   const total = data.reduce((a, d) => a + d.value, 0);
@@ -501,7 +499,7 @@ export const TickDonut = (props: TickDonutProps) => {
           format={format}
           height={props.height ?? 420}
           highlight={props.highlight}
-          note={noteOf(props)}
+          note={props.unitNote}
           show={hover.show}
           width={width}
         />

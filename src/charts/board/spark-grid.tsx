@@ -4,13 +4,12 @@ import type { FacetPanel } from "../facet-layout";
 import { Facets } from "../facets";
 import type { Sync } from "../hooks";
 import { MonthlyBars } from "./monthly-bars";
-import { sparkGridDemo } from "./spark-grid.data";
 import type { SparkBarCell, SparkCell, SparkLineCell } from "./spark-grid.data";
 import { TimeLines } from "./time-lines";
 
 interface SparkGridProps {
   /** The small multiples, read left to right. Defaults to the board's nine vitals. */
-  cells?: SparkCell[];
+  cells: SparkCell[];
   /** Plot height of every cell, px. */
   height?: number;
 }
@@ -93,7 +92,7 @@ export const SparkGrid = (props: SparkGridProps) => {
   const [time, setTime] = useState<number | null>(null);
   const sync: Sync = { setTime, time };
   const height = props.height ?? 76;
-  const cells = props.cells ?? sparkGridDemo;
+  const { cells } = props;
 
   return (
     <Facets

@@ -5,12 +5,17 @@ import { hairlineAreaDemo } from "./hairline-area.data";
 import { HairlineLine } from "./hairline-line";
 import { hairlineLineDemo } from "./hairline-line.data";
 import { PairedRungs } from "./paired-rungs";
+import { pairedRungsDemo } from "./paired-rungs.data";
 import { PlumbScatter } from "./plumb-scatter";
 import { plumbScatterDemo } from "./plumb-scatter.data";
 import { RungWaterfall } from "./rung-waterfall";
+import { rungWaterfallDemo } from "./rung-waterfall.data";
 import { StackedRungs } from "./stacked-rungs";
+import { stackedRungsDemo } from "./stacked-rungs.data";
 import { TickDonut } from "./tick-donut";
+import { tickDonutDemo } from "./tick-donut.data";
 import { TickRows } from "./tick-rows";
+import { tickRowsDemo } from "./tick-rows.data";
 
 /** Dollars to the pound, to the cent. */
 const fmtDollars = (v: number) => `$${v.toFixed(2)}`;
@@ -77,25 +82,31 @@ export const entries: GalleryEntry[] = [
     family: "basics",
     id: "F4",
     name: "Where the bill goes",
-    render: () => <TickDonut format={fmtPounds} unit="a year" />,
+    render: () => (
+      <TickDonut data={tickDonutDemo} format={fmtPounds} unit="a year" />
+    ),
   },
   {
     family: "basics",
     id: "F5",
     name: "Birds counted",
-    render: () => <TickRows format={fmtMillions} unit={50_000} />,
+    render: () => (
+      <TickRows data={tickRowsDemo} format={fmtMillions} unit={50_000} />
+    ),
   },
   {
     family: "basics",
     id: "F6",
     name: "Getting to work",
-    render: () => <PairedRungs format={(v) => `${v}%`} unit={1} />,
+    render: () => (
+      <PairedRungs data={pairedRungsDemo} format={(v) => `${v}%`} unit={1} />
+    ),
   },
   {
     family: "basics",
     id: "F7",
     name: "Medals by Games",
-    render: () => <StackedRungs />,
+    render: () => <StackedRungs data={stackedRungsDemo} />,
   },
   {
     family: "basics",
@@ -116,6 +127,6 @@ export const entries: GalleryEntry[] = [
     family: "basics",
     id: "F9",
     name: "Where carbon goes",
-    render: () => <RungWaterfall format={fmtGt} />,
+    render: () => <RungWaterfall data={rungWaterfallDemo} format={fmtGt} />,
   },
 ];

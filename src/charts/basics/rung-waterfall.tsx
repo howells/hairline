@@ -10,14 +10,13 @@ import { ChartSvg } from "../svg";
 import { Label } from "../text";
 import { Beads } from "../texture";
 import { paint, useTextureIds } from "../texture-ids";
-import { NOTE_LINE, hasText, noteLines, stagger, noteOf } from "../util";
+import { NOTE_LINE, hasText, noteLines, stagger } from "../util";
 import { rungPitch, rungY } from "./rung-geometry";
-import { rungWaterfallDemo } from "./rung-waterfall.data";
 import type { WaterfallDatum } from "./rung-waterfall.data";
 import { Rungs } from "./rungs";
 
 interface RungWaterfallProps extends NoteProps {
-  data?: WaterfallDatum[];
+  data: WaterfallDatum[];
   /** Units per rung. */
   unit?: number;
   height?: number;
@@ -179,11 +178,11 @@ const Block = ({
  * the closing total is in ink.
  */
 export const RungWaterfall = (props: RungWaterfallProps) => {
-  const cols = resolve(props.data ?? rungWaterfallDemo);
+  const cols = resolve(props.data);
   const unit = props.unit ?? 1;
   const height = props.height ?? 440;
   const format = props.format ?? String;
-  const hasNote = hasText(noteOf(props));
+  const hasNote = hasText(props.unitNote);
   const hover = useHover<number>();
   const ids = useTextureIds("waterfall");
 
@@ -217,7 +216,7 @@ export const RungWaterfall = (props: RungWaterfallProps) => {
           .paddingOuter(0.22);
 
         const bw = x.bandwidth();
-        const notes = noteLines(noteOf(props), width - 24);
+        const notes = noteLines(props.unitNote, width - 24);
 
         const floor = Math.round(
           height -
@@ -283,7 +282,7 @@ export const RungWaterfall = (props: RungWaterfallProps) => {
             <FootNote
               gutter={12}
               height={height}
-              text={noteOf(props)}
+              text={props.unitNote}
               width={width}
             />
           </ChartSvg>

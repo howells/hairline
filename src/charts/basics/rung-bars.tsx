@@ -25,7 +25,7 @@ import { ChartSvg } from "../svg";
 import { Label } from "../text";
 import { CrossHatch, Hatch } from "../texture";
 import { paint, useTextureIds } from "../texture-ids";
-import { noteSpace, stagger, noteOf, countingUnit, sansWidth } from "../util";
+import { noteSpace, stagger, countingUnit, sansWidth } from "../util";
 import { rungPitch, rungY } from "./rung-geometry";
 import { Rungs } from "./rungs";
 import { maxIndex } from "./util-b";
@@ -472,7 +472,7 @@ const RungBarsSvg = ({
     keep: hero >= 0 ? [hero] : [],
     max: largest / unit,
     metrics: props.metrics,
-    note: noteOf(props),
+    note: props.unitNote,
     width,
   });
 
@@ -569,7 +569,7 @@ const RungBarsSvg = ({
           <FootNote
             height={fitted}
             metrics={props.metrics}
-            text={noteOf(props)}
+            text={props.unitNote}
             width={width}
           />
         </ChartSvg>

@@ -47,6 +47,7 @@ import { Scatter } from "./scatter";
 import type { ScatterPoint } from "./scatter";
 import { SlopeCard } from "./slope-card";
 import { SparkGrid } from "./spark-grid";
+import { sparkGridDemo } from "./spark-grid.data";
 import { StackedArea } from "./stacked-area";
 import { StationStrip } from "./station-strip";
 import { TimeLines } from "./time-lines";
@@ -249,7 +250,7 @@ export const BOARD_PRESETS: BoardPresetMap = {
   },
   D15: {
     name: "Vitals",
-    render: () => <SparkGrid height={100} />,
+    render: () => <SparkGrid cells={sparkGridDemo} height={100} />,
   },
   D16: {
     name: "Intensity by region",

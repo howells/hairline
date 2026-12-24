@@ -16,7 +16,6 @@ import { Hatch, KeySwatch, Stipple } from "../texture";
 import { paint, TEXTURE_PITCH, useTextureIds } from "../texture-ids";
 import { cx, stagger, weeklyMean } from "../util";
 import { ValueGrid } from "../value-grid";
-import { dailyUsers } from "./daily-users.data";
 import type { DayCount } from "./daily-users.data";
 import { Key } from "./key";
 
@@ -319,7 +318,7 @@ const DailyUsersSvg = ({ data, height, scrub, width }: SvgProps) => {
 };
 
 interface DailyUsersProps {
-  data?: DayCount[];
+  data: DayCount[];
   height?: number;
 }
 
@@ -330,7 +329,7 @@ interface DailyUsersProps {
  * as a comb along the trend. The hottest day is in ink.
  */
 export const DailyUsers = (props: DailyUsersProps) => {
-  const data = props.data ?? dailyUsers;
+  const { data } = props;
   const height = props.height ?? 460;
 
   const scrub = useScrub(

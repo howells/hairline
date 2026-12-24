@@ -13,12 +13,11 @@ import { ChartSvg } from "../svg";
 import { Label } from "../text";
 import { DotRing, Hatch } from "../texture";
 import { paint, useTextureIds } from "../texture-ids";
-import { noteSpace, ranks, sansWidth, stagger, noteOf } from "../util";
-import { bigSliceDemo } from "./big-slice.data";
+import { noteSpace, ranks, sansWidth, stagger } from "../util";
 import type { SliceDatum } from "./big-slice.data";
 
 interface BigSliceProps extends NoteProps {
-  data?: SliceDatum[];
+  data: SliceDatum[];
   height?: number;
   /** Intensity values for the reference rings. */
   rings?: number[];
@@ -417,7 +416,7 @@ const RingGuides = (p: { rings: RingGuide[] }) => (
  * inside a 1px outline.
  */
 export const BigSlice = (props: BigSliceProps) => {
-  const data = props.data ?? bigSliceDemo;
+  const { data } = props;
   const height = props.height ?? 400;
   const rings = props.rings ?? [240, 360];
   const fmtShare = props.formatShare ?? pct;
@@ -461,7 +460,7 @@ export const BigSlice = (props: BigSliceProps) => {
           name: d.label,
         });
 
-        const bottom = 8 + noteSpace(noteOf(props), width - 16, 18);
+        const bottom = 8 + noteSpace(props.unitNote, width - 16, 18);
 
         const slices = pie<SliceDatum>()
           .value((d) => d.share)
@@ -539,7 +538,7 @@ export const BigSlice = (props: BigSliceProps) => {
                 />
               ))}
             </g>
-            <FootNote height={svgH} text={noteOf(props)} width={width} />
+            <FootNote height={svgH} text={props.unitNote} width={width} />
           </ChartSvg>
         );
       }}

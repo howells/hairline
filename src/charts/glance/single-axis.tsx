@@ -13,12 +13,11 @@ import { ChartSvg } from "../svg";
 import { Label } from "../text";
 import { Hatch } from "../texture";
 import { paint, useTextureIds } from "../texture-ids";
-import { noteSpace, ranks, sansWidth, stagger, noteOf } from "../util";
-import { singleAxisDemo } from "./single-axis.data";
+import { noteSpace, ranks, sansWidth, stagger } from "../util";
 import type { SingleAxisRow } from "./single-axis.data";
 
 interface SingleAxisProps extends NoteProps {
-  data?: SingleAxisRow[];
+  data: SingleAxisRow[];
   height?: number;
   /** Labels for the columns; defaults to hours 00:00–23:00. */
   columns?: string[];
@@ -147,7 +146,7 @@ const describe = (
  * overlap cleanly.
  */
 export const SingleAxis = (props: SingleAxisProps) => {
-  const data = props.data ?? singleAxisDemo;
+  const { data } = props;
   const height = props.height ?? 400;
   const n = data[0]?.values.length ?? 24;
 
@@ -181,7 +180,7 @@ export const SingleAxis = (props: SingleAxisProps) => {
     >
       {(width) => {
         const m = {
-          bottom: 28 + noteSpace(noteOf(props), width - 16, 18),
+          bottom: 28 + noteSpace(props.unitNote, width - 16, 18),
           // Room for the longest station name.
           left:
             Math.ceil(Math.max(...data.map((d) => sansWidth(d.label, 12)))) +
@@ -260,7 +259,7 @@ export const SingleAxis = (props: SingleAxisProps) => {
             <Label anchor="end" voice="axis" x={width - m.right} y={floor + 16}>
               {zone}
             </Label>
-            <FootNote height={svgH} text={noteOf(props)} width={width} />
+            <FootNote height={svgH} text={props.unitNote} width={width} />
           </ChartSvg>
         );
       }}

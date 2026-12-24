@@ -13,11 +13,8 @@ import { ChartSvg } from "../svg";
 import { Label } from "../text";
 import { DotScreen } from "../texture";
 import { HALFTONE_R, useTextureIds } from "../texture-ids";
-import { noteSpace, sansWidth, stagger, noteOf } from "../util";
-import {
-  bubbleAlmanacDemo,
-  bubbleAlmanacLabelled,
-} from "./bubble-almanac.data";
+import { noteSpace, sansWidth, stagger } from "../util";
+import { bubbleAlmanacLabelled } from "./bubble-almanac.data";
 import type {
   AlmanacCell,
   AlmanacEvent,
@@ -27,7 +24,7 @@ import { RING_GAP } from "./bubble-geometry";
 import { BubbleKey, BubbleMark } from "./bubble-mark";
 
 interface BubbleAlmanacProps extends NoteProps {
-  data?: AlmanacCell[];
+  data: AlmanacCell[];
   /** Ignored: margin notes are no longer drawn. */
   notes?: AlmanacNote[];
   /** Ignored: the events footer is no longer drawn. */
@@ -299,7 +296,7 @@ const Blob = ({
  * flagged. The largest cell is the hero, filled with a fine halftone screen.
  */
 export const BubbleAlmanac = (props: BubbleAlmanacProps) => {
-  const data = props.data ?? bubbleAlmanacDemo;
+  const { data } = props;
   const height = props.height ?? 470;
   const format = props.format ?? twoDecimals;
   const noun = props.noun ?? "Mt of green coffee";
@@ -328,7 +325,7 @@ export const BubbleAlmanac = (props: BubbleAlmanacProps) => {
       }
     >
       {(width) => {
-        const noteH = noteSpace(noteOf(props), width - 16, 18);
+        const noteH = noteSpace(props.unitNote, width - 16, 18);
         const layout = almanacLayout(width, height, data, noteH);
         // Bigger blobs first so small ones stay visible on top.
         const order = data.toSorted((a, b) => b.value - a.value);
@@ -375,7 +372,7 @@ export const BubbleAlmanac = (props: BubbleAlmanacProps) => {
                   onEnter={hover.showAt(cellId(d))}
                 />
               ))}
-              <FootNote height={height} text={noteOf(props)} width={width} />
+              <FootNote height={height} text={props.unitNote} width={width} />
             </ChartSvg>
           </>
         );

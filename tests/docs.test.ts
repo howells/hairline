@@ -125,14 +125,6 @@ describe("the props table is generated from the schema", () => {
 
     expect(blank).toStrictEqual([]);
   });
-
-  it("flags a deprecated prop", () => {
-    const note = propsOf(chartFor("rung-bars").schema).find(
-      (row) => row.name === "note"
-    );
-
-    expect(note?.deprecated).toBe(true);
-  });
 });
 
 describe("every example is a valid payload", () => {
@@ -238,7 +230,6 @@ describe("what agents read", () => {
         lossy: false,
         props: {
           rows: rows.map((row) => ({
-            deprecated: row.deprecated,
             description: row.description ?? "",
             name: row.name,
             required: row.required,

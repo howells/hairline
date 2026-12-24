@@ -1,11 +1,15 @@
-// Seam 1: the built package, rendered on the server at a fixed width. The
-// arrow plot, the bullet, the pyramid and the back-to-front ridgeline.
-// Run with `pnpm test`.
 import { ArrowPlot, Bullet, Pyramid, Ridgeline } from "@howells/hairline";
 import { createElement } from "react";
 import type { ComponentProps } from "react";
 import { renderToString } from "react-dom/server";
 import { describe, expect, it } from "vitest";
+
+// Seam 1: the built package, rendered on the server at a fixed width. The
+// arrow plot, the bullet, the pyramid and the back-to-front ridgeline.
+// Run with `pnpm test`.
+import { bulletDemo } from "../src/charts/forms/bullet.data";
+import { pyramidDemo } from "../src/charts/forms/pyramid.data";
+import { ridgelineDemo } from "../src/charts/lupi/ridgeline.data";
 
 const count = (html: string, pattern: RegExp) =>
   (html.match(pattern) ?? []).length;
@@ -40,14 +44,23 @@ const arrows = (props: Partial<ComponentProps<typeof ArrowPlot>> = {}) =>
   );
 
 const bullets = (props: Partial<ComponentProps<typeof Bullet>> = {}) =>
-  renderToString(createElement(Bullet, { width: 480, ...props }));
+  renderToString(
+    createElement(Bullet, { data: bulletDemo, width: 480, ...props })
+  );
 
 const pyramid = (props: Partial<ComponentProps<typeof Pyramid>> = {}) =>
-  renderToString(createElement(Pyramid, { width: 480, ...props }));
+  renderToString(
+    createElement(Pyramid, { data: pyramidDemo, width: 480, ...props })
+  );
 
 const ridges = (props: Partial<ComponentProps<typeof Ridgeline>> = {}) =>
   renderToString(
-    createElement(Ridgeline, { height: 440, width: 640, ...props })
+    createElement(Ridgeline, {
+      data: ridgelineDemo,
+      height: 440,
+      width: 640,
+      ...props,
+    })
   );
 
 /** The y of every quiet baseline. */

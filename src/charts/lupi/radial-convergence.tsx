@@ -8,21 +8,13 @@ import { FootNote } from "../plot-note";
 import { ChartSvg } from "../svg";
 import { Label } from "../text";
 import { DotRing } from "../texture";
-import {
-  clamp,
-  dimClass,
-  noteSpace,
-  sansWidth,
-  stagger,
-  noteOf,
-} from "../util";
-import { radialConvergenceDemo } from "./radial-convergence.data";
+import { clamp, dimClass, noteSpace, sansWidth, stagger } from "../util";
 import type { ConvergenceItem } from "./radial-convergence.data";
 import { clock } from "./util-a";
 import { argMax } from "./util-b";
 
 interface RadialConvergenceProps extends NoteProps {
-  data?: ConvergenceItem[];
+  data: ConvergenceItem[];
   height?: number;
   /** Noun for the tooltip, e.g. "storm". */
   noun?: string;
@@ -280,7 +272,7 @@ const rimFor = (
  * count). Only the hubs are labelled; items name themselves on hover.
  */
 export const RadialConvergence = (props: RadialConvergenceProps) => {
-  const data = props.data ?? radialConvergenceDemo;
+  const { data } = props;
   const height = props.height ?? 460;
   const noun = props.noun ?? "storm";
   const [focus, setFocus] = useState<Focus | null>(null);
@@ -312,7 +304,7 @@ export const RadialConvergence = (props: RadialConvergenceProps) => {
       }
     >
       {(width) => {
-        const noteH = noteSpace(noteOf(props), width - 16, 20);
+        const noteH = noteSpace(props.unitNote, width - 16, 20);
         const { plotH, rim } = rimFor(width, height, data, noteH);
         const hubs = buildHubs(data, rim);
         const hubOf = new Map(hubs.map((h) => [h.theme, h]));
@@ -375,7 +367,7 @@ export const RadialConvergence = (props: RadialConvergenceProps) => {
               );
             })}
             <HubDots R={rim.R} hero={hero} hubs={hubs} />
-            <FootNote height={plotH} text={noteOf(props)} width={width} />
+            <FootNote height={plotH} text={props.unitNote} width={width} />
           </ChartSvg>
         );
       }}

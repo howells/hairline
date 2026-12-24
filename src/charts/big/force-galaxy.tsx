@@ -20,7 +20,7 @@ import { ChartSvg } from "../svg";
 import { Label } from "../text";
 import { CrossHatch, Hatch, PlateLabel } from "../texture";
 import { paint, useTextureIds } from "../texture-ids";
-import { clamp, noteSpace, noteOf, sansWidth } from "../util";
+import { clamp, noteSpace, sansWidth } from "../util";
 import {
   RING_BELOW,
   buildGalaxy,
@@ -41,14 +41,13 @@ import type {
   StarTip,
   Tone,
 } from "./force-galaxy-model";
-import { forceGalaxyDemo } from "./force-galaxy.data";
 import type { GalaxyData } from "./force-galaxy.data";
 
 /** Millions a year to one decimal ("84.6m"). */
 const fmtMillions = (v: number) => `${v.toFixed(1)}m`;
 
 interface ForceGalaxyProps extends NoteProps {
-  data?: GalaxyData;
+  data: GalaxyData;
   format?: (v: number) => string;
   height?: number;
   /** Unit after the volume in the tooltip. */
@@ -655,7 +654,7 @@ const GalaxySvg = (props: {
  * click empty space to replay the big bang.
  */
 export const ForceGalaxy = (props: ForceGalaxyProps) => {
-  const data = props.data ?? forceGalaxyDemo;
+  const { data } = props;
   const format = props.format ?? fmtMillions;
   const [tip, setTip] = useState<StarTip | null>(null);
 
@@ -679,7 +678,7 @@ export const ForceGalaxy = (props: ForceGalaxyProps) => {
         <GalaxySvg
           data={data}
           height={props.height ?? 480}
-          note={noteOf(props)}
+          note={props.unitNote}
           onTip={setTip}
           selected={props.selected}
           width={width}

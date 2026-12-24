@@ -12,19 +12,11 @@ import { ChartSvg } from "../svg";
 import { Label } from "../text";
 import { CrossHatch, Hatch } from "../texture";
 import { paint, useTextureIds } from "../texture-ids";
-import {
-  dimClass,
-  noteSpace,
-  sansWidth,
-  stagger,
-  noteOf,
-  wrapWords,
-} from "../util";
-import { typeColonnadeDemo } from "./type-colonnade.data";
+import { dimClass, noteSpace, sansWidth, stagger, wrapWords } from "../util";
 import type { OwnershipDatum } from "./type-colonnade.data";
 
 interface TypeColonnadeProps extends NoteProps {
-  data?: OwnershipDatum[];
+  data: OwnershipDatum[];
   height?: number;
   /** How many of the largest owners to draw in the hero colour. Default 1. */
   strong?: number;
@@ -363,7 +355,7 @@ const Owners = ({
       return (
         <g
           key={o.owner}
-          className={`transition-opacity ${lit === false ? "opacity-30" : ""}`}
+          className={`transition-opacity ${lit === false ? "opacity-50" : ""}`}
           onPointerEnter={() => {
             onFocus({ owner: o.owner });
           }}
@@ -404,7 +396,7 @@ const Owners = ({
  * Owner disc area = how many it owns, engraved; light names are on hover.
  */
 export const TypeColonnade = (props: TypeColonnadeProps) => {
-  const data = props.data ?? typeColonnadeDemo;
+  const { data } = props;
   const height = props.height ?? 460;
   const strong = props.strong ?? 1;
   const unit = props.unit ?? "items";
@@ -427,7 +419,7 @@ export const TypeColonnade = (props: TypeColonnadeProps) => {
           height,
           data,
           owners,
-          noteSpace(noteOf(props), width - 16, 24)
+          noteSpace(props.unitNote, width - 16, 24)
         );
 
         const layer: LayerProps = {
@@ -462,7 +454,11 @@ export const TypeColonnade = (props: TypeColonnadeProps) => {
               </defs>
               <Lights {...layer} />
               <Owners {...layer} />
-              <FootNote height={at.height} text={noteOf(props)} width={width} />
+              <FootNote
+                height={at.height}
+                text={props.unitNote}
+                width={width}
+              />
             </ChartSvg>
             {focusOwner !== undefined && (
               <Tooltip

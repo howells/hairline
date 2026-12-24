@@ -4,13 +4,12 @@ import { useMemo } from "react";
 
 import { fmtInt } from "../../lib/format";
 import type { NoteProps } from "../../schema/options";
-import { noteOf } from "../util";
 import { Choropleth } from "./choropleth";
-import { usChoroplethDemo, usStates } from "./us-choropleth.data";
+import { usStates } from "./us-choropleth.data";
 import type { StateDatum } from "./us-choropleth.data";
 
 interface USChoroplethProps extends NoteProps {
-  data?: StateDatum[];
+  data: StateDatum[];
   /** Legend and tooltip text for states with no value. */
   emptyLabel?: string;
   format?: (v: number) => string;
@@ -49,7 +48,7 @@ const treesShort = (v: number) =>
  * and a legend scale that isolates a step.
  */
 export const USChoropleth = (props: USChoroplethProps) => {
-  const data = props.data ?? usChoroplethDemo;
+  const { data } = props;
   const format = props.format ?? fmtInt;
 
   const rows = useMemo(
@@ -74,7 +73,7 @@ export const USChoropleth = (props: USChoroplethProps) => {
       format={format}
       labels={labels}
       maxHeight={props.height ?? 420}
-      note={noteOf(props)}
+      note={props.unitNote}
       project={project}
       regions={usStates}
       short={props.short ?? treesShort}

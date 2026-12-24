@@ -11,7 +11,6 @@ import { getChart } from "@howells/hairline/schema";
 import { createElement } from "react";
 import { renderToString } from "react-dom/server";
 import { describe, expect, it } from "vitest";
-import { z } from "zod";
 
 const read = (root: string, f: string) =>
   readFileSync(path.join(root, f), "utf-8");
@@ -86,58 +85,15 @@ describe("the in-plot note is unitNote", () => {
     );
   });
 
-  it("the old note prop still draws it", () => {
-    expect(unitNoteText({ note: "One rung = 1 quake" })).toContain(
-      ">One rung = 1 quake<"
-    );
+  it("the schema rejects the old name, note", () => {
+    const checked = getChart("rung-bars").validate({ data: bars, note: "n" });
+
+    expect(checked.ok ? [] : checked.issues.map((i) => i.code)).toStrictEqual([
+      "unrecognized_keys",
+    ]);
   });
 
-  it("unitNote wins when both are given", () => {
-    const html = unitNoteText({ note: "old", unitNote: "new" });
-    expect(html).toContain(">new<");
-    expect(html).not.toContain(">old<");
-  });
-
-  it("the schema and its JSON Schema carry both, the old one deprecated", () => {
-    const ok = getChart("rung-bars").validate({
-      data: bars,
-      unitNote: "n",
-    });
-
-    expect(ok.ok).toBe(true);
-
-    const json = z
-      .object({
-        properties: z.record(
-          z.string(),
-          z.object({ deprecated: z.boolean().optional() })
-        ),
-      })
-      .parse(
-        JSON.parse(
-          readFileSync(
-            new URL("../lib/json-schema/rung-bars.json", import.meta.url),
-            "utf-8"
-          )
-        )
-      );
-
-    expect(json.properties.unitNote).toBeDefined();
-    expect(json.properties.unitNote.deprecated).toBeUndefined();
-    expect(json.properties.note.deprecated).toBe(true);
-  });
-
-  it("the shared NoteProps declares unitNote, with note marked deprecated", () => {
-    const options = read(
-      new URL("../lib/types/schema/", import.meta.url).pathname,
-      "options.d.ts"
-    );
-
-    expect(options).toMatch(/@deprecated[^/]*\*\/\s*note\?: string;/u);
-    expect(options).toMatch(/\bunitNote\?: string;/u);
-  });
-
-  it("every chart's props take unitNote and the deprecated note by extending NoteProps", () => {
+  it("every chart's props take unitNote by extending NoteProps", () => {
     // Props live beside the chart, or in its schema module once it has one.
     const roots = ["charts", "schema"].map(
       (dir) => new URL(`../lib/types/${dir}/`, import.meta.url).pathname
@@ -146,21 +102,22 @@ describe("the in-plot note is unitNote", () => {
     const files = roots.flatMap((root) =>
       readdirSync(root, { encoding: "utf-8", recursive: true })
         .filter((f) => f.endsWith(".d.ts"))
-        // The map base is internal (its two wrappers are the charts); util
-        // holds the helper that reads the alias; options declares it.
+        // The map base is internal (its two wrappers are the charts), and
+        // options declares the props.
         .filter(
-          (f) =>
-            !["choropleth.d.ts", "options.d.ts", "util.d.ts"].includes(
-              path.basename(f)
-            )
+          (f) => !["choropleth.d.ts", "options.d.ts"].includes(path.basename(f))
         )
         .map((f) => read(root, f))
     );
 
     const withNote = files.filter((text) => /\bNoteProps\b/u.test(text));
     expect(withNote.length).toBeGreaterThan(40);
+
     // No chart restates the declaration by hand.
-    const restated = files.filter((text) => /^\s*note\?: string;/mu.test(text));
+    const restated = files.filter((text) =>
+      /^\s*unitNote\?: string;/mu.test(text)
+    );
+
     expect(restated).toStrictEqual([]);
   });
 });

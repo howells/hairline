@@ -19,7 +19,6 @@ import {
   useTextureIds,
 } from "../texture-ids";
 import { dimClass, sansWidth, stagger, sum } from "../util";
-import { timeSharesDemo } from "./hatched-stack.data";
 import type { ShareTable, WorkKind, WorkTexture } from "./hatched-stack.data";
 
 /**
@@ -308,8 +307,8 @@ const Rows = (props: RowsProps) => {
  * screen, crosshatch and sparse level rules. The largest share, England's
  * farmland, is the one segment in ink.
  */
-export const HatchedStack = (props: { data?: ShareTable }) => {
-  const data = props.data ?? timeSharesDemo;
+export const HatchedStack = (props: { data: ShareTable }) => {
+  const { data } = props;
   const tex = useTextureIds("shares");
   const [hover, setHover] = useState<Hover | null>(null);
   const hero = heroOf(data);

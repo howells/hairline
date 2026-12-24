@@ -12,23 +12,12 @@ import { ChartSvg } from "../svg";
 import { Label } from "../text";
 import { EngravedRect, Hatch, KeySwatch } from "../texture";
 import { paint, useTextureIds } from "../texture-ids";
-import {
-  clamp,
-  dimClass,
-  noteSpace,
-  sansWidth,
-  stagger,
-  sum,
-  noteOf,
-} from "../util";
-import {
-  brandSpectrumCompetitors,
-  brandSpectrumDemo,
-} from "./brand-spectrum.data";
+import { clamp, dimClass, noteSpace, sansWidth, stagger, sum } from "../util";
+import { brandSpectrumCompetitors } from "./brand-spectrum.data";
 import type { SpectrumRow } from "./brand-spectrum.data";
 
 interface BrandSpectrumProps extends NoteProps {
-  data?: SpectrumRow[];
+  data: SpectrumRow[];
   /** Names for the `others` positions, in order. */
   competitors?: string[];
   /** Name for the inked position. */
@@ -351,7 +340,7 @@ const SpectrumKey = (props: {
  * hatched bar draws the gap from the first to the others' mean.
  */
 export const BrandSpectrum = (props: BrandSpectrumProps) => {
-  const data = props.data ?? brandSpectrumDemo;
+  const { data } = props;
   const competitors = props.competitors ?? brandSpectrumCompetitors;
   const usName = props.us ?? "Ben Nevis";
   const gapLabel = props.gapLabel ?? "Gap to their mean";
@@ -394,7 +383,7 @@ export const BrandSpectrum = (props: BrandSpectrumProps) => {
           54 +
           10 +
           (key.at(-1)?.line ?? 0) * KEY_LINE +
-          noteSpace(noteOf(props), width - 16, 18);
+          noteSpace(props.unitNote, width - 16, 18);
 
         const layout = spectrumLayout(axis, height, data.length, footH);
         const legendY = layout.rowY(data.length - 1) + 54;
@@ -429,7 +418,7 @@ export const BrandSpectrum = (props: BrandSpectrumProps) => {
             <SpectrumKey entries={key} x={axis.x0} y={legendY} />
             <FootNote
               height={layout.height}
-              text={noteOf(props)}
+              text={props.unitNote}
               width={width}
             />
           </ChartSvg>

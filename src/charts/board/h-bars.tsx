@@ -64,7 +64,7 @@ const Bar = (props: {
 
   return (
     <g
-      className={`grow-x transition-opacity ${props.bar.dim ? "opacity-30" : "opacity-100"}`}
+      className={`grow-x transition-opacity ${props.bar.dim ? "opacity-50" : "opacity-100"}`}
       style={stagger(props.i)}
     >
       <rect

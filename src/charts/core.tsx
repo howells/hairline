@@ -4,7 +4,8 @@ import type { CSSProperties, ReactNode } from "react";
 import type { ScaleOptions } from "../schema/scale";
 import { useEntry, useMeasure, useReveal } from "./hooks";
 import type { Animate } from "./hooks";
-import { placeTip, TIP_GAP } from "./pointer-model";
+import { placeClear, TIP_GAP } from "./pointer-model";
+import type { Box } from "./pointer-model";
 import { PANEL } from "./roles";
 import { ScaleContext, magnification } from "./scale-context";
 import { tipCard } from "./tip-card";
@@ -139,10 +140,23 @@ interface TooltipProps {
   y: number;
 }
 
+/** The box of every word the chart prints, measured from the Plot's corner. */
+const printedIn = (svg: SVGSVGElement, frame: DOMRect): Box[] =>
+  [...svg.querySelectorAll("text")].map((text) => {
+    const r = text.getBoundingClientRect();
+
+    return {
+      bottom: r.bottom - frame.top,
+      left: r.left - frame.left,
+      right: r.right - frame.left,
+      top: r.top - frame.top,
+    };
+  });
+
 /**
  * A mark's tip, anchored at (x, y) inside the nearest Plot: the one tip card,
- * placed by the pointer model so it never clips the chart and stands off the
- * mark it speaks for.
+ * placed by the pointer model so it never clips the chart, stands off the
+ * mark it speaks for and keeps off the words the chart prints.
  */
 export const Tooltip = (props: TooltipProps) => {
   // Anchors are given in the chart's drawing pixels; the svg may be shown larger.
@@ -160,19 +174,23 @@ export const Tooltip = (props: TooltipProps) => {
     }
 
     const frame = box.getBoundingClientRect();
-    const svg = box.querySelector("svg")?.getBoundingClientRect();
+    const svg = box.querySelector("svg");
+    const drawn = svg?.getBoundingClientRect();
 
-    const spot = placeTip({
-      above: place === "beside" ? undefined : TIP_GAP,
-      at: { x: props.x * zoom, y: props.y * zoom },
-      below: place === "below" ? TIP_GAP : undefined,
-      bounds: {
-        h: Math.max(box.clientHeight, (svg?.bottom ?? 0) - frame.top),
-        w: Math.max(box.clientWidth, svg?.width ?? 0),
+    const spot = placeClear(
+      {
+        above: place === "beside" ? undefined : TIP_GAP,
+        at: { x: props.x * zoom, y: props.y * zoom },
+        below: place === "below" ? TIP_GAP : undefined,
+        bounds: {
+          h: Math.max(box.clientHeight, (drawn?.bottom ?? 0) - frame.top),
+          w: Math.max(box.clientWidth, drawn?.width ?? 0),
+        },
+        clear: (props.clear ?? 0) * zoom,
+        tip: { h: el.offsetHeight, w: el.offsetWidth },
       },
-      clear: (props.clear ?? 0) * zoom,
-      tip: { h: el.offsetHeight, w: el.offsetWidth },
-    });
+      svg === null ? [] : printedIn(svg, frame)
+    );
 
     el.style.left = `${spot.left}px`;
     el.style.top = `${spot.top}px`;

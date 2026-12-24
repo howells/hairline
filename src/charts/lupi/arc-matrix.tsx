@@ -8,13 +8,12 @@ import { HitCircle, TipText } from "../hover";
 import { FootNote } from "../plot-note";
 import { ChartSvg } from "../svg";
 import { Label } from "../text";
-import { clamp, noteSpace, sansWidth, stagger, noteOf } from "../util";
+import { clamp, noteSpace, sansWidth, stagger } from "../util";
 import { ArcKey } from "./arc-key";
-import { arcMatrixDemo } from "./arc-matrix.data";
 import type { ArcMatrixData } from "./arc-matrix.data";
 
 interface ArcMatrixProps extends NoteProps {
-  data?: ArcMatrixData;
+  data: ArcMatrixData;
   height?: number;
   format?: (v: number) => string;
   /** Words after the value in the tooltip, e.g. "of new woodland". */
@@ -202,7 +201,7 @@ const Frame = (props: {
  * The top few cells are labelled; only the largest is inked.
  */
 export const ArcMatrix = (props: ArcMatrixProps) => {
-  const data = props.data ?? arcMatrixDemo;
+  const { data } = props;
   const height = props.height ?? 440;
   const format = props.format ?? ((v: number) => `${fmtInt(v)} ha`);
   const noun = props.noun ?? "of new woodland";
@@ -237,7 +236,7 @@ export const ArcMatrix = (props: ArcMatrixProps) => {
       }
     >
       {(width) => {
-        const noteH = noteSpace(noteOf(props), width - 16, 20);
+        const noteH = noteSpace(props.unitNote, width - 16, 20);
         const layout = arcLayout(width, height, data, max, noteH);
         const svgH = Math.min(height, Math.round(layout.bottom));
 
@@ -264,7 +263,7 @@ export const ArcMatrix = (props: ArcMatrixProps) => {
 
                 return (
                   <g
-                    className={`transition-opacity ${inCross(d) ? "" : "opacity-30"}`}
+                    className={`transition-opacity ${inCross(d) ? "" : "opacity-50"}`}
                     key={d.id}
                     onPointerEnter={() => {
                       setHover({ c: d.c, r: d.r, x, y: y - rr - 4 });
@@ -296,7 +295,7 @@ export const ArcMatrix = (props: ArcMatrixProps) => {
                   </g>
                 );
               })}
-              <FootNote height={svgH} text={noteOf(props)} width={width} />
+              <FootNote height={svgH} text={props.unitNote} width={width} />
             </ChartSvg>
           </>
         );

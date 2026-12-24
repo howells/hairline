@@ -16,11 +16,10 @@ import { VGrid } from "../rules";
 import { ChartSvg } from "../svg";
 import { Label } from "../text";
 import { stagger } from "../util";
-import { arrowPlotDemo } from "./arrow-plot.data";
 
 interface ArrowPlotProps {
   /** One row each: its name, the value before and the value after. */
-  data?: DumbbellDatum[];
+  data: DumbbellDatum[];
   /** Fixed height in px. Without it the chart is as tall as its rows need. */
   height?: number;
   /** Fixed width in px: nothing is measured, so a server render is complete. */
@@ -147,7 +146,7 @@ const Row = ({
  * before. Rows share DumbbellQueue's layout.
  */
 export const ArrowPlot = (props: ArrowPlotProps) => {
-  const data = (props.data ?? arrowPlotDemo).filter(
+  const data = props.data.filter(
     (d) => Number.isFinite(d.before) && Number.isFinite(d.after)
   );
 

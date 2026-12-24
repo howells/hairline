@@ -1,7 +1,6 @@
 @import "tailwindcss";
 @import "./tokens.css";
 @import "./hairline.css";
-@import "./legacy.css";
 
 /*
  * The gallery site's own theme: Inter, the page text size, and motion from

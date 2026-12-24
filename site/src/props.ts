@@ -7,7 +7,6 @@ import { z } from "zod";
 export interface PropRow {
   /** From the schema's own description (`.describe()`). */
   description: string | undefined;
-  deprecated: boolean;
   name: string;
   required: boolean;
   /** The type in TypeScript's words, with array items spelled out. */
@@ -16,7 +15,6 @@ export interface PropRow {
 
 interface Node {
   anyOf?: Node[];
-  deprecated?: boolean;
   description?: string;
   enum?: unknown[];
   items?: Node | false;
@@ -29,7 +27,6 @@ interface Node {
 const NodeSchema: z.ZodType<Node> = z.lazy(() =>
   z.looseObject({
     anyOf: z.array(NodeSchema).optional(),
-    deprecated: z.boolean().optional(),
     description: z.string().optional(),
     enum: z.array(z.unknown()).optional(),
     items: z.union([NodeSchema, z.literal(false)]).optional(),
@@ -135,7 +132,6 @@ export const propsOf = (schema: z.ZodType): PropRow[] => {
 
   return Object.entries(root.properties)
     .map(([name, node]) => ({
-      deprecated: node.deprecated === true,
       description: node.description,
       name,
       required: required.has(name),

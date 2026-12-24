@@ -72,7 +72,7 @@ describe("hydration", () => {
       data: [{ label: "2021", value: 19 }],
       height: 320,
       metrics: { advances: { "1": 0.5 }, fallback: 1.2 },
-      note: "One rung = 100 rings · Source: the county survey · Rounded",
+      unitNote: "One rung = 100 rings · Source: the county survey · Rounded",
       width: 480,
     };
 

@@ -9,11 +9,10 @@ import { OUTLINE } from "../roles";
 import { ChartSvg } from "../svg";
 import { Label } from "../text";
 import { sansWidth, stagger } from "../util";
-import { bulletDemo } from "./bullet.data";
 import type { BulletDatum } from "./bullet.data";
 
 interface BulletProps {
-  data?: BulletDatum[];
+  data: BulletDatum[];
   /** How a value prints. */
   format?: (v: number) => string;
   /** Fixed height in px. Without it the chart is as tall as its rows need. */
@@ -145,7 +144,7 @@ const check = (d: BulletDatum) => {
  * different units sit in one chart.
  */
 export const Bullet = (props: BulletProps) => {
-  const data = props.data ?? bulletDemo;
+  const { data } = props;
 
   for (const d of data) {
     check(d);

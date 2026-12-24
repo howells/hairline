@@ -11,13 +11,12 @@ import { ChartSvg } from "../svg";
 import { Label } from "../text";
 import { DotScreen, KeySwatch, PlateLabel } from "../texture";
 import { HALFTONE_R, paint, useTextureIds } from "../texture-ids";
-import { noteSpace, stagger, noteOf } from "../util";
-import { matrixHeatGlanceDemo } from "./matrix-heat-glance.data";
+import { noteSpace, stagger } from "../util";
 import type { MatrixGlanceData } from "./matrix-heat-glance.data";
 import { labelRoom, textWidth } from "./util-a";
 
 interface MatrixHeatGlanceProps extends NoteProps {
-  data?: MatrixGlanceData;
+  data: MatrixGlanceData;
   /** Overrides the natural height (which follows the cell size). */
   height?: number;
   /** Value domain for the five screens; defaults to 0 – 100. */
@@ -244,7 +243,7 @@ const peakOf = (values: number[][]): [number, number] => {
  * ink, its number in paper.
  */
 export const MatrixHeatGlance = (props: MatrixHeatGlanceProps) => {
-  const data = props.data ?? matrixHeatGlanceDemo;
+  const { data } = props;
   const format = props.format ?? round;
   const unit = props.unit ?? "% of households";
   const nR = data.rows.length;
@@ -301,7 +300,7 @@ export const MatrixHeatGlance = (props: MatrixHeatGlanceProps) => {
 
         const height =
           props.height ??
-          keyY + SWATCH + 6 + noteSpace(noteOf(props), width - 16, 30);
+          keyY + SWATCH + 6 + noteSpace(props.unitNote, width - 16, 30);
 
         return (
           <ChartSvg
@@ -353,7 +352,7 @@ export const MatrixHeatGlance = (props: MatrixHeatGlanceProps) => {
               screens={screens}
               y={keyY}
             />
-            <FootNote height={height} text={noteOf(props)} width={width} />
+            <FootNote height={height} text={props.unitNote} width={width} />
           </ChartSvg>
         );
       }}
