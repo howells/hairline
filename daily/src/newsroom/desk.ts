@@ -1,7 +1,7 @@
-// The chart desk. First it pitches odd questions, with no data in hand; then it
-// takes the pitches to public data and files the first that holds up. It picks
-// the question and writes the words; every number comes from a query it wrote,
-// run by the database.
+// The chart desk. It takes the morning's pitches to public data and files the
+// first that holds up and is interesting enough. It picks the question and
+// writes the words; every number comes from a query it wrote, run by the
+// database.
 import { createAI } from "agents/models/ai-sdk";
 import { generateText, isStepCount, tool } from "ai";
 import type { LanguageModel } from "ai";
@@ -18,20 +18,22 @@ import {
 import { readBy, select } from "./datasets";
 import type { Datasets, Row } from "./datasets";
 import { unsupportedNumbers } from "./figures";
+import { BAR, judge } from "./interest";
+import { bestPitches, TASTE } from "./pitches";
 import { sourceTools } from "./sources";
 
 const MODEL = "@cf/deepseek-ai/deepseek-v4.1-flash-1214";
 
 /**
  * What one run may use. At MODEL's prices (30 cents a million tokens in, $1.20
- * out) this holds a run to about 15 cents. RUNS_A_MONTH in editions.ts holds
- * the month.
+ * out) this and the pitches hold a run to about 15 cents. RUNS_A_MONTH in
+ * editions.ts holds the month.
  */
 const MAX_STEPS = 36;
-const MAX_TOKENS = 400_000;
+const MAX_TOKENS = 320_000;
 
 /** From here on it may only look at what it has and file. */
-const WRAP_UP_TOKENS = 250_000;
+const WRAP_UP_TOKENS = 220_000;
 
 const CHARTS = EDITION_KINDS.map((kind) => {
   const { max, whenToUse } = guideTo(kind);
@@ -39,43 +41,16 @@ const CHARTS = EDITION_KINDS.map((kind) => {
   return `- ${kind} (columns ${COLUMNS[kind].join(", ")}; up to ${max} rows). ${whenToUse}`;
 }).join("\n");
 
-const TASTE = `You edit a tiny daily chart in the spirit of Schott's Original Miscellany: the arcane, the precise and the deadpan. One odd, exact fact a day, tied to the date, that a reader repeats at dinner.
-
-What belongs:
-- The overlooked corner of a familiar subject, counted with a straight face: which animals have most often been the Downing Street mouser's rival; how long the tenures of popes named Pius ran against those named John; which of the twelve days of Christmas's gifts people look up; how old each James Bond was when he first ordered the drink; the heights of world-record snowmen; the ages at which Doctors Who regenerate.
-- Lists nobody thought to rank: official state foods, mascots, patron saints, record vegetables, flags with weapons on them, polar expeditions' dogs, last words, eponymous diseases of trades, chess openings, Eurovision's nul points.
-- A straight-faced comparison of two things that never meet.
-- A real hook to today's date or this week's news: a feast day, an anniversary, a season, a match, a birthday, an odd story. The reader sees at once why it is today's. No hook, no chart.
-- A story, not a league table. "X has the most Y" is a league table; "the oldest Doctor was younger than the youngest pope" is a story.
-
-What doesn't:
-- The obvious (snow falls in winter; a film is popular when it comes out), anything a newspaper would run as its lead, totals of views "because it was in the news", national statistics with a moral.
-- Real suffering: no recent deaths, disasters, wars, crimes, illness or party politics. If the news is grim, leave it alone and use the calendar.
-- Whimsy in the wording. The fact is odd; the sentence is dry.`;
-
-const PITCH = `${TASTE}
-
-Pitch ten questions for today, each answerable from one of these:
-- any table in an English Wikipedia article (lists of people, records, winners, episodes, champions, species, kings, buildings, songs). This is the richest source by far.
-- Wikidata (dates, ages, heights, counts, places of named things)
-- daily views of Wikipedia articles since 2015
-- daily weather anywhere since 1940
-- iNaturalist wildlife sightings by month
-- Great Britain's electricity demand each half hour
-- earthquakes, asteroid passes, World Bank yearly country figures
-
-The whole answer must sit in one place: one table, one Wikidata query, or one call to another source. A question that needs facts gathered one by one, from several articles or from your own memory, is no use, however good. At least five must use a Wikipedia table you are sure exists and has the needed columns; at least two must use wildlife sightings, page views, weather or electricity, which always answer. For each give one line: the question, the exact article or source, the comparison that would be charted (5 to 12 named things with one or two numbers each, or a daily series), and the surprise you hope for. Then put the best four first, judged by this: would a well-read person say "I had no idea", and laugh a little? Answer with only the ten lines.`;
-
 const RESEARCH = `${TASTE}
 
-You have today's pitches. Take the best to the data and file one.
+You have today's pitches, best first. Each is the headline it hopes to print and a plan. The headline is a guess until the data bears it out: print what the numbers show, never what the pitch hoped. Take them to the data and file one.
 
 How to work:
 1. Start with the best pitch. Find the article or ids first, then fetch. If three calls haven't produced its data, or the result is dull, drop it for good and take the next. After two dropped pitches, take one whose source always answers (wildlife sightings, page views, weather, electricity). A better question may turn up in a table on the way; follow it.
 2. Look at results with run-query (SQLite). Do every sum in SQL: ages, shares, averages, rankings. Table cells are text unless they are plain numbers, so pull numbers and dates out with substr, instr, replace and CAST, and check that every row survived. No rowid, and at most 5 terms in a UNION: use VALUES or CASE for more.
 3. Check the claim. Is it exactly true of these numbers? Is something missing, double-counted or defined oddly? Compare like with like.
 4. Never type a name, date or number from memory into the SQL: every value must come out of a dataset, and a filing that breaks this is turned down. If the data isn't in one table or query, the pitch is dead.
-5. File with file-story as soon as you have something odd and true. If it comes back with problems, fix them and file again. You have room for about 25 calls; keep results small.
+5. File with file-story as soon as you have something odd and true. If it comes back with problems, fix them and file again. If it is kept as true but dull, leave that subject and take the next pitch. You have room for about 25 calls; keep results small.
 
 The words:
 - Headline: a plain, dry sentence stating the odd fact, one a reader needs no chart to follow, under 65 characters, sentence case, no full stop, question, pun or colon. American spelling.
@@ -232,18 +207,13 @@ export const findStory = async (
   brief: string
 ): Promise<Story> => {
   const datasets: Datasets = new Map();
-  let story: Story | undefined;
+  const kept: { interest: number; story: Story }[] = [];
 
   const run = async (sql: string) => await select(env.SCRATCH, datasets, sql);
 
   const model = createAI({ binding: env.AI })(MODEL);
 
-  const pitches = await generateText({
-    instructions: PITCH,
-    maxOutputTokens: 12_000,
-    model,
-    prompt: brief,
-  });
+  const pitches = await bestPitches(env.AI, model, brief);
 
   const result = await generateText({
     instructions: RESEARCH,
@@ -256,10 +226,11 @@ export const findStory = async (
             instructions: `${RESEARCH}\n\nTime is nearly up. Fetch nothing more. File the best true story you have now.`,
           }
         : undefined,
-    prompt: `${brief}\n\nToday's pitches, best first:\n${pitches.text}`,
+    prompt: `${brief}\n\nToday's pitches, best first:\n${pitches.map(({ headline, plan }) => `- ${headline} | ${plan}`).join("\n")}`,
     stopWhen: [
       isStepCount(MAX_STEPS),
-      () => story !== undefined,
+      () => kept.some(({ interest }) => interest >= BAR),
+      ({ steps }) => kept.length > 0 && spent(steps) > WRAP_UP_TOKENS,
       ({ steps }) => spent(steps) > MAX_TOKENS,
     ],
     tools: {
@@ -280,9 +251,15 @@ export const findStory = async (
               return checked;
             }
 
-            ({ story } = checked);
+            const { interest } = await judge(env.AI, filing.headline);
 
-            return { filed: true };
+            kept.push({ interest, story: checked.story });
+
+            return interest >= BAR
+              ? { filed: true }
+              : {
+                  kept: "True, and kept in case nothing better turns up. But a reader would shrug at it. Find an odder one.",
+                };
           } catch (error) {
             return { problems: [String(error).slice(0, 600)] };
           }
@@ -306,11 +283,16 @@ export const findStory = async (
     },
   });
 
+  const [best] = kept.toSorted((a, b) => b.interest - a.interest);
+
   console.log(
     JSON.stringify({
       event: "desk-run",
-      filed: story?.headline,
-      pitches: pitches.text,
+      kept: kept.map(({ interest, story }) => ({
+        headline: story.headline,
+        interest,
+      })),
+      pitches,
       steps: result.steps.flatMap((step) =>
         step.toolResults.map(({ input, output, toolName }) => ({
           input,
@@ -322,11 +304,11 @@ export const findStory = async (
     })
   );
 
-  if (story === undefined) {
+  if (best === undefined) {
     throw new Error(
       `The desk filed nothing. ${result.text.slice(0, 800) || "It ran out of steps."}`
     );
   }
 
-  return story;
+  return best.story;
 };
