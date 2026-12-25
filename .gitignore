@@ -17,3 +17,7 @@ playwright-report
 
 # Blume: the generated runtime and the build
 .blume
+
+# Cloudflare Workers: local secrets and state
+.dev.vars
+.wrangler

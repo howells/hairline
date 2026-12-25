@@ -2,3 +2,4 @@ packages:
   - .
   - site
   - worker
+  - daily

@@ -15,6 +15,12 @@ const TopBar = () => (
       <nav className="flex items-center gap-1 sm:gap-2.5">
         <a
           className="text-muted text-small inline-flex min-h-11 min-w-11 items-center justify-center no-underline"
+          href="/daily"
+        >
+          Daily
+        </a>
+        <a
+          className="text-muted text-small inline-flex min-h-11 min-w-11 items-center justify-center no-underline"
           href="#/kit"
         >
           Kit

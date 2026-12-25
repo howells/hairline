@@ -27,6 +27,16 @@ export default {
       },
     },
     {
+      // Hairline Daily's pages and emails are only ever rendered to a string
+      // on the server: there is no Fast Refresh to keep, and an email's
+      // layout table is not a control.
+      files: ["daily/src/**/*.tsx"],
+      rules: {
+        "jsx-a11y/control-has-associated-label": "off",
+        "react-doctor/only-export-components": "off",
+      },
+    },
+    {
       // The acceptance suite is Playwright's, not Vitest's: the lint preset
       // swaps the Vitest rules for the Playwright ones.
       ...playwrightOverride(["acceptance/*.spec.ts"]),

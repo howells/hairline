@@ -1,0 +1,47 @@
+import { renderToStaticMarkup } from "react-dom/server.edge";
+
+import { Chart } from "./chart";
+import { FONT_URL } from "./pages/shell";
+import type { Story } from "./story";
+
+// The chart as a PNG, for email, which can't be trusted with SVG. It is drawn
+// at phone width and three times over, so its labels read at arm's length.
+import HAIRLINE_CSS from "@howells/hairline/hairline.css";
+
+export const IMAGE = { height: 440, width: 360 };
+
+const page = (story: Story) =>
+  `<!doctype html>${renderToStaticMarkup(
+    <html className="hl-root" data-palette="pink" lang="en">
+      <head>
+        <link href={FONT_URL} rel="stylesheet" />
+        <style
+          // oxlint-disable-next-line react/no-danger -- our own stylesheet
+          dangerouslySetInnerHTML={{
+            __html: `${HAIRLINE_CSS} body { margin: 0; background: var(--hl-paper); font-family: Inter, sans-serif; }`,
+          }}
+        />
+      </head>
+      <body>
+        <Chart chart={story.chart} id="i" {...IMAGE} />
+      </body>
+    </html>
+  )}`;
+
+export const drawImage = async (env: Env, story: Story) => {
+  const response = await env.BROWSER.quickAction("screenshot", {
+    gotoOptions: { waitUntil: "networkidle0" },
+    html: page(story),
+    viewport: { ...IMAGE, deviceScaleFactor: 3 },
+  });
+
+  if (!response.ok) {
+    const reason = await response.text();
+
+    throw new Error(
+      `The chart's image failed: ${response.status} ${reason.slice(0, 300)}`
+    );
+  }
+
+  return await response.arrayBuffer();
+};

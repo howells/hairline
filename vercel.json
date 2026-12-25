@@ -1,0 +1,13 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "rewrites": [
+    {
+      "source": "/daily",
+      "destination": "https://hairline-daily.daniel-0c0.workers.dev/daily"
+    },
+    {
+      "source": "/daily/:path*",
+      "destination": "https://hairline-daily.daniel-0c0.workers.dev/daily/:path*"
+    }
+  ]
+}

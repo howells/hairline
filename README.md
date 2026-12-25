@@ -39,6 +39,10 @@ Three modes, Pink (the default, after the salmon broadsheet), Paper and Dark, se
 
 How to use the package lives on the docs site in [`site/`](site): getting started, the payload contract, the philosophy, and a page per chart. The chart pages are generated from the registry and the zod schemas (`site/src/chart-pages.ts`), so a chart's props table and JSON Schema cannot drift from what it validates. The site's `llms.txt` lists every registry kind with its JSON Schema, for agents.
 
+## Hairline Daily
+
+One odd chart by email every morning, at [hairline.danielhowells.com/daily](https://hairline.danielhowells.com/daily). A Worker in [`daily/`](daily) reads the news and the calendar, finds a story in free public data, draws it with the package and sends it out once it has been approved.
+
 ## Using it in an app
 
 `@howells/hairline` is MIT licensed and on npm. The host needs React 19.

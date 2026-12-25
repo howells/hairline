@@ -20,6 +20,8 @@ interface TickRowsProps extends NoteProps {
   format?: (v: number) => string;
   /** Index of the row drawn in the hero colour. */
   highlight?: number;
+  /** Fixed width in px: drawn complete and still on the first render, on the server too. */
+  width?: number;
 }
 
 interface RowFrame {
@@ -182,6 +184,7 @@ export const TickRows = (props: TickRowsProps) => {
 
   return (
     <Plot
+      width={props.width}
       overlay={
         hover.at === null ? null : (
           <Tooltip x={hover.at.x} y={hover.at.y}>

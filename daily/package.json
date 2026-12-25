@@ -1,0 +1,30 @@
+{
+  "name": "@howells/hairline-daily",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "wrangler dev --test-scheduled --port 8788",
+    "deploy": "wrangler d1 migrations apply DB --remote && wrangler deploy",
+    "typecheck": "tsc -p .",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@howells/hairline": "workspace:*",
+    "agents": "0.34.0",
+    "ai": "^7.1.20",
+    "hono": "^4.13.28",
+    "react": "^19.3.0",
+    "react-dom": "^19.3.0",
+    "resend": "^6.51.2",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "^5.20261123.1",
+    "@types/node": "^24",
+    "@types/react": "^19.3.0",
+    "@types/react-dom": "^19.3.0",
+    "typescript": "^7.0.2",
+    "vitest": "^5.0.5",
+    "wrangler": "^4.176.0"
+  }
+}
