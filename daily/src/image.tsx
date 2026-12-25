@@ -10,6 +10,13 @@ import HAIRLINE_CSS from "@howells/hairline/hairline.css";
 
 export const IMAGE = { height: 440, width: 360 };
 
+/**
+ * Marks the page once Inter has loaded. The screenshot waits for the mark, or
+ * it can be taken in a fallback font. If Inter never comes, it fails.
+ */
+const MARK_READY = `Promise.all(["400", "600"].map((weight) => document.fonts.load(weight + " 16px Inter")))
+  .then((faces) => { if (faces.every((found) => found.length > 0)) document.body.dataset.ready = ""; });`;
+
 const page = (story: Story) =>
   `<!doctype html>${renderToStaticMarkup(
     <html className="hl-root" data-palette="pink" lang="en">
@@ -24,6 +31,10 @@ const page = (story: Story) =>
       </head>
       <body>
         <Chart chart={story.chart} id="i" {...IMAGE} />
+        <script
+          // oxlint-disable-next-line react/no-danger -- our own script
+          dangerouslySetInnerHTML={{ __html: MARK_READY }}
+        />
       </body>
     </html>
   )}`;
@@ -33,6 +44,7 @@ export const drawImage = async (env: Env, story: Story) => {
     gotoOptions: { waitUntil: "networkidle0" },
     html: page(story),
     viewport: { ...IMAGE, deviceScaleFactor: 3 },
+    waitForSelector: { selector: "body[data-ready]" },
   });
 
   if (!response.ok) {
