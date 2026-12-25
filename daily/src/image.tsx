@@ -18,7 +18,7 @@ const page = (story: Story) =>
         <style
           // oxlint-disable-next-line react/no-danger -- our own stylesheet
           dangerouslySetInnerHTML={{
-            __html: `${HAIRLINE_CSS} body { margin: 0; background: var(--hl-paper); font-family: Inter, sans-serif; }`,
+            __html: `${HAIRLINE_CSS} :root { --hl-font: Inter, sans-serif; } body { margin: 0; background: var(--hl-paper); }`,
           }}
         />
       </head>

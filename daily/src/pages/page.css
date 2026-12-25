@@ -4,6 +4,11 @@
   box-sizing: border-box;
 }
 
+/* The charts read it too. */
+:root {
+  --hl-font: "Inter", ui-sans-serif, system-ui, sans-serif;
+}
+
 body {
   display: flex;
   min-height: 100dvh;
@@ -12,11 +17,7 @@ body {
   background-color: var(--hl-paper);
   background-image: var(--hl-grain);
   color: var(--hl-text);
-  font:
-    400 16px/1.5 "Inter",
-    ui-sans-serif,
-    system-ui,
-    sans-serif;
+  font: 400 16px/1.5 var(--hl-font);
   -webkit-font-smoothing: antialiased;
 }
 

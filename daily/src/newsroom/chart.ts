@@ -80,7 +80,8 @@ export const optionsSchema = z.object({
     ),
   unitNote: z
     .string()
-    .max(70)
+    // A chart leaves out a note wider than a phone.
+    .max(56)
     .describe(
       'What the numbers are, under the chart. With ticks, say what one is: "One tick = 5 years".'
     ),
