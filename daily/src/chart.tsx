@@ -31,6 +31,7 @@ const draw = ({ chart, height, id, width }: ChartProps) => {
   return (
     <TickRows
       data={data}
+      fit
       format={resolveFormat(format)}
       height={height}
       highlight={data.findIndex(({ label }) => label === emphasis)}

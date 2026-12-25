@@ -1,5 +1,6 @@
 import { fmtNumber } from "../../lib/format";
 import type { NoteProps } from "../../schema/options";
+import type { ScaleOptions } from "../../schema/scale";
 import { Plot, Tooltip } from "../core";
 import { useHover } from "../hooks";
 import { DimGroup, HitRect, TipText } from "../hover";
@@ -12,7 +13,7 @@ import { RUNG } from "./rung-geometry";
 import type { CountDatum } from "./tick-rows.data";
 import { inkWidth, maxIndex } from "./util-b";
 
-interface TickRowsProps extends NoteProps {
+interface TickRowsProps extends NoteProps, ScaleOptions {
   data: CountDatum[];
   /** Units per tick. */
   unit?: number;
@@ -184,6 +185,7 @@ export const TickRows = (props: TickRowsProps) => {
 
   return (
     <Plot
+      scaling={{ fit: props.fit, scale: props.scale, strokes: props.strokes }}
       width={props.width}
       overlay={
         hover.at === null ? null : (
