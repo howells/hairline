@@ -157,7 +157,7 @@
     "tailwindcss": "^4.3.3",
     "typescript": "^7.0.2",
     "us-atlas": "^3.0.1",
-    "vite": "^8.3.4",
+    "vite": "^8.4.4",
     "vitest": "^5.0.5",
     "world-atlas": "^2.0.2"
   },
@@ -172,12 +172,16 @@
       "@hono/node-server@<2.1.6": "2.1.11",
       "astro@<7.4.7": "7.4.7",
       "astro>rolldown": "1.2.19",
+      "css-what@<8.1.0": "8.1.0",
+      "domutils@<4.1.0": "4.1.2",
+      "epub-gen-memory>css-select": "7.0.0",
       "fast-xml-parser@<5.12.0": "5.12.1",
-      "glob@<14.0.2": "14.0.2",
+      "glob@<14.0.6": "14.0.9",
       "handlebars@<4.7.10": "4.7.10",
-      "minimatch@<11.0.1": "11.0.1",
+      "minimatch@<11.0.8": "11.0.18",
       "path-to-regexp@<6.3.0": "6.3.0",
-      "postcss-selector-parser@<6.1.5": "6.1.5",
+      "postcss-selector-parser@<6.1.6": "6.1.6",
+      "tar@<8.0.2": "8.1.10",
       "zod@<4.6.6": "4.6.7"
     }
   }
