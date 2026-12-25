@@ -99,6 +99,7 @@ const Button = (props: { children: ReactNode; href: string }) => (
   </a>
 );
 
+/** The chart, the headline, the caption: the same order as the page. */
 const StoryBlock = (props: {
   date: string;
   image: string;
@@ -110,6 +111,21 @@ const StoryBlock = (props: {
   return (
     <>
       <p style={{ ...quiet, marginBottom: 20 }}>{fullDate(props.date)}</p>
+      <a href={props.link}>
+        <img
+          alt={`Chart: ${headline}. The numbers are on the page this links to.`}
+          height={(IMAGE.height / IMAGE.width) * 480}
+          src={props.image}
+          style={{
+            border: 0,
+            display: "block",
+            height: "auto",
+            marginBottom: 28,
+            width: "100%",
+          }}
+          width={480}
+        />
+      </a>
       <Title>{headline}</Title>
       <p
         style={{
@@ -121,16 +137,7 @@ const StoryBlock = (props: {
       >
         {standfirst}
       </p>
-      <a href={props.link}>
-        <img
-          alt={`Chart: ${headline}. The numbers are on the page this links to.`}
-          height={(IMAGE.height / IMAGE.width) * 480}
-          src={props.image}
-          style={{ border: 0, display: "block", height: "auto", width: "100%" }}
-          width={480}
-        />
-      </a>
-      <p style={{ ...quiet, marginTop: 24 }}>
+      <p style={quiet}>
         {source.note}{" "}
         <a href={source.url} style={{ color: MUTED }}>
           {source.title}

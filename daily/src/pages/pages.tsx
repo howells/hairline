@@ -23,19 +23,20 @@ export const Signup = () => (
   </form>
 );
 
+/** The chart first: people take in the picture, then the headline, then choose to read. */
 export const StoryView = (props: { story: Story }) => {
   const { chart, headline, source, standfirst } = props.story;
 
   return (
     <article>
-      <h1>{headline}</h1>
-      <p className="standfirst">{standfirst}</p>
       <div className="chart narrow">
         <Chart chart={chart} height={440} id="n" width={342} />
       </div>
       <div className="chart wide">
         <Chart chart={chart} height={520} id="w" width={672} />
       </div>
+      <h1>{headline}</h1>
+      <p className="standfirst">{standfirst}</p>
       <p className="source">
         {source.note} <a href={source.url}>{source.title}</a>
       </p>

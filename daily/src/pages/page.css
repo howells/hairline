@@ -94,7 +94,7 @@ h1 {
   text-wrap: pretty;
 }
 
-.chart {
+.chart ~ h1 {
   margin-top: 32px;
 }
 
