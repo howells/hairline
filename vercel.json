@@ -6,8 +6,8 @@
       "destination": "https://hairline-daily.daniel-0c0.workers.dev/daily"
     },
     {
-      "source": "/daily/:path*",
-      "destination": "https://hairline-daily.daniel-0c0.workers.dev/daily/:path*"
+      "source": "/daily/(.*)",
+      "destination": "https://hairline-daily.daniel-0c0.workers.dev/daily/$1"
     }
   ]
 }
