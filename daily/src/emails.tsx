@@ -110,14 +110,13 @@ const StoryBlock = (props: {
   return (
     <>
       <p style={{ ...quiet, marginBottom: 20 }}>{fullDate(props.date)}</p>
-      <a href={props.link}>
+      <a href={props.link} style={{ color: MUTED }}>
         {/* No height: with images off, it would hold a gap open above the headline. */}
         <img
           alt="Today’s chart. Its numbers are on the page this links to."
           src={props.image}
           style={{
             border: 0,
-            color: MUTED,
             display: "block",
             fontSize: 16,
             height: "auto",
