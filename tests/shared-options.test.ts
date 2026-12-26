@@ -380,7 +380,7 @@ const plotProps = (scaling: {
   fit?: boolean;
   scale?: number;
 }): ComponentProps<typeof Plot> => ({
-  children: () => null,
+  children: (width) => createElement("svg", { viewBox: `0 0 ${width} 320` }),
   overlay: createElement(Tooltip, tipProps()),
   scaling,
   width: 480,
@@ -388,9 +388,16 @@ const plotProps = (scaling: {
 
 /**
  * Where a Tooltip is placed once mounted: jsdom lays nothing out, so the
- * Plot is given a 1000 by 600 box and the tip no size of its own.
+ * Plot is given a 1000 by 600 box, its svg a width and the tip no size.
  */
-const tipStyle = async (scaling: { fit?: boolean; scale?: number }) => {
+const tipStyle = async (
+  scaling: { fit?: boolean; scale?: number },
+  shown = 480
+) => {
+  const measured = vi
+    .spyOn(SVGElement.prototype, "getBoundingClientRect")
+    .mockReturnValue(new DOMRect(0, 0, shown, (shown * 320) / 480));
+
   const proto = HTMLElement.prototype;
 
   const saved = ["clientHeight", "clientWidth", "offsetParent"].map(
@@ -423,6 +430,8 @@ const tipStyle = async (scaling: { fit?: boolean; scale?: number }) => {
     root.unmount();
   });
 
+  measured.mockRestore();
+
   for (const [key, descriptor] of saved) {
     if (descriptor !== undefined) {
       Object.defineProperty(proto, key, descriptor);
@@ -439,9 +448,14 @@ const tipStyle = async (scaling: { fit?: boolean; scale?: number }) => {
  */
 const tipLeft = async (
   kind: "hairline-area" | "hairline-line",
-  scale: number
+  scale: number,
+  fit = false
 ) => {
-  const { done, host } = await mount(kind, { animate: "off", scale });
+  const { done, host } = await mount(kind, {
+    animate: "off",
+    ...(fit ? { fit } : { scale }),
+  });
+
   const svg = host.querySelector("svg");
 
   if (svg === null) {
@@ -486,9 +500,18 @@ describe("tooltips sit on their marks when scaled", () => {
     );
   });
 
-  it("fit already draws at the container's size, so nothing moves", async () => {
+  it("fit in a container of the drawing's width moves nothing", async () => {
     await expect(tipStyle({ fit: true, scale: 2.5 })).resolves.toContain(
       "left:100px;top:28px"
+    );
+  });
+
+  it("fit in another width moves the anchor with the drawing", async () => {
+    await expect(tipStyle({ fit: true }, 240)).resolves.toContain(
+      "left:50px;top:8px"
+    );
+    await expect(tipStyle({ fit: true }, 960)).resolves.toContain(
+      "left:200px;top:68px"
     );
   });
 
@@ -500,6 +523,8 @@ describe("tooltips sit on their marks when scaled", () => {
       expect(unscaled).toBeGreaterThan(0);
       // The tip stands a fixed 12px off its mark; the mark itself moves with the scale.
       expect(scaled - 12).toBeCloseTo((unscaled - 12) * 2, 5);
+      // The same drawing, stretched to that size by its container.
+      await expect(tipLeft(kind, 2, true)).resolves.toBeCloseTo(scaled, 5);
     }
   );
 });

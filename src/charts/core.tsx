@@ -159,8 +159,7 @@ const printedIn = (svg: SVGSVGElement, frame: DOMRect): Box[] =>
  * mark it speaks for and keeps off the words the chart prints.
  */
 export const Tooltip = (props: TooltipProps) => {
-  // Anchors are given in the chart's drawing pixels; the svg may be shown larger.
-  const zoom = magnification(useContext(ScaleContext));
+  const scaling = useContext(ScaleContext);
   const ref = useRef<HTMLOutputElement>(null);
   const place = props.place ?? "above";
   // The tip's size is only known once drawn, so it is placed by hand after
@@ -176,6 +175,8 @@ export const Tooltip = (props: TooltipProps) => {
     const frame = box.getBoundingClientRect();
     const svg = box.querySelector("svg");
     const drawn = svg?.getBoundingClientRect();
+    // Anchors are in the chart's drawing pixels; the svg may be shown at another size.
+    const zoom = magnification(svg, scaling);
 
     const spot = placeClear(
       {

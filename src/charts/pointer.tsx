@@ -114,8 +114,7 @@ interface TipProps {
 
 const Tip = (props: TipProps) => {
   const { bounds, pinned, side, stop } = props;
-  // Anchors are in the chart's drawing pixels; the svg may be shown larger.
-  const zoom = magnification(useContext(ScaleContext));
+  const scaling = useContext(ScaleContext);
   const ref = useRef<HTMLDivElement>(null);
   // The tip's size is only known once it is drawn, so it is placed by hand
   // after layout: no state, no second render, and the first placement is
@@ -126,6 +125,12 @@ const Tip = (props: TipProps) => {
     if (el === null) {
       return;
     }
+
+    // Anchors are in the chart's drawing pixels; the svg may be shown at another size.
+    const zoom = magnification(
+      el.parentElement?.querySelector("svg") ?? null,
+      scaling
+    );
 
     const place = placeTip({
       above: stop.above === undefined ? undefined : stop.above * zoom,
