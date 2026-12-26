@@ -1,5 +1,15 @@
 # @howells/hairline
 
+## 0.7.0
+
+### Minor Changes
+
+- 1de25bb: `TickRows` takes a `width`, so it can be drawn at a fixed size on the server like the other packaged charts, and `fit`, `scale` and `strokes`, so it can shrink to a narrow screen or grow for a slide.
+
+### Patch Changes
+
+- 2f2f099: Tooltips sit on their marks when a chart with a fixed `width` and `fit` is shown in a container of another width. They were placed as if the chart were shown at its drawn size.
+
 ## 0.6.0
 
 ### Minor Changes
