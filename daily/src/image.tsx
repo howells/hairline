@@ -8,7 +8,7 @@ import type { Story } from "./story";
 // at phone width and three times over, so its labels read at arm's length.
 import HAIRLINE_CSS from "@howells/hairline/hairline.css";
 
-export const IMAGE = { height: 440, width: 360 };
+const IMAGE = { height: 440, width: 360 };
 
 /**
  * Marks the page once Inter has loaded. The screenshot waits for the mark, or

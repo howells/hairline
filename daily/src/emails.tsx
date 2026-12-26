@@ -4,7 +4,6 @@ import type { CSSProperties, ReactNode } from "react";
 import { renderToStaticMarkup } from "react-dom/server.edge";
 
 import { fullDate } from "./dates";
-import { IMAGE } from "./image";
 import type { Story } from "./story";
 
 const PAPER = "#f1dfdc";
@@ -112,13 +111,15 @@ const StoryBlock = (props: {
     <>
       <p style={{ ...quiet, marginBottom: 20 }}>{fullDate(props.date)}</p>
       <a href={props.link}>
+        {/* No height: with images off, it would hold a gap open above the headline. */}
         <img
-          alt={`Chart: ${headline}. The numbers are on the page this links to.`}
-          height={(IMAGE.height / IMAGE.width) * 480}
+          alt="Today’s chart. Its numbers are on the page this links to."
           src={props.image}
           style={{
             border: 0,
+            color: MUTED,
             display: "block",
+            fontSize: 16,
             height: "auto",
             marginBottom: 28,
             width: "100%",
