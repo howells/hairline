@@ -61,6 +61,20 @@ describe(composeChart, () => {
     ).toContain("26 characters");
   });
 
+  it("takes fourteen rows of ticks and no more", () => {
+    const rows = Array.from({ length: 15 }, (_, index) => ({
+      label: index === 0 ? "Elf" : `Film ${index}`,
+      value: 40,
+    }));
+
+    expect(composeChart("tick-rows", rows.slice(0, 14), options)).toMatchObject(
+      { ok: true }
+    );
+    expect(composeChart("tick-rows", rows, options)).toMatchObject({
+      ok: false,
+    });
+  });
+
   it("turns down a tick too small to count", () => {
     const result = composeChart(
       "tick-rows",

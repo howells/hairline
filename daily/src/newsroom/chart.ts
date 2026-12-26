@@ -27,7 +27,7 @@ export const EDITION_KINDS = [
 ] as const satisfies readonly EditionKind[];
 
 /** TickRows has no schema of its own in the package yet; this is its payload. */
-const MOST_ROWS = 12;
+const MOST_ROWS = 14;
 
 export const tickRowsSchema = z
   .strictObject({
