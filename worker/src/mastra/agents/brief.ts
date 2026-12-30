@@ -75,7 +75,7 @@ export const mappingSchema = z.discriminatedUnion("question", [
     ]),
     subject: name.optional(),
   }),
-  z.strictObject({ question: z.literal("none"), reason: name }),
+  z.strictObject({ question: z.literal("none") }),
 ]);
 
 export type Source = z.infer<typeof suggestionInput>;
@@ -109,7 +109,11 @@ export const fromColumns = (source: Source, mapping: Mapping) => {
   const { question } = mapping;
 
   if (question === "none") {
-    return { reason: mapping.reason, result: "none" as const };
+    return {
+      reason:
+        "Chartist could not match this question to the supplied columns. Use select-chart to specify the comparison.",
+      result: "none" as const,
+    };
   }
 
   const columns = Object.entries(mapping.fields);

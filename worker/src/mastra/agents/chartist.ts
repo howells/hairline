@@ -27,7 +27,7 @@ export const chartist = new Agent({
 - trajectory: date, value. Daily readings. Use volume only for nonnegative amounts with a meaningful zero.
 - relationship: label, x, y. Two different measures of the same subjects, with both units supplied.
 - uncertainty: label, estimate, low, high. Requires published coverage.
-Only set subject when the point identifies a particular label or date. Do not include other fields. If the question needs missing observations, more calculations or an unsupported comparison, return question "none" with a short reason.`,
+Only set subject when the point identifies a particular label or date. The rows are deliberately withheld. A named subject is a value in the label column, never a column heading. Do not check for the subject in the columns. For a question outside these comparisons or without the required columns, return {"question":"none"}.`,
   // Chartist returns column names. The selector does the comparisons.
   model: () => createAI({ binding: env.AI })(MODEL, { reasoningEffort: null }),
   name: "Chartist",
@@ -44,7 +44,7 @@ export const suggestChart = createTool({
       const answer = await chartist.generate(
         JSON.stringify(describeColumns(source)),
         {
-          modelSettings: { maxOutputTokens: 1024 },
+          modelSettings: { maxOutputTokens: 1024, temperature: 0 },
           structuredOutput: {
             jsonPromptInjection: "auto",
             schema: mappingSchema,

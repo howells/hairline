@@ -108,9 +108,14 @@ describe("Chartist column binding", () => {
   });
 
   it("keeps a decline separate from missing model output", () => {
+    expect(fromColumns(request, { question: "none" })).toMatchObject({
+      reason: expect.stringContaining("could not match"),
+      result: "none",
+    });
     expect(
-      fromColumns(request, { question: "none", reason: "No cost data" })
-    ).toStrictEqual({ reason: "No cost data", result: "none" });
+      mappingSchema.safeParse({ question: "none", reason: "No cost data" })
+        .success
+    ).toBe(false);
     expect(mappingSchema.safeParse({}).success).toBe(false);
     expect(
       suggestionInput.safeParse({

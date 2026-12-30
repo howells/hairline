@@ -207,6 +207,7 @@ describe("hairline MCP server", () => {
     expect(env.AI.run.mock.calls.at(-1)?.[1]).toMatchObject({
       chat_template_kwargs: { enable_thinking: false },
       max_tokens: 1024,
+      temperature: 0,
     });
     const messages = JSON.stringify(env.AI.run.mock.calls.at(-1)?.[1].messages);
     expect(messages).not.toContain("British Museum");
