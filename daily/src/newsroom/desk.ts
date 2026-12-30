@@ -8,13 +8,7 @@ import type { LanguageModel } from "ai";
 import { z } from "zod";
 
 import type { Story } from "../story";
-import {
-  COLUMNS,
-  composeChart,
-  EDITION_KINDS,
-  guideTo,
-  optionsSchema,
-} from "./chart";
+import { composeChart, QUESTIONS, questionGuide, optionsSchema } from "./chart";
 import { readBy, select } from "./datasets";
 import type { Datasets, Row } from "./datasets";
 import { unsupportedNumbers } from "./figures";
@@ -35,12 +29,6 @@ const MAX_TOKENS = 320_000;
 /** From here on it may only look at what it has and file. */
 const WRAP_UP_TOKENS = 220_000;
 
-const CHARTS = EDITION_KINDS.map((kind) => {
-  const { max, whenToUse } = guideTo(kind);
-
-  return `- ${kind} (columns ${COLUMNS[kind].join(", ")}; up to ${max} rows). ${whenToUse}`;
-}).join("\n");
-
 const RESEARCH = `${TASTE}
 
 You have today's pitches, best first. Each is the headline it hopes to print and a plan. The headline is a guess until the data bears it out. File one only if the data turns up something worth showing. You may finish without filing.
@@ -58,10 +46,10 @@ The words:
 - Standfirst: one or two short sentences saying what is counted and what to compare it with. No opinion, no "surprisingly".
 - Every number in the words must be in the chart's rows, or in the results of a figures query. Write numbers as digits. Don't claim a cause the data can't show.
 
-The charts:
-${CHARTS}
+The question and the SQL columns that can answer it:
+${questionGuide}
 
-Choose the chart whose shape shows the oddity at a glance. dumbbell-queue and slope need two real points for each thing, not a baseline repeated. tick-rows takes labels up to 26 characters, the others 16. Write names as people do, with spaces. Sort in the SQL so the shape reads: usually largest first, or in date order.`;
+File the question, not a chart style. Hairline chooses the marks and may return no chart. A change or overtake needs matched measurements, never a repeated baseline. Dates must be consecutive ISO days. Use labels up to 16 characters (26 for a comparison of three or more names). Keep all rows the claim needs. Sort in SQL.`;
 
 const CHECK = `You check facts for a daily chart. You are given a headline, a standfirst, the SQL that drew the chart, its rows, and samples of the data it read. Decide whether it can be published.
 
@@ -106,8 +94,8 @@ const filingSchema = z.object({
       "Extra SELECTs that work out numbers used in the words but not in the chart. Usually empty."
     ),
   headline: z.string().max(70),
-  kind: z.enum(EDITION_KINDS),
   options: optionsSchema,
+  question: z.enum(QUESTIONS),
   sourceNote: z
     .string()
     .max(160)
@@ -136,11 +124,11 @@ const checkFiling = async (
     run: (sql: string) => Promise<Row[]>;
   }
 ): Promise<{ problems: string[] } | { story: Story }> => {
-  const { headline, kind, options, sourceNote, sql, standfirst, whyToday } =
+  const { headline, options, question, sourceNote, sql, standfirst, whyToday } =
     filing;
 
   const rows = await desk.run(sql);
-  const composed = composeChart(kind, rows, options);
+  const composed = composeChart(question, rows, options);
 
   if (!composed.ok) {
     return { problems: composed.problems };
@@ -242,7 +230,7 @@ export const findStory = async (
       ...sourceTools(datasets),
       "file-story": tool({
         description:
-          "File the finished chart. The query's rows become the chart, so name its columns as the chart needs.",
+          "File the comparison and the SQL that proves it. Name the columns for the chosen question.",
         execute: async (filing) => {
           try {
             const checked = await checkFiling(filing, {

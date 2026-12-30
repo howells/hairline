@@ -9,7 +9,10 @@ import { z } from "zod";
 export const agentDetails = (registry: readonly ChartEntry[]) =>
   [
     "Hairline (`@howells/hairline`) is an engraved chart library for React. Reach for it when a page, a slide or an export needs one of the charts below in a fixed house style, drawn from validated JSON. Install it with `npm install @howells/hairline react react-dom`.",
-    "Pick a chart by its job, write the payload to its JSON Schema, and check it with `getChart(kind).validate(payload)` from `@howells/hairline/schema`, which is React-free, before you render. Data is required: the package never draws demo data. `@howells/hairline/json-schema/index.json` lists every kind and its schema file.",
+    "[Choose a chart](https://hairline.danielhowells.com/docs/choosing) or read the [Hairline skill](https://hairline.danielhowells.com/.well-known/agent-skills/hairline/SKILL.md).",
+    "Call `select-chart` on [Hairline MCP](https://hairline-mcp.daniel-0c0.workers.dev/api/mcp/hairline/mcp) with a question and source rows in `brief`. Only `chart` results can be rendered. Respect `none`. A `compose` plan is for React authors. Keep private data local.",
+    "`@howells/hairline/json-schema/index.json` lists every registered kind and its schema file. Supply real data for every chart.",
+    "For a known kind, validate with `getChart(kind).validate(payload)` from `@howells/hairline/schema`. Check the rendered numbers and labels at desktop and phone widths.",
     "Every chart in the registry:",
     registry
       .map(

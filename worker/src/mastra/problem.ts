@@ -1,7 +1,6 @@
 // The one error shape the Worker returns, over HTTP and MCP alike: RFC 9457
 // problem details, plus what an agent needs to recover: whether a retry can
 // help, what to call next, and each field at fault.
-import type { Issue } from "@howells/hairline/schema";
 import { z } from "zod";
 
 export interface InvalidField {
@@ -32,7 +31,7 @@ export const PROBLEM_TYPES = {
   "not-found": { status: 404, title: "Not found" },
   "suggestion-failed": {
     status: 502,
-    title: "The agent did not return a usable chart",
+    title: "Chartist could not map the source columns",
   },
 } as const;
 
@@ -53,18 +52,6 @@ export const problem = (
 /** A path as text: ["payload", "rows", "0", "from"] becomes "payload.rows[0].from". */
 export const pointerOfPath = (path: readonly string[]) =>
   path.join(".").replaceAll(/\.(?<index>\d+)(?=\.|$)/gu, "[$<index>]");
-
-/** Library issues, located under `prefix` (the field that holds the payload). */
-export const invalidFields = (
-  issues: readonly Issue[],
-  prefix: string
-): InvalidField[] =>
-  issues.map(({ code, message, pointer }) => ({
-    code,
-    message,
-    pointer:
-      pointer === "" ? prefix : `${prefix}.${pointer}`.replace(".[", "["),
-  }));
 
 /** A tool's failure, returned as its output so MCP and HTTP both carry it intact. */
 export interface Failed {

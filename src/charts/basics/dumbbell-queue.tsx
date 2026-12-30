@@ -4,6 +4,7 @@ import type {
 } from "../../schema/dumbbell-queue";
 import { resolveFormat } from "../../schema/format";
 import { keyOf } from "../../schema/key";
+import { countingUnit } from "../../schema/selection/counting";
 import { Plot, Tooltip } from "../core";
 import { useHover } from "../hooks";
 import { DimGroup, HitRect, TipText } from "../hover";
@@ -21,7 +22,7 @@ import { HRule } from "../rules";
 import { chartTable, plotOptions, scoped } from "../shared-options";
 import { ChartSvg } from "../svg";
 import { Label } from "../text";
-import { countingUnit, sansWidth, stagger } from "../util";
+import { sansWidth, stagger } from "../util";
 import { buildLayout, describe, reactKeys, summary } from "./before-after";
 import type { Layout, SideLabels } from "./before-after";
 import { maxIndex } from "./util-b";

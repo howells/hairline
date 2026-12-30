@@ -9,6 +9,8 @@
  */
 @theme inline {
   --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
+  /* Native phone controls stay at 16px to avoid zooming on focus. */
+  --text-control: 16px;
   /* The reading column, and the width a full-span chart may take. */
   --container-column: 760px;
   --container-wide: 1400px;

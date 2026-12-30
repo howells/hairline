@@ -2,6 +2,7 @@ import { fmtNumber } from "../../lib/format";
 import type { NoteProps } from "../../schema/options";
 import type { ScaleOptions } from "../../schema/scale";
 import { Plot, Tooltip } from "../core";
+import { DataTable } from "../data-table";
 import { useHover } from "../hooks";
 import { DimGroup, HitRect, TipText } from "../hover";
 import { FootNote } from "../plot-note";
@@ -187,6 +188,13 @@ export const TickRows = (props: TickRowsProps) => {
     <Plot
       scaling={{ fit: props.fit, scale: props.scale, strokes: props.strokes }}
       width={props.width}
+      table={
+        <DataTable
+          caption={props.unitNote ?? "Counts"}
+          columns={["Name", "Count"]}
+          rows={data.map((d) => [d.label, format(d.value)])}
+        />
+      }
       overlay={
         hover.at === null ? null : (
           <Tooltip x={hover.at.x} y={hover.at.y}>

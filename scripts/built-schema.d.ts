@@ -4,6 +4,8 @@
 declare module "@howells/hairline/schema" {
   import type { ZodType } from "zod";
 
+  export const chartBriefSchema: ZodType;
+
   export const registry: readonly {
     component: string;
     jobs: readonly string[];

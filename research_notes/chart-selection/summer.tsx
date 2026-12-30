@@ -9,7 +9,7 @@ import {
 } from "@howells/hairline/kit";
 import { scaleLinear } from "d3-scale";
 
-import { season } from "./evidence";
+import { season } from "../../src/schema/selection/calendar";
 import { summers } from "./stories";
 
 const { series, threshold } = summers;

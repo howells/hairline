@@ -16,6 +16,16 @@ export default {
   jsPlugins: playwrightJsPlugins,
   overrides: [
     {
+      // Only the phone controls use the native input size.
+      files: ["src/pages/filters.tsx", "src/pages/kit-roles.tsx"],
+      rules: {
+        "howells/no-raw-type-utilities": [
+          "error",
+          { allow: [...TYPE_CASE, "text-control"] },
+        ],
+      },
+    },
+    {
       // Keys set their line flat (leading 1) so a row of swatches and
       // figures centres on the marks; they own that one leading.
       files: ["src/charts/board/key.tsx", "src/charts/board/heatmap.tsx"],

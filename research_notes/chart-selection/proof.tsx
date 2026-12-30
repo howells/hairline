@@ -1,9 +1,9 @@
 import { drawers } from "@howells/hairline/draw";
+import { selectChart } from "@howells/hairline/schema";
 import { createRoot } from "react-dom/client";
 
 import { hairlineAreaDemo } from "../../src/charts/basics/hairline-area.data";
 import { Births } from "./births";
-import { select } from "./select";
 import { stories } from "./stories";
 import { Summer } from "./summer";
 
@@ -38,7 +38,7 @@ export const Examples = ({ width }: { width: number }) => (
 
 export const Stock = ({ width }: { width: number }) =>
   Object.entries(stories).map(([question, story]) => {
-    const pick = select(story);
+    const pick = selectChart(story);
 
     if (pick.result !== "chart") {
       throw new Error(question);

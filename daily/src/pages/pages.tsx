@@ -1,5 +1,6 @@
 import { Chart } from "../chart";
 import { shortDate } from "../dates";
+import { desktop, phone } from "../sizes";
 import type { Story } from "../story";
 
 export const Signup = () => (
@@ -30,10 +31,10 @@ export const StoryView = (props: { story: Story }) => {
   return (
     <article>
       <div className="chart narrow">
-        <Chart chart={chart} height={440} id="n" width={342} />
+        <Chart chart={chart} id="n" {...phone} />
       </div>
       <div className="chart wide">
-        <Chart chart={chart} height={520} id="w" width={672} />
+        <Chart chart={chart} id="w" {...desktop} />
       </div>
       <h1>{headline}</h1>
       <p className="standfirst">{standfirst}</p>

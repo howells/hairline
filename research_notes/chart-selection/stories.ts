@@ -1,3 +1,6 @@
+import type { ChartBrief } from "@howells/hairline/schema";
+import { median } from "d3-array";
+
 import { dumbbellQueueDemo } from "../../src/charts/basics/dumbbell-queue.data";
 import { hairlineAreaDemo } from "../../src/charts/basics/hairline-area.data";
 import { plumbScatterDemo } from "../../src/charts/basics/plumb-scatter.data";
@@ -6,7 +9,7 @@ import { rungBarsDemo } from "../../src/charts/basics/rung-bars.data";
 import { activeDaysDemo } from "../../src/charts/forms/brushed-overview.data";
 import { calendarHeatDemo } from "../../src/charts/lupi/calendar-heat.data";
 import { dailyUsers } from "../../src/charts/originals/daily-users.data";
-import type { Brief } from "./select";
+import { byWeekday } from "../../src/schema/selection/calendar";
 
 // GOV.UK calendars, divisions.england-and-wales.2016. Includes the substitute Christmas day.
 // https://raw.githubusercontent.com/alphagov/calendars/master/lib/data/bank-holidays.json
@@ -36,13 +39,19 @@ export const summers = {
   ],
   threshold: 25,
   unit: "°C",
-} satisfies Brief;
+} satisfies ChartBrief;
 
 export const births = {
   question: "weekday-exceptions",
   rows: calendarHeatDemo.map((d) => ({ ...d, event: holidays.has(d.date) })),
   unit: "Births per day",
-} satisfies Brief;
+} satisfies ChartBrief;
+
+export const birthGroups = byWeekday(births.rows);
+
+export const medians = birthGroups.groups.map((group) =>
+  median(group, (d) => d.value)
+);
 
 const museums = {
   periods: ["2019", "2025"] satisfies [string, string],
@@ -93,4 +102,4 @@ export const stories = {
     rows: rungBarsDemo,
     unit: "Earthquakes",
   },
-} satisfies Record<string, Brief>;
+} satisfies Record<string, ChartBrief>;

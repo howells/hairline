@@ -1,34 +1,101 @@
-// From a query's rows to a chart payload. Each chart needs its rows in named
-// columns; the options are words and settings only, never data.
-import { charts, formatSchema } from "@howells/hairline/schema";
+// SQL supplies the observations. The desk describes the editorial question.
+// Hairline chooses the drawing. Daily accepts only its checked renderers.
+import {
+  charts,
+  FORMAT_PRESETS,
+  formatSchema,
+  resolveFormat,
+  selectChart,
+} from "@howells/hairline/schema";
+import type {
+  ChartBrief,
+  ChartKind,
+  ChartSelection,
+  FormatDescriptor,
+} from "@howells/hairline/schema";
 import { z } from "zod";
 
 import type { Row } from "./datasets";
 
-/** The charts an edition can use, and the columns each reads. */
-export const COLUMNS = {
-  "dumbbell-queue": ["label", "before", "after"],
-  "hairline-area": ["date", "value"],
-  "hairline-line": ["date", "value"],
-  "plumb-scatter": ["label", "x", "y"],
-  slope: ["name", "from", "to"],
-  "tick-rows": ["label", "value"],
-} as const;
+export const QUESTIONS = [
+  "overtake",
+  "change",
+  "trajectory",
+  "volume",
+  "relationship",
+  "uncertainty",
+  "compare",
+] as const satisfies readonly ChartBrief["question"][];
 
-export type EditionKind = keyof typeof COLUMNS;
+type Question = (typeof QUESTIONS)[number];
 
-export const EDITION_KINDS = [
+const MOST_ROWS = 14;
+const PAIR = ["label", "before", "after"];
+const SERIES = ["date", "value"];
+
+const evidence: Record<Question, { columns: string[]; purpose: string }> = {
+  change: {
+    columns: PAIR,
+    purpose:
+      "Size and direction of changes between two named periods, up to 12 pairs.",
+  },
+  compare: {
+    columns: ["label", "value"],
+    purpose: `Two to ${MOST_ROWS} named, nonnegative quantities. A difference must survive counting in whole marks.`,
+  },
+  overtake: {
+    columns: PAIR,
+    purpose:
+      "A real reversal between two periods. Emphasise the subject overtaken. Up to 12 pairs.",
+  },
+  relationship: {
+    columns: ["label", "x", "y"],
+    purpose:
+      "Two measured quantities on the same subjects. Name both axes. 3 to 20 subjects.",
+  },
+  trajectory: {
+    columns: SERIES,
+    purpose:
+      "Movement in a daily series. Keep missing days as null. Signed values allowed.",
+  },
+  uncertainty: {
+    columns: ["label", "estimate", "low", "high", "coverage"],
+    purpose:
+      "Estimates and published intervals. Supply the same coverage fraction from the source in every row. Up to 12 estimates.",
+  },
+  volume: {
+    columns: SERIES,
+    purpose:
+      "Daily amounts with a meaningful zero, such as hours of daylight. Keep gaps.",
+  },
+};
+
+export const questionGuide = QUESTIONS.map((question) => {
+  const { columns, purpose } = evidence[question];
+
+  return `- ${question} (${columns.join(", ")}). ${purpose}`;
+}).join("\n");
+
+const kinds = [
   "tick-rows",
+  "rung-bars",
   "dumbbell-queue",
   "slope",
   "plumb-scatter",
   "hairline-line",
   "hairline-area",
-] as const satisfies readonly EditionKind[];
+  "range-dots",
+] as const;
 
-/** TickRows has no schema of its own in the package yet; this is its payload. */
-const MOST_ROWS = 14;
+export const editionChartSchema = z.object({
+  kind: z.enum(kinds),
+  payload: z.json(),
+});
 
+type EditionChart = z.infer<typeof editionChartSchema>;
+
+// Daily sets longer names in rows, reserving columns for the two-item
+// comparison below TickRows' three-row minimum.
 export const tickRowsSchema = z
   .strictObject({
     data: z
@@ -45,224 +112,274 @@ export const tickRowsSchema = z
     { message: "emphasis names no row: it must equal a label" }
   );
 
-/** When to use each chart, and how many rows it takes, for the desk's instructions. */
-export const guideTo = (kind: EditionKind) =>
-  kind === "tick-rows"
-    ? {
-        max: MOST_ROWS,
-        whenToUse:
-          "Compare named things by one number each when the reader can count the difference in ticks.",
-      }
-    : {
-        max: charts[kind].limits.categories?.max,
-        whenToUse: charts[kind].whenToUse,
-      };
-
 export const optionsSchema = z.object({
   emphasis: z
     .string()
+    .min(1)
+    .optional()
     .describe(
-      "The one label (or date) the headline is about, exactly as the query returns it. Drawn in ink."
+      "The exact label or date the headline concerns. Required except for uncertainty. For overtake name the subject that lost its lead."
     ),
   format: z
-    .enum(["integer", "decimal", "compact", "percent"])
-    .describe("How values print. percent takes fractions: 0.12 prints 12%."),
+    .enum([...FORMAT_PRESETS, "exact"])
+    .describe(
+      "Use exact for precise decimals. percent takes fractions (0.12 prints 12%)."
+    ),
   labels: z
     .tuple([z.string(), z.string()])
     .optional()
-    .describe("dumbbell-queue and slope: names the two points, in order."),
+    .describe("For change or overtake, name the two periods in order."),
   unit: z
     .number()
     .positive()
     .optional()
     .describe(
-      "tick-rows and dumbbell-queue: how much one tick counts. Pick a round number giving 5 to 30 ticks on the largest."
+      "For compare, the quantity per mark. The largest value must draw 3 to 30 marks. For change, 3 to 20 across the largest gap."
     ),
   unitNote: z
     .string()
-    // A chart leaves out a note wider than a phone.
+    .min(1)
     .max(56)
     .describe(
-      'What the numbers are, under the chart. With ticks, say what one is: "One tick = 5 years".'
+      "The measure and unit, e.g. Tropical storms. The scale per mark is added automatically. For relationship this names x."
     ),
   yLabel: z
     .string()
     .optional()
-    .describe(
-      "plumb-scatter: what y measures; put what x measures in unitNote."
-    ),
+    .describe("For relationship, the measure and unit on the y axis."),
 });
 
-export type ChartOptions = z.infer<typeof optionsSchema>;
+type ChartOptions = z.infer<typeof optionsSchema>;
 
-export const editionChartSchema = z.object({
-  kind: z.enum(EDITION_KINDS),
-  payload: z.json(),
+type Decision =
+  | { chart: EditionChart; ok: true }
+  | { ok: false; problems: string[] };
+
+const reject = (reason: string): Decision => ({
+  ok: false,
+  problems: [reason],
 });
 
-type EditionChart = z.infer<typeof editionChartSchema>;
+const choose = (question: Question, rows: Row[], options: ChartOptions) => {
+  const { emphasis: subject, labels, unit, unitNote, yLabel } = options;
+  const brief = { question, rows, subject, unit: unitNote };
 
-/** The longest name each chart has room for on a phone, in characters. */
-const LONGEST_LABEL = {
-  "dumbbell-queue": 16,
-  "plumb-scatter": 16,
-  slope: 16,
-  "tick-rows": 26,
+  if (question === "compare") {
+    return selectChart({ ...brief, perMark: unit });
+  }
+
+  if (question === "change" || question === "overtake") {
+    return selectChart({ ...brief, periods: labels });
+  }
+
+  if (question === "relationship") {
+    return selectChart({
+      question,
+      rows,
+      subject,
+      xUnit: unitNote,
+      yUnit: yLabel,
+    });
+  }
+
+  if (question === "uncertainty") {
+    const coverage = rows[0]?.coverage;
+
+    if (!rows.every((row) => row.coverage === coverage)) {
+      return {
+        reason: "Use one published coverage across the intervals.",
+        result: "none" as const,
+      };
+    }
+
+    return selectChart({
+      coverage,
+      question,
+      rows: rows.map(({ estimate, high, label, low }) => ({
+        estimate,
+        high,
+        label,
+        low,
+      })),
+      unit: unitNote,
+    });
+  }
+
+  return selectChart(brief);
 };
 
-const MAX_TICKS = { "dumbbell-queue": 20, "tick-rows": 30 };
-
-const labelProblem = (kind: EditionKind, rows: Row[]): string | undefined => {
-  if (kind === "hairline-area" || kind === "hairline-line") {
-    return undefined;
-  }
-
-  const [column] = COLUMNS[kind];
-  const labels = rows.map((row) => String(row[column]));
-  const longest = Math.max(...labels.map((label) => label.length));
-
-  if (new Set(labels).size < labels.length) {
-    return "Two rows share a label. Every label must be different.";
-  }
-
-  if (longest > LONGEST_LABEL[kind]) {
-    return `Labels in ${kind} must be ${LONGEST_LABEL[kind]} characters or fewer; the longest is ${longest}. Shorten them in the SQL with CASE.`;
-  }
-
-  return undefined;
-};
-
-const tickProblem = (
-  kind: EditionKind,
+const markProblem = (
+  question: Question,
   rows: Row[],
   unit: number | undefined
-): string | undefined => {
-  if (kind !== "tick-rows" && kind !== "dumbbell-queue") {
-    return undefined;
+): string | null => {
+  if (question !== "compare" && question !== "change") {
+    return null;
   }
 
   if (unit === undefined) {
-    return `${kind} needs options.unit, what one tick counts.`;
+    return "Supply options.unit, the quantity per mark.";
   }
 
+  const maximum = question === "compare" ? 30 : 20;
+
   const spans = rows.map((row) =>
-    kind === "tick-rows"
-      ? Number(row.value ?? 0)
-      : Math.abs(Number(row.after ?? 0) - Number(row.before ?? 0))
+    question === "compare"
+      ? Number(row.value)
+      : Math.abs(Number(row.after) - Number(row.before))
   );
 
   const ticks = Math.max(...spans) / unit;
 
-  if (ticks > MAX_TICKS[kind] || ticks < 3) {
-    return `options.unit gives ${Math.round(ticks)} ticks on the largest; aim for 5 to ${MAX_TICKS[kind]}.`;
-  }
-
-  return undefined;
+  return ticks < 3 || ticks > maximum
+    ? `The largest span gives ${Math.round(ticks)} ticks. Set options.unit for 3 to ${maximum}.`
+    : null;
 };
 
-type Draft = (data: Row[], options: ChartOptions) => object;
+const checked = (
+  kind: ChartKind,
+  payload: Record<string, z.core.util.JSONType>
+): Decision => {
+  const check = charts[kind].validate(payload);
 
-const DRAFTS: Record<EditionKind, Draft> = {
-  "dumbbell-queue": (data, { emphasis, format, labels, unit, unitNote }) => ({
-    alert: "none",
-    data,
-    emphasis,
-    format,
-    labels,
-    unit,
-    unitNote,
-  }),
-  "hairline-area": (data, { emphasis, format, unitNote }) => ({
-    data,
-    emphasis,
-    format,
-    unitNote,
-  }),
-  "hairline-line": (data, { emphasis, format, unitNote }) => ({
-    data,
-    format,
-    hero: [emphasis],
-    unitNote,
-  }),
-  "plumb-scatter": (data, { emphasis, format, unitNote, yLabel }) => ({
-    data,
-    format,
-    hero: [emphasis],
-    unitNote,
-    yLabel,
-  }),
-  slope: (rows, { emphasis, format, labels, unitNote }) => ({
-    alert: "none",
-    emphasis,
-    format,
-    labels,
-    rows,
-    unitNote,
-  }),
-  "tick-rows": (data, { emphasis, format, unit, unitNote }) => ({
-    data,
-    emphasis,
-    format,
-    unit,
-    unitNote,
-  }),
+  return check.ok
+    ? { chart: { kind, payload }, ok: true }
+    : {
+        ok: false,
+        problems: check.issues.map((i) => `${i.pointer} ${i.message}`),
+      };
 };
 
-const schemaProblems = (kind: EditionKind, payload: z.core.util.JSONType) => {
-  if (kind === "tick-rows") {
-    return (
-      tickRowsSchema
-        .safeParse(payload)
-        .error?.issues.map(
-          ({ message, path }) => `/${path.join("/")} ${message}`
-        ) ?? []
-    );
-  }
-
-  const checked = charts[kind].validate(payload);
-
-  return checked.ok
-    ? []
-    : checked.issues.map(({ message, pointer }) => `${pointer} ${message}`);
-};
-
-/** The chart, checked against its schema and against a phone's width, or what to fix. */
-export const composeChart = (
-  kind: EditionKind,
+const printsDistinctly = (
+  columns: string[],
   rows: Row[],
-  options: ChartOptions
-): { chart: EditionChart; ok: true } | { ok: false; problems: string[] } => {
-  const missing = COLUMNS[kind].filter(
-    (column) => !(column in (rows[0] ?? {}))
+  format: FormatDescriptor
+) => {
+  // The marks and their printed values must tell the same story.
+  const print = resolveFormat(format);
+
+  const values = rows.flatMap((row) =>
+    columns.flatMap((key) => {
+      const value = row[key];
+
+      return !["coverage", "date", "label", "x"].includes(key) && value !== null
+        ? [Number(value)]
+        : [];
+    })
   );
 
-  if (missing.length > 0) {
+  return new Set(values.map(print)).size === new Set(values).size;
+};
+
+const forEdition = (
+  choice: Extract<ChartSelection, { result: "chart" }>["primary"],
+  rows: Row[],
+  format: FormatDescriptor,
+  options: ChartOptions
+): Decision => {
+  const { kind } = choice;
+  const { emphasis, unit, unitNote } = options;
+
+  const payload = z
+    .record(z.string(), z.json())
+    .parse({ ...choice.payload, format });
+
+  if (kind === "rung-bars" && rows.length > 2) {
+    const result = tickRowsSchema.safeParse({
+      data: rows,
+      emphasis,
+      format,
+      unit,
+      unitNote: `${unitNote} · ${unit} per tick`,
+    });
+
+    if (!result.success) {
+      return { ok: false, problems: result.error.issues.map((i) => i.message) };
+    }
+
     return {
-      ok: false,
-      problems: [
-        `${kind} reads the columns ${COLUMNS[kind].join(", ")}; the query has no ${missing.join(", ")}.`,
-      ],
+      chart: { kind: "tick-rows", payload: z.json().parse(result.data) },
+      ok: true,
     };
   }
 
-  const data = rows.map((row) =>
-    Object.fromEntries(
-      COLUMNS[kind].map((column) => [column, row[column] ?? null])
-    )
+  if (kind === "dumbbell-queue" && unit !== undefined) {
+    return checked(kind, { ...payload, unit });
+  }
+
+  if (kind === "slope") {
+    return checked(kind, { ...payload, narrowFormat: format });
+  }
+
+  if (kind === "range-dots") {
+    return checked(kind, { ...payload, formatMargin: format });
+  }
+
+  return checked(kind, payload);
+};
+
+export const composeChart = (
+  question: Question,
+  source: Row[],
+  options: ChartOptions
+): Decision => {
+  const { columns } = evidence[question];
+
+  const missing = columns.filter(
+    (column) =>
+      source.length === 0 || source.some((row) => !Object.hasOwn(row, column))
   );
 
-  const payload = z.json().parse(
-    // oxlint-disable-next-line unicorn/prefer-structured-clone, react-doctor/no-json-parse-stringify-clone -- drops the options left undefined, which JSON has no word for
-    JSON.parse(JSON.stringify(DRAFTS[kind](data, options)))
+  if (missing.length > 0) {
+    return reject(
+      `${question} reads ${columns.join(", ")}. Missing ${missing.join(", ")}.`
+    );
+  }
+
+  const rows: Row[] = source.map((row) =>
+    Object.fromEntries(columns.map((column) => [column, row[column]]))
   );
 
-  const problems = [
-    ...schemaProblems(kind, payload),
-    labelProblem(kind, rows),
-    tickProblem(kind, rows, options.unit),
-  ].filter((problem) => problem !== undefined);
+  const { emphasis, unit } = options;
 
-  return problems.length === 0
-    ? { chart: { kind, payload }, ok: true }
-    : { ok: false, problems };
+  const format =
+    options.format === "exact" ? { maximumFractionDigits: 10 } : options.format;
+
+  if (question !== "uncertainty" && emphasis === undefined) {
+    return reject("Name the subject of the headline in emphasis.");
+  }
+
+  if (question === "uncertainty" && emphasis !== undefined) {
+    return reject("Intervals show the full set. Leave emphasis out.");
+  }
+
+  const longest = question === "compare" && rows.length > 2 ? 26 : 16;
+
+  if (rows.some((row) => String(row.label ?? "").length > longest)) {
+    return reject(`Use labels of ${longest} characters or fewer on a phone.`);
+  }
+
+  const issue = markProblem(question, rows, unit);
+
+  if (issue !== null) {
+    return reject(issue);
+  }
+
+  const pick = choose(question, rows, options);
+
+  if (pick.result !== "chart") {
+    return reject(
+      pick.result === "none"
+        ? pick.reason
+        : "Daily cannot publish a kit composition."
+    );
+  }
+
+  if (!printsDistinctly(columns, rows, format)) {
+    return reject(
+      "Different observations print the same number. Use more precision or convert the units in SQL."
+    );
+  }
+
+  return forEdition(pick.primary, rows, format, options);
 };

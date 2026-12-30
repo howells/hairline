@@ -1,8 +1,12 @@
 import { useEffect, useRef, useState } from "react";
 
+import { browse } from "../gallery/catalog";
+import type { Filters } from "../gallery/catalog";
 import { ALL_ENTRIES, KIT_ENTRIES, entryById } from "../gallery/registry";
 import type { GalleryEntry } from "../gallery/types";
 import { ChartNote } from "./chart-note";
+import { FilterBar } from "./filters";
+import { KitRoles } from "./kit-roles";
 
 const ground = (entry: GalleryEntry) => {
   if (entry.dark === true) {
@@ -81,7 +85,7 @@ const Cell = (props: { entry: GalleryEntry }) => {
 
 /** Cells in one grid, separated by hairline rules. */
 const Grid = (props: { entries: GalleryEntry[] }) => (
-  <main className="bg-rule border-rule grid grid-flow-dense grid-cols-1 gap-px border-b md:grid-cols-2 2xl:grid-cols-3">
+  <main className="border-rule [&>figure]:outline-rule grid grid-flow-dense grid-cols-1 gap-px overflow-clip border-b md:grid-cols-2 2xl:grid-cols-3 [&>figure]:outline">
     {props.entries.map((entry) => (
       <Cell key={entry.id} entry={entry} />
     ))}
@@ -89,10 +93,31 @@ const Grid = (props: { entries: GalleryEntry[] }) => (
 );
 
 /** Every chart. */
-export const ChartGrid = () => <Grid entries={ALL_ENTRIES} />;
+export const ChartGrid = () => {
+  const [filter, setFilter] = useState<Filters>({});
+  const ids = new Set(browse(filter).map((entry) => entry.id));
+  const entries = ALL_ENTRIES.filter((entry) => ids.has(entry.id));
+
+  return (
+    <>
+      <FilterBar
+        count={entries.length}
+        filter={filter}
+        onChange={setFilter}
+        total={ALL_ENTRIES.length}
+      />
+      {entries.length > 0 ? <Grid entries={entries} /> : null}
+    </>
+  );
+};
 
 /** The kit the charts are drawn from: fills, marks and type. */
-export const KitGrid = () => <Grid entries={KIT_ENTRIES} />;
+export const KitGrid = () => (
+  <>
+    <KitRoles />
+    <Grid entries={KIT_ENTRIES} />
+  </>
+);
 
 /** One chart on its own: `#/chart/L13`. */
 export const SingleChart = (props: { id: string }) => {

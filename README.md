@@ -28,9 +28,9 @@ pnpm --filter @howells/hairline-site build   # static HTML in site/dist
 
 | Route | What |
 | --- | --- |
-| `#/` | The grid: every chart, each in the house frame, with nothing else |
+| `#/` | The gallery, filterable by question, data shape, stated row limits and build route |
 | `#/chart/<ID>` | One chart on its own, for example `#/chart/L13` |
-| `#/kit` | The fills, marks and type the charts are drawn from |
+| `#/kit` | Browse kit exports by role, alongside the sheets of marks, textures and type |
 | `#/sources` | Where each chart's numbers come from |
 
 Three modes, Pink (the default, after the salmon broadsheet), Paper and Dark, set the same ink on three papers. Pointer selections recolour everything with a cross-fade; keyboard and reduced-motion selections apply instantly. The choice is remembered between visits.
@@ -38,6 +38,14 @@ Three modes, Pink (the default, after the salmon broadsheet), Paper and Dark, se
 ## Docs
 
 How to use the package lives on the docs site in [`site/`](site): getting started, the payload contract, the philosophy, and a page per chart. The chart pages are generated from the registry and the zod schemas (`site/src/chart-pages.ts`), so a chart's props table and JSON Schema cannot drift from what it validates. The site's `llms.txt` lists every registry kind with its JSON Schema, for agents.
+
+## Choosing a chart
+
+The [first-party skill](skills/hairline/SKILL.md) starts with a question and the original observations. The [MCP tool](https://hairline-mcp.daniel-0c0.workers.dev/api/mcp/hairline/mcp) `select-chart` checks the proposed comparison and returns validated candidates or an explanation for declining. A React author can also request a plan for a supported custom composition. [Worked example and tool inputs](site/docs/choosing.mdx).
+
+In this checkout `selectChart(brief, target)` and `chartBriefSchema` live in `@howells/hairline/schema`. The standalone selector uses no model, browser or React runtime. The [gallery catalogue](src/gallery/charts.json) includes examples that require React or are internal. Only registry kinds have public JSON payloads. The [kit catalogue](src/gallery/kit.json) describes each exported part and its constraints.
+
+`pnpm build` writes both discovery indexes and the skill with its references under `dist/.well-known`. The brief schema comes from the built library. [Research checks](research_notes/chart-selection/README.md) cover number fidelity and narrow layouts.
 
 ## Hairline Daily
 

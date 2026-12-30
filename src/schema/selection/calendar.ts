@@ -1,4 +1,3 @@
-import { median } from "d3-array";
 import { z } from "zod";
 
 const day = z.strictObject({ date: z.iso.date(), value: z.number() });
@@ -12,15 +11,18 @@ export const consecutive = (rows: readonly { date: string }[]) =>
 
 export const seasons = z.strictObject({
   question: z.literal("peak-and-run"),
-  series: z.tuple([z.array(day).min(2), z.array(day).min(2)]),
+  series: z.tuple([z.array(day).min(2).max(366), z.array(day).min(2).max(366)]),
   threshold: z.number(),
-  unit: z.string().trim().min(1),
+  unit: z.string().regex(/\S/u),
 });
 
 export const exceptions = z.strictObject({
   question: z.literal("weekday-exceptions"),
-  rows: z.array(day.extend({ event: z.boolean() })).min(2),
-  unit: z.string().trim().min(1),
+  rows: z
+    .array(day.extend({ event: z.boolean() }))
+    .min(2)
+    .max(731),
+  unit: z.string().regex(/\S/u),
 });
 
 type Day = z.infer<typeof day>;
@@ -78,7 +80,6 @@ export const byWeekday = (rows: z.infer<typeof exceptions>["rows"]) => {
     groups,
     highest: Math.max(...events.map((d) => d.value)),
     lowest: Math.min(...otherWeekdays.map((d) => d.value)),
-    medians: groups.map((group) => median(group, (d) => d.value)),
     regular,
   };
 };

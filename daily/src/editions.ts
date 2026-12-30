@@ -188,14 +188,14 @@ export const allSent = async (db: D1Database) => {
 };
 
 /** Headlines the desk shouldn't repeat: sent, waiting or turned down. */
-export const recentHeadlines = async (db: D1Database) => {
+export const recentStories = async (db: D1Database) => {
   const { results } = await db
     .prepare(
-      "SELECT story ->> '$.headline' AS headline FROM editions WHERE story IS NOT NULL ORDER BY created_at DESC LIMIT 40"
+      "SELECT story ->> '$.headline' AS headline, story ->> '$.chart.kind' AS kind FROM editions WHERE story IS NOT NULL ORDER BY created_at DESC LIMIT 40"
     )
-    .all<{ headline: string }>();
+    .all<{ headline: string; kind: string }>();
 
-  return results.map(({ headline }) => headline);
+  return results.map(({ headline, kind }) => `${headline} (${kind})`);
 };
 
 export const imageOf = async (db: D1Database, id: string) => {

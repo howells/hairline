@@ -212,6 +212,8 @@ describe("what agents read", () => {
     }
 
     expect(details).toContain("json-schema/index.json");
+    expect(details).toContain("`select-chart`");
+    expect(details).toContain("/.well-known/agent-skills/hairline/SKILL.md");
   });
 
   it("the details carry no headings, as llms.txt reserves them", () => {

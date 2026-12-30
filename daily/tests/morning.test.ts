@@ -48,13 +48,13 @@ const rows = [
 const filing = {
   figures: [],
   headline: "2005's 28th tropical storm formed on 30 December; 2020 had 30",
-  kind: "tick-rows",
   options: {
     emphasis: "2005 season",
     format: "integer",
     unit: 1,
-    unitNote: "One tick = one tropical storm",
+    unitNote: "Tropical storms",
   },
+  question: "compare",
   sourceNote: "Atlantic hurricane seasons",
   sql: "SELECT label, value, formed FROM seasons",
   standfirst: "Zeta was active from 30 December.",
@@ -105,6 +105,12 @@ const pitch = "An odd storm";
 
 // Only the Worker bindings and outside HTTP calls are simulated. The desk
 // still has to fetch, query, fact-check, judge and claim each day's edition.
+const capture = (text: string) =>
+  Response.json({
+    result: { scrape: [{ results: [{ text }] }], screenshot: "iVBORw0KGgo=" },
+    success: true,
+  });
+
 const morning = (at = "06:00") => {
   vi.setSystemTime(new Date(`2026-12-30T${at}:00Z`));
   const db = new DatabaseSync(":memory:");
@@ -118,7 +124,7 @@ const morning = (at = "06:00") => {
 
   const quickAction = vi
     .fn<() => Promise<Response>>()
-    .mockImplementation(async () => new Response("chart"));
+    .mockImplementation(async () => capture("clear"));
 
   const judge = vi.fn<(state: Decision) => Promise<Answer>>();
   const replies: ReturnType<typeof say | typeof call>[] = [];
@@ -181,8 +187,11 @@ const morning = (at = "06:00") => {
     return Response.json({ items: [] });
   });
 
-  const attempt = async (headlines = [filing.headline]) => {
-    const suggestion = say(`${pitch} | Count the storms`);
+  const attempt = async (
+    headlines = [filing.headline],
+    output = `${pitch} | Count the storms`
+  ) => {
+    const suggestion = say(output);
     replies.push(
       suggestion,
       suggestion,
@@ -244,6 +253,16 @@ describe(runMorning, () => {
     expect(mail).not.toHaveBeenCalled();
   });
 
+  it("reports empty pitch output separately from an editorial skip", async () => {
+    const { attempt, mail, quickAction, statuses } = morning();
+    await expect(
+      attempt([], " | missing headline\nmissing plan | ")
+    ).rejects.toThrow("No pitches came back");
+    expect(statuses()).toStrictEqual(["failed"]);
+    expect(quickAction).not.toHaveBeenCalled();
+    expect(mail).not.toHaveBeenCalled();
+  });
+
   it("distinguishes failed data requests from a fruitless search", async () => {
     const { attempt, mail, statuses } = morning();
     vi.mocked(fetch).mockImplementation(async (url) =>
@@ -264,7 +283,14 @@ describe(runMorning, () => {
     await attempt();
     expect(statuses()).toStrictEqual(["rejected"]);
     expect(judge).toHaveBeenLastCalledWith({
-      chart: { kind: filing.kind, payload: { ...filing.options, data: rows } },
+      chart: {
+        kind: "tick-rows",
+        payload: {
+          ...filing.options,
+          data: rows,
+          unitNote: "Tropical storms · 1 per tick",
+        },
+      },
       headline: filing.headline,
     });
     expect(mail).not.toHaveBeenCalled();
@@ -283,6 +309,29 @@ describe(runMorning, () => {
     expect(mail).toHaveBeenCalledExactlyOnceWith(
       expect.stringContaining(`For approval: ${better}`)
     );
+  });
+
+  it.each(["clipped", "missing", "overlap", "inaccessible"])(
+    "skips approval on a %s drawing even after both judges pass",
+    async (fit) => {
+      const { attempt, judge, mail, quickAction, statuses } = morning("10:45");
+      judge
+        .mockResolvedValueOnce(rating(0.8))
+        .mockResolvedValueOnce(match(0.8));
+      quickAction.mockResolvedValueOnce(capture(fit));
+      await attempt();
+      expect(statuses()).toStrictEqual(["skipped"]);
+      expect(mail).not.toHaveBeenCalled();
+    }
+  );
+
+  it("records a broken capture as a failure, not an editorial decision", async () => {
+    const { attempt, judge, mail, quickAction, statuses } = morning();
+    judge.mockResolvedValueOnce(rating(0.8)).mockResolvedValueOnce(match(0.8));
+    quickAction.mockResolvedValueOnce(capture("missing response"));
+    await expect(attempt()).rejects.toThrow("scrape");
+    expect(statuses()).toStrictEqual(["failed"]);
+    expect(mail).not.toHaveBeenCalled();
   });
 
   it("fails closed when the chart judge returns an invalid score", async () => {

@@ -1,13 +1,13 @@
-// The MCP contract, over real Streamable HTTP: what the server lists, one
-// successful call per tool, and the problem a bad call returns. suggest-chart
-// is left out: it needs the Workers AI binding.
+// Exercise every tool over Streamable HTTP. Inject only Workers AI responses.
 import { createServer } from "node:http";
 import type { Server } from "node:net";
 
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { z } from "zod";
 
+import { suggestChart } from "../src/mastra/agents/chartist";
 import { catalogueTools, hairlineServer } from "../src/mastra/mcp";
+import { env } from "./cloudflare-workers";
 
 const json = z.json();
 
@@ -49,13 +49,25 @@ const inputSchemaResultSchema = z.object({
 
 const htmlResultSchema = z.object({ result: z.object({ html: z.string() }) });
 
+const answer = (content: string) =>
+  env.AI.run.mockResolvedValueOnce(
+    Response.json({
+      choices: [
+        { finish_reason: "stop", message: { content, role: "assistant" } },
+      ],
+    })
+  );
+
 describe("hairline MCP server", () => {
   let http: Server;
   let endpoint: string;
   let id = 0;
 
   beforeAll(async () => {
-    const server = hairlineServer(catalogueTools);
+    const server = hairlineServer({
+      ...catalogueTools,
+      "suggest-chart": suggestChart,
+    });
 
     http = createServer((req, res) => {
       void server.startHTTP({
@@ -102,12 +114,18 @@ describe("hairline MCP server", () => {
   const call = async (name: string, args: JsonObject) =>
     callSchema.parse(await rpc("tools/call", { arguments: args, name }));
 
-  it("lists the three catalogue tools, each with annotations and an output schema", async () => {
+  it("lists all five tools, each with annotations and an output schema", async () => {
     const { tools } = toolsSchema.parse(await rpc("tools/list"));
 
-    expect(tools).toHaveLength(3);
+    expect(tools).toHaveLength(5);
     expect(tools.map((t) => t.name)).toStrictEqual(
-      expect.arrayContaining(["get-chart-tool", "list-charts", "render-chart"])
+      expect.arrayContaining([
+        "get-chart-tool",
+        "list-charts",
+        "render-chart",
+        "select-chart",
+        "suggest-chart",
+      ])
     );
 
     for (const tool of tools) {
@@ -125,6 +143,131 @@ describe("hairline MCP server", () => {
 
     expect(charts.map((c) => c.kind)).toContain("rung-bars");
     expect(result.isError).toBeFalsy();
+  });
+
+  const brief = {
+    periods: ["2019", "2025"],
+    question: "overtake",
+    rows: [
+      { after: 5.99, before: 8.85, label: "Tate" },
+      { after: 6.44, before: 6.24, label: "British Museum" },
+    ],
+    subject: "Tate",
+    unit: "Visits in millions",
+  };
+
+  it("selects a crossing, then draws the original source rows over MCP", async () => {
+    const choice = await call("select-chart", { brief });
+
+    const { primary } = z
+      .object({
+        result: z.object({
+          primary: z.object({
+            kind: z.string(),
+            payload: z.record(z.string(), json),
+          }),
+        }),
+      })
+      .parse(choice.structuredContent).result;
+
+    expect(primary.kind).toBe("slope");
+    expect(primary.payload.rows).toStrictEqual([
+      { from: 8.85, name: "Tate", to: 5.99 },
+      { from: 6.24, name: "British Museum", to: 6.44 },
+    ]);
+
+    const drawn = await call("render-chart", {
+      input: { payload: primary.payload, width: 342 },
+      kind: primary.kind,
+    });
+
+    expect(drawn.isError).toBeFalsy();
+    expect(drawn.content[0].text).toContain("British Museum");
+  });
+
+  const source = {
+    point: "Which museum overtook Tate?",
+    rows: brief.rows.map((row) => ({
+      "2019": row.before,
+      "2025": row.after,
+      group: row.label,
+    })),
+    unit: brief.unit,
+  };
+
+  it("runs Chartist with just a field mapping and reads the original values", async () => {
+    answer(
+      JSON.stringify({
+        fields: { after: "2025", before: "2019", label: "group" },
+        question: "overtake",
+        subject: "Tate",
+      })
+    );
+    const result = await call("suggest-chart", source);
+    expect(result.isError).toBeFalsy();
+    expect(result.structuredContent).toMatchObject({
+      result: {
+        primary: {
+          kind: "slope",
+          payload: {
+            rows: [
+              { from: 8.85, name: "Tate", to: 5.99 },
+              { from: 6.24, name: "British Museum", to: 6.44 },
+            ],
+          },
+        },
+        result: "chart",
+      },
+    });
+  });
+
+  it("reports an empty model answer as a tool failure", async () => {
+    answer("");
+    const result = await call("suggest-chart", source);
+    expect(result.isError).toBe(true);
+    expect(result.structuredContent).toMatchObject({
+      result: { problem: { status: 502 } },
+    });
+  });
+
+  it("returns a decline as an answer, and a composition only for an author", async () => {
+    const none = await call("select-chart", {
+      brief: { ...brief, subject: "British Museum" },
+    });
+
+    expect(none.isError).toBeFalsy();
+    expect(none.structuredContent).toMatchObject({
+      result: { reason: expect.stringContaining("reversed"), result: "none" },
+    });
+
+    const custom = {
+      question: "peak-and-run",
+      series: [
+        [
+          { date: "2020-07-01", value: 30 },
+          { date: "2020-07-02", value: 23 },
+        ],
+        [
+          { date: "2021-07-01", value: 27 },
+          { date: "2021-07-02", value: 26 },
+        ],
+      ],
+      threshold: 25,
+      unit: "°C",
+    };
+
+    const plan = await call("select-chart", { brief: custom, target: "react" });
+    expect(plan.structuredContent).toMatchObject({
+      result: {
+        bindings: custom,
+        parts: expect.arrayContaining(["Bar", "Tick"]),
+        result: "compose",
+      },
+    });
+    const stock = await call("select-chart", { brief: custom });
+    expect(stock.structuredContent).toMatchObject({
+      result: { result: "none" },
+    });
   });
 
   it("hands over one chart's input schema", async () => {
@@ -164,6 +307,9 @@ describe("hairline MCP server", () => {
     const details: unknown = JSON.parse(result.content[0]?.text ?? "{}");
 
     expect(result.isError).toBe(true);
+    expect(result.structuredContent).toMatchObject({
+      result: { problem: { status: 422 } },
+    });
     expect(details).toMatchObject({
       invalid_fields: [
         { code: "invalid_type", pointer: "input.payload.data[0].value" },

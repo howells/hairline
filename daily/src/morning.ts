@@ -5,7 +5,7 @@ import { today } from "./dates";
 import {
   claimDay,
   moveEdition,
-  recentHeadlines,
+  recentStories,
   saveFailure,
   saveStory,
   triesLeft,
@@ -55,10 +55,12 @@ export const runMorning = async (env: Env) => {
   }
 
   try {
-    const brief = await readBrief(date, await recentHeadlines(env.DB));
+    const brief = await readBrief(date, await recentStories(env.DB));
     const story = await findStory(env, date, brief);
 
-    if (story === undefined) {
+    const image = story === undefined ? null : await drawImage(env, story);
+
+    if (story === undefined || image === null) {
       const status = (await willTryAgain(env)) ? "rejected" : "skipped";
 
       if (!(await moveEdition(env.DB, id, "writing", status))) {
@@ -68,7 +70,7 @@ export const runMorning = async (env: Env) => {
       return;
     }
 
-    await saveStory(env.DB, id, story, await drawImage(env, story));
+    await saveStory(env.DB, id, story, image);
     await askForApproval(env, { date, id, story });
   } catch (error) {
     await saveFailure(env.DB, id, String(error));

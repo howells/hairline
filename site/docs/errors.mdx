@@ -2,7 +2,7 @@
 title: Errors
 description: The problem documents the chart API returns over HTTP and MCP, and what to do about each.
 sidebar:
-  order: 5
+  order: 6
 ---
 
 The chart API (the Hairline Worker, over MCP and HTTP) reports every failure as one [problem document](https://www.rfc-editor.org/rfc/rfc9457), served as `application/problem+json` over HTTP and as an `isError` tool result over MCP:
@@ -44,7 +44,7 @@ Status 404. No tool or route at that path. `GET /api/tools` lists the tools.
 
 ## suggestion-failed
 
-Status 502. `suggest-chart` asked a model for a chart, and the payload it wrote does not validate. Call it again, or choose the chart yourself with `list-charts` and `get-chart-tool`.
+Status 502. Chartist could not return a valid column mapping. Retry once or send the rows and their roles directly to `select-chart`. A valid `none` result means Hairline declined the comparison. Retrying the same brief will not change the evidence.
 
 ## internal-error
 

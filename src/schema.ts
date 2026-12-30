@@ -138,6 +138,10 @@ export { scaleShape } from "./schema/scale";
 
 export type { ScaleOptions } from "./schema/scale";
 
+export { chartBriefSchema, selectChart } from "./schema/select";
+
+export type { ChartBrief, ChartSelection } from "./schema/select";
+
 export { slopeRowSchema, slopeSchema } from "./schema/slope";
 
 export type { SlopeRow, SlopeData, SlopeProps } from "./schema/slope";

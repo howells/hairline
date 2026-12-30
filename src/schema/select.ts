@@ -1,18 +1,31 @@
-// A local contract probe. The caller owns the editorial claim and the source.
-// The renderer receives original values, never numbers generated from the claim.
-import { charts } from "@howells/hairline/schema";
-import type { ChartKind, Payload } from "@howells/hairline/schema";
+// One question about source observations. The host decides what to say and
+// where to publish. This module cannot load a model, React or a gallery.
 import { z } from "zod";
 
+import { charts } from "./registry";
+import type { ChartKind } from "./registry";
 import {
   consecutive,
   exceptionProblem,
   exceptions,
   runProblem,
   seasons,
-} from "./evidence";
+} from "./selection/calendar";
+import { countingUnit } from "./selection/counting";
+import type { Payload } from "./validate";
 
-const name = z.string().trim().min(1);
+const name = z.string().regex(/\S/u, "Supply a non-empty name or unit.");
+
+const limit = (kind: ChartKind) => {
+  const bound = charts[kind].limits.categories;
+
+  if (bound === undefined) {
+    throw new Error(`No category limit for ${kind}`);
+  }
+
+  return bound.max;
+};
+
 const label = z.strictObject({ label: name });
 const count = label.extend({ value: z.number().nullable() });
 const pair = label.extend({ after: z.number(), before: z.number() });
@@ -22,28 +35,35 @@ const day = z.strictObject({
   value: z.number().nullable(),
 });
 
-export const brief = z.discriminatedUnion("question", [
+/** The observed rows, their units and the comparison the reader should see. */
+export const chartBriefSchema = z.discriminatedUnion("question", [
   z.strictObject({
     perMark: z.number().positive(),
     question: z.literal("compare"),
-    rows: z.array(count).min(2),
+    rows: z.array(count).min(2).max(limit("rung-bars")),
+    subject: name.optional(),
     unit: name,
   }),
   z.strictObject({
     periods: z.tuple([name, name]),
     question: z.enum(["change", "overtake"]),
-    rows: z.array(pair).min(2),
+    rows: z.array(pair).min(2).max(limit("slope")),
     subject: name.optional(),
     unit: name,
   }),
   z.strictObject({
     question: z.enum(["trajectory", "volume"]),
-    rows: z.array(day).min(2),
+    rows: z.array(day).min(2).max(limit("hairline-line")),
+    subject: z.iso.date().optional(),
     unit: name,
   }),
   z.strictObject({
     question: z.literal("relationship"),
-    rows: z.array(label.extend({ x: z.number(), y: z.number() })).min(3),
+    rows: z
+      .array(label.extend({ x: z.number(), y: z.number() }))
+      .min(3)
+      .max(limit("plumb-scatter")),
+    subject: name.optional(),
     xUnit: name,
     yUnit: name,
   }),
@@ -58,14 +78,15 @@ export const brief = z.discriminatedUnion("question", [
           low: z.number(),
         })
       )
-      .min(1),
+      .min(1)
+      .max(limit("range-dots")),
     unit: name,
   }),
   seasons,
   exceptions,
 ]);
 
-export type Brief = z.infer<typeof brief>;
+export type ChartBrief = z.infer<typeof chartBriefSchema>;
 
 const recipes = {
   "peak-and-run": {
@@ -106,7 +127,7 @@ const recipes = {
 
 interface Candidate {
   kind: ChartKind;
-  payload: { readonly [key: string]: Payload; title?: string };
+  payload: Record<string, z.core.util.JSONType> & { title?: string };
   why: string;
   avoid: string;
 }
@@ -122,7 +143,7 @@ const list = new Intl.ListFormat("en-GB");
 
 // This is the count geometry used by both RungBars and Daily's TickRows.
 // Run the same check after choosing the actual unit for the destination.
-export const countProblem = (values: number[], unit: number) => {
+const countProblem = (values: number[], unit: number) => {
   if (values.some((v) => v < 0)) {
     return "Negative values stand as empty columns. Use a signed baseline.";
   }
@@ -160,7 +181,10 @@ const offer = (primary: Candidate, ...alternatives: Candidate[]) => {
   return { alternatives, primary, result: "chart" as const };
 };
 
-type For<Q extends Brief["question"]> = Extract<Brief, { question: Q }>;
+type For<Q extends ChartBrief["question"]> = Extract<
+  ChartBrief,
+  { question: Q }
+>;
 
 const compare = (s: For<"compare">) => {
   const values = s.rows.flatMap((d) => (d.value === null ? [] : [d.value]));
@@ -170,14 +194,14 @@ const compare = (s: For<"compare">) => {
     return decline(issue);
   }
 
-  // countingUnit in src/charts/util.ts increases the unit above 500 rungs.
-  if (values.some((v) => v / s.perMark > 500)) {
+  const maximum = Math.max(...values);
+
+  if (countingUnit(s.perMark, maximum) !== s.perMark) {
     return decline(
       "The drawing would override this unit. Choose a larger, explicit unit and recheck the differences."
     );
   }
 
-  const maximum = Math.max(...values);
   const leaders = s.rows.filter((d) => d.value === maximum);
 
   const names = list.format(leaders.map((row) => row.label));
@@ -187,7 +211,7 @@ const compare = (s: For<"compare">) => {
     kind: "rung-bars",
     payload: {
       data: s.rows,
-      emphasis: leaders.length === 1 ? leaders[0].label : null,
+      emphasis: s.subject ?? (leaders.length === 1 ? leaders[0].label : null),
       format,
       title:
         leaders.length > 1
@@ -207,18 +231,8 @@ const matched = (s: For<"change" | "overtake">) => {
     return decline("Two distinct period names are required.");
   }
 
-  const max = charts.slope.limits.categories?.max;
-
-  if (max !== undefined && rows.length > max) {
-    return decline("Too many paired rows. Do not truncate named subjects.");
-  }
-
   if (rows.every((d) => d.before === d.after)) {
     return decline("No row changed.");
-  }
-
-  if (subject !== undefined && !rows.some((d) => d.label === subject)) {
-    return decline("The named subject is missing from the rows.");
   }
 
   const overtakers = rows.filter((a) =>
@@ -236,14 +250,22 @@ const matched = (s: For<"change" | "overtake">) => {
     );
   }
 
-  const shared = { alert: "none", format, labels: periods, unitNote: unit };
+  const shared: Candidate["payload"] = {
+    alert: "none",
+    format,
+    labels: periods,
+    unitNote: unit,
+  };
+
+  if (subject !== undefined) {
+    shared.emphasis = subject;
+  }
 
   const slope: Candidate = {
     avoid: "Check both label columns where values bunch together.",
     kind: "slope",
     payload: {
       ...shared,
-      emphasis: subject,
       narrowFormat: format,
       rows: rows.map((d) => ({ from: d.before, name: d.label, to: d.after })),
     },
@@ -257,7 +279,7 @@ const matched = (s: For<"change" | "overtake">) => {
     avoid:
       "Difficult to follow changes of rank across rows. Close endpoints can merge.",
     kind: "dumbbell-queue",
-    payload: { ...shared, data: rows, emphasis: subject },
+    payload: { ...shared, data: rows },
     why: "Each row puts the size and direction of a gap on the same ruler.",
   };
 
@@ -289,7 +311,8 @@ const timed = (s: For<"volume" | "trajectory">) => {
     avoid:
       "Do not infer continuity across gaps. Check weekly labels at the intended width.",
     kind: "hairline-line",
-    payload,
+    payload:
+      s.subject === undefined ? payload : { ...payload, hero: [s.subject] },
     why: "Trace one daily measure and preserve missing observations as breaks.",
   };
 
@@ -308,7 +331,8 @@ const timed = (s: For<"volume" | "trajectory">) => {
       avoid:
         "An area overstates arbitrary baselines and conceals fine movements.",
       kind: "hairline-area",
-      payload,
+      payload:
+        s.subject === undefined ? payload : { ...payload, emphasis: s.subject },
       why: "Fill from a meaningful zero shows how much was present on each day.",
     },
     line
@@ -326,16 +350,23 @@ const relationship = (s: For<"relationship">) => {
     );
   }
 
+  const payload: Candidate["payload"] = {
+    data: s.rows,
+    format,
+    formatX: format,
+    unitNote: s.xUnit,
+    yLabel: s.yUnit,
+  };
+
+  if (s.subject !== undefined) {
+    payload.hero = [s.subject];
+    payload.labelled = [s.subject];
+  }
+
   return offer({
     avoid: "Do not claim causation or connect subjects with a line.",
     kind: "plumb-scatter",
-    payload: {
-      data: s.rows,
-      format,
-      formatX: format,
-      unitNote: s.xUnit,
-      yLabel: s.yUnit,
-    },
+    payload,
     why: "Two measurements of the same subjects belong on independent axes.",
   });
 };
@@ -357,7 +388,7 @@ const uncertainty = (s: For<"uncertainty">) => {
       data: s.rows,
       format,
       formatMargin: format,
-      unitNote: s.unit,
+      unitNote: `${s.unit} · ${s.coverage.toLocaleString("en-GB", { maximumFractionDigits: 10, style: "percent" })} intervals`,
     },
     why: "Compare the estimates without erasing their published uncertainty.",
   });
@@ -376,7 +407,7 @@ const compose = (
 
   const recipe = recipes[s.question];
 
-  if (target === "registry") {
+  if (target !== "react") {
     return decline(
       `No registered renderer preserves this comparison. ${recipe.avoid}`
     );
@@ -390,15 +421,18 @@ const compose = (
   };
 };
 
-export const select = (
+/** Validate the comparison before offering a renderer. Only React authors can
+ * receive a composition plan. A plan is never an executable payload. */
+export const selectChart = (
   input: Payload,
   target: "registry" | "react" = "registry"
 ) => {
-  const parsed = brief.safeParse(input);
+  const parsed = chartBriefSchema.safeParse(input);
 
   if (!parsed.success) {
     return decline(
       parsed.error.issues
+        .slice(0, 5)
         .map((i) => `${i.path.join(".")} ${i.message}`)
         .join(" / ")
     );
@@ -414,6 +448,18 @@ export const select = (
     return decline(
       "Identify each row uniquely. Do not aggregate duplicates silently."
     );
+  }
+
+  if (
+    "subject" in s &&
+    s.subject !== undefined &&
+    !s.rows.some(
+      (d) =>
+        ("date" in d ? d.date : d.label) === s.subject &&
+        (!("value" in d) || d.value !== null)
+    )
+  ) {
+    return decline("The named subject has no observation in the rows.");
   }
 
   if (s.question === "compare") {
@@ -434,3 +480,5 @@ export const select = (
 
   return timed(s);
 };
+
+export type ChartSelection = ReturnType<typeof selectChart>;

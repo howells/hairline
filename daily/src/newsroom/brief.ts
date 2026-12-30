@@ -80,7 +80,7 @@ export const readBrief = async (date: string, recent: string[]) => {
     `Most viewed on Wikipedia two days ago:\n${list(top)}`,
     recent.length === 0
       ? ""
-      : `Already published or turned down; choose a different subject and a different kind of data:\n${list(recent)}`,
+      : `Recent headlines and drawings. Find a fresh subject and comparison. Never change a chart just for variety:\n${list(recent)}`,
     missing.length === 0 ? "" : `Unavailable today: ${missing.join(", ")}.`,
   ]
     .filter(Boolean)

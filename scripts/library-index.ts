@@ -184,7 +184,7 @@ const kitLines = KIT.flatMap((name) => {
 // types) plus the shared format, validate and registry modules. The chart
 // modules' types ride along with the charts in index.ts; every schema
 // module's exports make up the React-free `schema` entry.
-const SHARED = new Set(["format", "registry", "validate"]);
+const SHARED = new Set(["format", "registry", "select", "validate"]);
 const schemaDir = path.join(src, "schema");
 
 const schemaModules = readdirSync(schemaDir)

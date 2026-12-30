@@ -1,17 +1,19 @@
-import type { ToolsInput } from "@mastra/core/agent";
-// What the MCP server lists: the index, a schema loader and one render tool,
+// What the MCP server lists: the index, selector, schema loader and one render tool,
 // so a client receives one chart's schema only when it picks that chart.
+import type { ToolsInput } from "@mastra/core/agent";
 import { MCPServer } from "@mastra/mcp";
 import { CfWorkerJsonSchemaValidator } from "@modelcontextprotocol/server/validators/cf-worker";
 
 import { isFailed } from "./problem";
 import { getChartTool, renderChart } from "./tools/catalogue";
 import { listCharts } from "./tools/charts";
+import { selectChartTool } from "./tools/selection";
 
 export const catalogueTools = {
   "get-chart-tool": getChartTool,
   "list-charts": listCharts,
   "render-chart": renderChart,
+  "select-chart": selectChartTool,
 };
 
 /**
@@ -26,7 +28,7 @@ export const hairlineServer = (tools: ToolsInput) =>
       "Engraved charts from data: list the charts, load one chart's schema, draw it.",
     id: "hairline",
     instructions:
-      "Call list-charts to find the chart for your data and the point it should make, get-chart-tool for that chart's exact input schema, then render-chart. A payload that does not match is an error naming each field at fault. Use suggest-chart only if you would rather not choose the chart yourself.",
+      "Use select-chart with a question and source rows. Respect none. Only render a chart result with render-chart. A compose result guides a React author. For a known chart use list-charts and get-chart-tool. Optional suggest-chart uses a model to interpret a brief and match column names.",
     jsonSchemaValidator: new CfWorkerJsonSchemaValidator(),
     legacy: "stateless",
     name: "Hairline",
@@ -38,7 +40,7 @@ export const hairlineServer = (tools: ToolsInput) =>
           ? {
               content: [{ text: JSON.stringify(output.problem), type: "text" }],
               isError: true,
-              structuredContent: { result: output },
+              structuredContent: { problem: output.problem },
             }
           : undefined,
     },

@@ -5,26 +5,38 @@ import * as api from "@howells/hairline";
 import { drawers } from "@howells/hairline/draw";
 import * as kit from "@howells/hairline/kit";
 import * as maps from "@howells/hairline/maps";
-import { charts, registry } from "@howells/hairline/schema";
+import {
+  charts,
+  registry,
+  selectChart,
+  chartBriefSchema,
+} from "@howells/hairline/schema";
 import axe from "axe-core";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
+import { z } from "zod";
 
 import { Births } from "../research_notes/chart-selection/births";
-import { browse, partsFor } from "../research_notes/chart-selection/catalog";
-import catalog from "../research_notes/chart-selection/charts.json";
-import { byWeekday, season } from "../research_notes/chart-selection/evidence";
-import kitCatalog from "../research_notes/chart-selection/kit.json";
 import { placement } from "../research_notes/chart-selection/placement";
-import { countProblem, select } from "../research_notes/chart-selection/select";
 import {
   births,
+  medians,
   stories,
   summers,
 } from "../research_notes/chart-selection/stories";
 import { Summer } from "../research_notes/chart-selection/summer";
+import {
+  browse,
+  partsFor,
+  optionsFor,
+  roles,
+  buildRoute,
+} from "../src/gallery/catalog";
+import catalog from "../src/gallery/charts.json";
+import kitCatalog from "../src/gallery/kit.json";
 import { ALL_ENTRIES } from "../src/gallery/registry";
+import { byWeekday, season } from "../src/schema/selection/calendar";
 
 describe("catalogue boundaries", () => {
   it("maps every gallery treatment once, including board wrappers and both circular graphs", () => {
@@ -103,6 +115,50 @@ describe("catalogue boundaries", () => {
     );
   });
 
+  it("runs the skill example against the original museum observations", () => {
+    const skill = readFileSync("skills/hairline/SKILL.md", "utf-8");
+    const [json] = skill.split("```json")[1].split("```");
+
+    const { brief } = z
+      .object({ brief: chartBriefSchema })
+      .parse(JSON.parse(json));
+
+    expect(brief).toStrictEqual(stories["Which museum groups overtook Tate?"]);
+    expect(selectChart(brief)).toMatchObject({
+      primary: { kind: "slope" },
+      result: "chart",
+    });
+    expect(selectChart({ ...brief, subject: "British Museum" })).toMatchObject({
+      result: "none",
+    });
+  });
+
+  it("lists every choice under the other filters and never inflates renderer coverage", () => {
+    for (const field of ["job", "shape", "route"] as const) {
+      const options = optionsFor(field, {});
+      expect(options.every((o) => o.count > 0)).toBe(true);
+      expect(options.reduce((n, o) => n + o.count, 0)).toBe(catalog.length);
+    }
+
+    expect(browse({ route: "react" })).toHaveLength(73);
+    expect(browse({ route: "registry" })).toHaveLength(13);
+    expect(browse({ job: "change", rows: 12 })).toHaveLength(4);
+
+    for (const option of optionsFor("route", {
+      route: "internal",
+      shape: "coordinates",
+    })) {
+      expect(option.count).toBe(
+        catalog.filter(
+          (entry) =>
+            entry.shape === "coordinates" && buildRoute(entry) === option.value
+        ).length
+      );
+    }
+
+    expect(roles.flatMap(partsFor)).toHaveLength(kitCatalog.length);
+  });
+
   it("uses actual route and size limits when browsing", () => {
     expect(
       browse({ route: "registry", rows: 22, shape: "coordinates" })
@@ -122,6 +178,13 @@ const apples =
 
 const earthquakes =
   stories["Which years had the most magnitude 7+ earthquakes?"];
+
+const selectCounts = (values: number[]) =>
+  selectChart({
+    ...earthquakes,
+    perMark: 500,
+    rows: values.map((value, i) => ({ label: String(i), value })),
+  });
 
 const daylight = stories["How much daylight did Tromsø get each day?"];
 const july = stories["How did Central England warm up in July 2022?"];
@@ -160,7 +223,7 @@ describe("an explicit question about observed rows", () => {
     const kinds = new Set<string>();
 
     for (const input of Object.values(stories)) {
-      const pick = select(input);
+      const pick = selectChart(input);
 
       if (pick.result !== "chart") {
         throw new Error(input.question);
@@ -198,9 +261,33 @@ describe("an explicit question about observed rows", () => {
     expect([...kinds].toSorted()).toStrictEqual(Object.keys(charts).toSorted());
   });
 
+  it("returns plain JSON with no undefined fields", () => {
+    for (const input of Object.values(stories)) {
+      const selected = selectChart(input);
+      expect(z.json().parse(selected)).toStrictEqual(selected);
+    }
+  });
+
+  it("keeps the chosen measurement in ink and refuses to point at a gap", () => {
+    const [first, ...rest] = july.rows;
+    const series = { ...july, subject: first.date };
+    expect(selectChart(series)).toMatchObject({
+      primary: { payload: { hero: [first.date] } },
+    });
+    expect(
+      selectChart({ ...series, rows: [{ ...first, value: null }, ...rest] })
+    ).toMatchObject({
+      reason: expect.stringContaining("observation"),
+      result: "none",
+    });
+    expect(
+      selectChart({ ...apples, subject: apples.rows[1].label })
+    ).toMatchObject({ primary: { payload: { hero: [apples.rows[1].label] } } });
+  });
+
   it("compares every stock table cell with the source rows", () => {
     for (const input of Object.values(stories)) {
-      const pick = select(input);
+      const pick = selectChart(input);
 
       if (pick.result !== "chart") {
         throw new Error(input.question);
@@ -230,7 +317,7 @@ describe("an explicit question about observed rows", () => {
   });
 
   it("gives precise reasons for a reversal or an unsupported claim", () => {
-    expect(select(museums)).toMatchObject({
+    expect(selectChart(museums)).toMatchObject({
       primary: {
         why: expect.stringContaining(
           "British Museum and Natural History overtook Tate"
@@ -238,7 +325,7 @@ describe("an explicit question about observed rows", () => {
       },
     });
     expect(
-      select({
+      selectChart({
         ...museums,
         rows: [
           { after: 5, before: 8, label: "Tate" },
@@ -246,30 +333,32 @@ describe("an explicit question about observed rows", () => {
         ],
       })
     ).toMatchObject({ reason: expect.stringContaining("tie"), result: "none" });
-    expect(select({ question: "map", rows: [] })).toMatchObject({
+    expect(selectChart({ question: "map", rows: [] })).toMatchObject({
       result: "none",
     });
   });
 
   it("changes the first choice with the question, and verifies the named subject", () => {
-    expect(select(museums)).toMatchObject({
+    expect(selectChart(museums)).toMatchObject({
       alternatives: [{ kind: "dumbbell-queue" }],
       primary: { kind: "slope" },
     });
-    expect(select({ ...museums, question: "change" })).toMatchObject({
+    expect(selectChart({ ...museums, question: "change" })).toMatchObject({
       primary: { kind: "dumbbell-queue" },
     });
-    expect(select({ ...museums, subject: "British Museum" }).result).toBe(
+    expect(selectChart({ ...museums, subject: "British Museum" }).result).toBe(
       "none"
     );
-    expect(select({ ...museums, subject: "Unknown" }).result).toBe("none");
+    expect(selectChart({ ...museums, subject: "Unknown" }).result).toBe("none");
   });
 
   it("uses the baseline and time span of the measure", () => {
-    expect(select(daylight)).toMatchObject({
+    expect(selectChart(daylight)).toMatchObject({
       primary: { kind: "hairline-area" },
     });
-    expect(select(july)).toMatchObject({ primary: { kind: "hairline-line" } });
+    expect(selectChart(july)).toMatchObject({
+      primary: { kind: "hairline-line" },
+    });
   });
 
   it("distinguishes valid JSON from an honest encoding and keeps withheld data", () => {
@@ -279,9 +368,9 @@ describe("an explicit question about observed rows", () => {
     ];
 
     expect(charts["rung-bars"].validate({ data: rows }).ok).toBe(true);
-    expect(select({ ...earthquakes, rows }).result).toBe("none");
+    expect(selectChart({ ...earthquakes, rows }).result).toBe("none");
     expect(
-      select({
+      selectChart({
         ...earthquakes,
         rows: [...earthquakes.rows, { label: "Withheld", value: null }],
       })
@@ -295,7 +384,7 @@ describe("an explicit question about observed rows", () => {
   });
 
   it("does not call one earthquake year the sole winner when two tie", () => {
-    expect(select(earthquakes)).toMatchObject({
+    expect(selectChart(earthquakes)).toMatchObject({
       primary: {
         payload: {
           emphasis: null,
@@ -304,14 +393,18 @@ describe("an explicit question about observed rows", () => {
       },
     });
     expect(
-      select({ ...earthquakes, rows: earthquakes.rows.slice(0, 6) })
+      selectChart({ ...earthquakes, rows: earthquakes.rows.slice(0, 6) })
     ).toMatchObject({ primary: { payload: { emphasis: "2021" } } });
   });
 
   it("requires countable differences between observed values", () => {
-    expect(countProblem([8668, 8654], 500)).toMatch(/identical/u);
-    expect(countProblem([21, 8668], 500)).toMatch(/disappear/u);
-    expect(countProblem([0, 500], 500)).toBeNull();
+    expect(selectCounts([8668, 8654])).toMatchObject({
+      reason: expect.stringContaining("identical"),
+    });
+    expect(selectCounts([21, 8668])).toMatchObject({
+      reason: expect.stringContaining("disappear"),
+    });
+    expect(selectCounts([0, 500]).result).toBe("chart");
   });
 
   it("replays the tick ambiguity in the actual drawing and checks the visual gate", () => {
@@ -360,31 +453,31 @@ describe("an explicit question about observed rows", () => {
   });
 
   it("rejects missing evidence, invalid coverage, duplicates, excess rows and collapsed points", () => {
-    expect(select({ ...earthquakes, rows: [] }).result).toBe("none");
+    expect(selectChart({ ...earthquakes, rows: [] }).result).toBe("none");
     expect(
-      select({
+      selectChart({
         ...earthquakes,
         rows: [earthquakes.rows[0], earthquakes.rows[0]],
       }).result
     ).toBe("none");
-    expect(select({ ...museums, periods: ["2019", "2019"] }).result).toBe(
+    expect(selectChart({ ...museums, periods: ["2019", "2019"] }).result).toBe(
       "none"
     );
-    expect(select({ ...cdc, coverage: 95 }).result).toBe("none");
-    expect(select({ ...cdc, rows: [{ ...cdc.rows[0], low: 99 }] }).result).toBe(
-      "none"
-    );
+    expect(selectChart({ ...cdc, coverage: 95 }).result).toBe("none");
+    expect(
+      selectChart({ ...cdc, rows: [{ ...cdc.rows[0], low: 99 }] }).result
+    ).toBe("none");
   });
 
   it("declines overlapping, excessive or uninformative scatter samples", () => {
     expect(
-      select({
+      selectChart({
         ...apples,
         rows: [...apples.rows, { ...apples.rows[0], label: "Coincident" }],
       }).result
     ).toBe("none");
     expect(
-      select({
+      selectChart({
         ...apples,
         rows: Array.from({ length: 21 }, (_, i) => ({
           label: String(i),
@@ -394,7 +487,7 @@ describe("an explicit question about observed rows", () => {
       }).result
     ).toBe("none");
     expect(
-      select({ ...apples, rows: apples.rows.map((d) => ({ ...d, y: 0 })) })
+      selectChart({ ...apples, rows: apples.rows.map((d) => ({ ...d, y: 0 })) })
         .result
     ).toBe("none");
   });
@@ -404,21 +497,24 @@ describe("an explicit question about observed rows", () => {
       .slice(0, 5)
       .map((d, i) => ({ ...d, value: i === 2 ? null : d.value - 20 }));
 
-    expect(select({ ...july, rows })).toMatchObject({
+    expect(selectChart({ ...july, rows })).toMatchObject({
       primary: { payload: { data: rows } },
     });
     expect(
-      select({ ...july, rows: rows.filter((d) => d.value !== null) }).result
+      selectChart({ ...july, rows: rows.filter((d) => d.value !== null) })
+        .result
     ).toBe("none");
-    expect(select({ ...july, question: "volume", rows }).result).toBe("none");
+    expect(selectChart({ ...july, question: "volume", rows }).result).toBe(
+      "none"
+    );
   });
 });
 
 describe("authoring with actual kit parts", () => {
   it("keeps novel assemblies off the registry and names only exported parts", () => {
     for (const input of [summers, births]) {
-      expect(select(input).result).toBe("none");
-      const plan = select(input, "react");
+      expect(selectChart(input).result).toBe("none");
+      const plan = selectChart(input, "react");
 
       if (plan.result !== "compose") {
         throw new Error(input.question);
@@ -431,15 +527,17 @@ describe("authoring with actual kit parts", () => {
       }
     }
 
-    expect(select({ ...summers, threshold: 38 }, "react").result).toBe("none");
+    expect(selectChart({ ...summers, threshold: 38 }, "react").result).toBe(
+      "none"
+    );
     expect(
-      select(
+      selectChart(
         { ...summers, series: [summers.series[0].slice(1), summers.series[1]] },
         "react"
       ).result
     ).toBe("none");
     expect(
-      select(
+      selectChart(
         {
           ...births,
           rows: births.rows.map((d) => (d.event ? { ...d, value: 2500 } : d)),
@@ -477,9 +575,7 @@ describe("authoring with actual kit parts", () => {
     expect(births.rows.reduce((sum, d) => sum + d.value, 0)).toBe(696_271);
     const facts = byWeekday(births.rows);
     expect([facts.events.length, facts.regular.length]).toStrictEqual([8, 358]);
-    expect(facts.medians).toStrictEqual([
-      1950, 1994, 2004, 2039, 2032, 1705, 1640,
-    ]);
+    expect(medians).toStrictEqual([1950, 1994, 2004, 2039, 2032, 1705, 1640]);
     expect([facts.highest, facts.lowest]).toStrictEqual([1713, 1809]);
   });
 

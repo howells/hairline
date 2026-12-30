@@ -27,7 +27,7 @@ import { ReferenceBands, ReferenceOverlay } from "../references";
 import { HRule, Stem } from "../rules";
 import { chartTable, plotOptions, scoped } from "../shared-options";
 import { ChartSvg } from "../svg";
-import { Label, XLabels } from "../text";
+import { Label } from "../text";
 import { DottedLine } from "../texture";
 import { TEXTURE_PITCH } from "../texture-ids";
 import { NOTE_LINE, hasText, noteLines, sansWidth, stagger } from "../util";
@@ -96,11 +96,30 @@ const Scales = ({
       ))}
       <HRule x0={Math.round(x0)} x1={Math.round(x1)} y={floor} />
       {ends === undefined ? (
-        <XLabels
-          flush
-          ticks={x.ticks(4).map((v) => ({ label: formatX(v), x: x(v) }))}
-          y={floor + 20}
-        />
+        <g>
+          {x.ticks(4).map((v, index) => {
+            const label = formatX(v);
+
+            // The floor spans nearly the entire SVG on a phone. Keep the
+            // final tick at its value and turn its text inward if necessary.
+            const spills =
+              x(v) + sansWidth(label, 11, props.metrics) / 2 > x0 + x1;
+
+            const anchor = spills ? "end" : "middle";
+
+            return (
+              <Label
+                anchor={index === 0 ? "start" : anchor}
+                key={v}
+                voice="axis"
+                x={x(v)}
+                y={floor + 20}
+              >
+                {label}
+              </Label>
+            );
+          })}
+        </g>
       ) : (
         <>
           <Label voice="axis" x={x0} y={floor + 20}>

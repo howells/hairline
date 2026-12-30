@@ -11,11 +11,11 @@ import {
 } from "@howells/hairline/kit";
 import { scaleLinear } from "d3-scale";
 
-import { byWeekday, weekday } from "./evidence";
-import { births } from "./stories";
+import { weekday } from "../../src/schema/selection/calendar";
+import { births, birthGroups, medians } from "./stories";
 
 const { rows } = births;
-const { events, regular, highest, lowest, medians } = byWeekday(rows);
+const { events, regular, highest, lowest } = birthGroups;
 const labels = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
 
 const date = new Intl.DateTimeFormat("en-GB", {

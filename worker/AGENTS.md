@@ -17,13 +17,14 @@ pnpm --filter @howells/hairline-worker run deploy
 ## Layout
 
 - `src/mastra/index.ts`: the Mastra instance, the MCP server and the stylesheet route.
-- `src/mastra/mcp.ts`: what the MCP server lists, which is the three catalogue tools, not one tool per chart.
+- `src/mastra/mcp.ts`: what the MCP server lists, which is four catalogue tools plus the optional model tool.
 - `src/mastra/tools/charts.ts`: `list-charts`, and one `render-<kind>` tool per registry chart whose `inputSchema` is that chart's Zod schema.
+- `src/mastra/tools/selection.ts`: `select-chart` checks a structured brief with the library. Only chart results are renderable. A decline is valid. A composition is a React authoring plan.
 - `src/mastra/tools/catalogue.ts`: `get-chart-tool` and `render-chart`, which lazy-load a render tool's schema and call it, so MCP clients don't receive every chart's schema up front.
 - `src/mastra/render.ts`: draws a chart as a document, a fragment or a React snippet.
 - `src/mastra/view-link.ts` and `view.ts`: the `/view/<kind>/<token>` link every render returns. The token is the render input, deflated and base64url-encoded, so links need no storage; inputs too big for an 8000-character URL get no link.
 - `src/mastra/problem.ts`: the one error shape (RFC 9457 problem details) for HTTP and MCP.
-- `src/mastra/agents/chartist.ts`: the optional `suggest-chart` agent.
+- `src/mastra/agents/chartist.ts`: the optional `suggest-chart` tool. Chartist maps the columns of source records. The shared selector reads the original observations.
 
 ## Workers gotchas
 
