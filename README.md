@@ -51,6 +51,8 @@ In this checkout `selectChart(brief, target)` and `chartBriefSchema` live in `@h
 
 [Hairline Daily](https://hairline.danielhowells.com/daily) sends one odd chart by email. Each morning a Worker in [`daily/`](daily) reads the news and the calendar and looks for a story in free public data. If the chart shows something worth sharing, it goes to the editor for approval. Otherwise Daily skips the day.
 
+Daily can print every [gallery treatment](src/gallery/charts.json) and two [compositions](src/edition/compose.ts) for comparing peaks with sustained runs and spotting weekday exceptions. The desk checks the chosen drawing against the full query result, then checks the email, phone and desktop layouts. These [print recipes](src/edition) are internal. The public JSON API still uses the [registry](src/schema/registry.ts).
+
 ## Using it in an app
 
 `@howells/hairline` is MIT licensed and on npm. The host needs React 19.

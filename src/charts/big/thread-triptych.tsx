@@ -488,7 +488,13 @@ const Headings = (props: {
     const x = xs[c] ?? 0;
 
     if (c === 0) {
-      return { anchor: "end" as const, x: x - LABEL_INSET, y: HEADER_Y };
+      const name = wide ? `${label} ${countOf(props.paths, c)}` : label;
+
+      return {
+        anchor: "end" as const,
+        x: Math.max(x - LABEL_INSET, Math.ceil(sansWidth(name, 12)) + 2),
+        y: HEADER_Y,
+      };
     }
 
     // A phone's last middle column sits close to the edge's heading: end on it.

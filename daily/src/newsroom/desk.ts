@@ -7,8 +7,10 @@ import { generateText, isStepCount, tool } from "ai";
 import type { LanguageModel } from "ai";
 import { z } from "zod";
 
+import { optionsSchema } from "../../../src/edition/payload";
 import type { Story } from "../story";
-import { composeChart, QUESTIONS, questionGuide, optionsSchema } from "./chart";
+import { browseDrawings, browseSchema, drawingId, menu } from "./catalog";
+import { checkDrawings, composeChart } from "./chart";
 import { readBy, select } from "./datasets";
 import type { Datasets, Row } from "./datasets";
 import { unsupportedNumbers } from "./figures";
@@ -46,10 +48,13 @@ The words:
 - Standfirst: one or two short sentences saying what is counted and what to compare it with. No opinion, no "surprisingly".
 - Every number in the words must be in the chart's rows, or in the results of a figures query. Write numbers as digits. Don't claim a cause the data can't show.
 
-The question and the SQL columns that can answer it:
-${questionGuide}
+Draw the discovery:
+- Choose the visual comparison the reader needs. Use browse-drawings by job or shape for alternatives, then by ids for SQL aliases, options and phone limits. Once you have a shortlist, try the drawings together on the same SELECT with run-query before looking up more. Choose the one that reveals the discovery most clearly. File its exact id.
+- Read the recent editions. Prefer a different treatment when it reveals the point at least as well. Never manufacture variety. If all you have is another ordinary ranking, look for a better question in the data or stop.
+- A static picture must show the point without hover or playback. A race shows its final ranking. Name important dates, groups and units in the picture. Keep names short and sort in SQL. Every plotted value, target, event and membership flag must come from the source or a calculation over it. Never infer a whole from an incomplete list.
 
-File the question, not a chart style. Hairline chooses the marks and may return no chart. A change or overtake needs matched measurements, never a repeated baseline. Dates must be consecutive ISO days. Use labels up to 16 characters (26 for a comparison of three or more names). Keep all rows the claim needs. Sort in SQL.`;
+Hairline by data shape:
+${menu}`;
 
 const CHECK = `You check facts for a daily chart. You are given a headline, a standfirst, the SQL that drew the chart, its rows, and samples of the data it read. Decide whether it can be published.
 
@@ -87,6 +92,7 @@ const objections = async (
 };
 
 const filingSchema = z.object({
+  drawing: drawingId.describe("The exact drawing id from browse-drawings."),
   figures: z
     .array(z.string())
     .max(4)
@@ -95,7 +101,6 @@ const filingSchema = z.object({
     ),
   headline: z.string().max(70),
   options: optionsSchema,
-  question: z.enum(QUESTIONS),
   sourceNote: z
     .string()
     .max(160)
@@ -124,11 +129,11 @@ const checkFiling = async (
     run: (sql: string) => Promise<Row[]>;
   }
 ): Promise<{ problems: string[] } | { story: Story }> => {
-  const { headline, options, question, sourceNote, sql, standfirst, whyToday } =
+  const { drawing, headline, options, sourceNote, sql, standfirst, whyToday } =
     filing;
 
   const rows = await desk.run(sql);
-  const composed = composeChart(question, rows, options);
+  const composed = composeChart(drawing, rows, options);
 
   if (!composed.ok) {
     return { problems: composed.problems };
@@ -156,7 +161,9 @@ const checkFiling = async (
     desk.model,
     JSON.stringify({
       date: desk.date,
+      drawing,
       headline,
+      options,
       rows,
       samples: read.map(([dataset, { rows: all, source: from }]) => ({
         dataset,
@@ -186,6 +193,34 @@ const checkFiling = async (
       };
 };
 
+const queryTool = (run: (sql: string) => Promise<Row[]>) =>
+  tool({
+    description:
+      "Run one SELECT (SQLite) over the datasets you have fetched, each a table under its own name. Returns up to 40 rows. Optionally test proposed drawings on all rows before filing.",
+    execute: async ({ sql, drawings }) => {
+      try {
+        const rows = await run(sql);
+
+        return {
+          drawings:
+            drawings === undefined ? undefined : checkDrawings(rows, drawings),
+          rowCount: rows.length,
+          rows: rows.slice(0, 40),
+        };
+      } catch (error) {
+        return { error: String(error).slice(0, 600) };
+      }
+    },
+    inputSchema: z.object({
+      drawings: z
+        .array(filingSchema.pick({ drawing: true, options: true }))
+        .min(1)
+        .max(8)
+        .optional(),
+      sql: filingSchema.shape.sql,
+    }),
+  });
+
 const spent = (steps: { usage: { totalTokens?: number } }[]) =>
   steps.reduce((sum, { usage }) => sum + (usage.totalTokens ?? 0), 0);
 
@@ -213,13 +248,28 @@ export const findStory = async (
     instructions: RESEARCH,
     maxOutputTokens: 8000,
     model,
-    prepareStep: ({ steps }) =>
-      spent(steps) > WRAP_UP_TOKENS
+    prepareStep: ({ steps }) => {
+      // Reserve the next step for the data once the desk has full contracts.
+      const wrappingUp = spent(steps) > WRAP_UP_TOKENS;
+
+      const hasGuides =
+        datasets.size > 0 &&
+        steps
+          .at(-1)
+          ?.staticToolResults.some(
+            (r) =>
+              r.toolName === "browse-drawings" &&
+              r.input.ids !== undefined &&
+              r.output.drawings !== undefined
+          );
+
+      return wrappingUp || hasGuides === true
         ? {
             activeTools: ["file-story", "run-query"],
-            instructions: `${RESEARCH}\n\nTime is nearly up. Fetch nothing more. Finish without filing if nothing qualifies.`,
+            instructions: `${RESEARCH}\n\n${wrappingUp ? "Time is nearly up. Use only what you have." : "Test the shortlist against the data now. Include drawings in run-query or file a choice."} Finish without filing if nothing qualifies.`,
           }
-        : undefined,
+        : undefined;
+    },
     prompt: `${brief}\n\nToday's pitches, best first:\n${pitches.map(({ headline, plan }) => `- ${headline} | ${plan}`).join("\n")}`,
     stopWhen: [
       isStepCount(MAX_STEPS),
@@ -228,9 +278,15 @@ export const findStory = async (
     ],
     tools: {
       ...sourceTools(datasets),
+      "browse-drawings": tool({
+        description:
+          "Find alternatives by question or shape. Pass ids for full contracts, SQL aliases and phone guidance.",
+        execute: async (input) => browseDrawings(input),
+        inputSchema: browseSchema,
+      }),
       "file-story": tool({
         description:
-          "File the comparison and the SQL that proves it. Name the columns for the chosen question.",
+          "File the drawing id and SQL that proves the headline. Use the column names and options in its contract.",
         execute: async (filing) => {
           try {
             const checked = await checkFiling(filing, {
@@ -263,20 +319,7 @@ export const findStory = async (
         },
         inputSchema: filingSchema,
       }),
-      "run-query": tool({
-        description:
-          "Run one SELECT (SQLite) over the datasets you have fetched, each a table under its own name. Returns up to 40 rows.",
-        execute: async ({ sql }) => {
-          try {
-            const rows = await run(sql);
-
-            return { rowCount: rows.length, rows: rows.slice(0, 40) };
-          } catch (error) {
-            return { error: String(error).slice(0, 600) };
-          }
-        },
-        inputSchema: z.object({ sql: z.string().max(6000) }),
-      }),
+      "run-query": queryTool(run),
     },
   });
 
@@ -287,6 +330,7 @@ export const findStory = async (
     JSON.stringify({
       event: "desk-run",
       filed: best?.story.headline ?? null,
+      finish: result.finishReason,
       pitches,
       steps: calls.map(({ input, output, toolName }) => ({
         input,
@@ -299,6 +343,10 @@ export const findStory = async (
 
   if (best === undefined && filingError !== undefined) {
     throw new Error(filingError);
+  }
+
+  if (best === undefined && result.finishReason === "length") {
+    throw new Error("The desk ran out of output before finishing its search.");
   }
 
   if (result.finishReason === "error") {

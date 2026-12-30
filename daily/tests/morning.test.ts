@@ -46,6 +46,7 @@ const rows = [
 ];
 
 const filing = {
+  drawing: "F5",
   figures: [],
   headline: "2005's 28th tropical storm formed on 30 December; 2020 had 30",
   options: {
@@ -54,12 +55,16 @@ const filing = {
     unit: 1,
     unitNote: "Tropical storms",
   },
-  question: "compare",
   sourceNote: "Atlantic hurricane seasons",
   sql: "SELECT label, value, formed FROM seasons",
   standfirst: "Zeta was active from 30 December.",
   whyToday: "Zeta formed on this day.",
 };
+
+const optionsFor = (id: string) => ({
+  ...filing.options,
+  unit: id === "F5" || id === "F1" ? 1 : undefined,
+});
 
 const rating = (interest: number, grim = 0) => ({
   answers: {
@@ -83,7 +88,16 @@ const say = (content: string) => ({
 
 const call = (
   name: string,
-  input: typeof filing | { name: string; sparql: string }
+  input:
+    | (Omit<typeof filing, "options"> & {
+        options: ReturnType<typeof optionsFor>;
+      })
+    | { name: string; sparql: string }
+    | { ids: string[] }
+    | {
+        sql: string;
+        drawings: { drawing: string; options: ReturnType<typeof optionsFor> }[];
+      }
 ) => ({
   finish_reason: "tool_calls",
   message: {
@@ -129,7 +143,12 @@ const morning = (at = "06:00") => {
   const judge = vi.fn<(state: Decision) => Promise<Answer>>();
   const replies: ReturnType<typeof say | typeof call>[] = [];
 
-  const run = async (_model: string, { state }: { state?: Decision }) => {
+  const run = vi.fn<
+    (
+      model: string,
+      params: { state?: Decision; tools?: { function: { name: string } }[] }
+    ) => Promise<Answer | Response>
+  >(async (_model, { state }) => {
     if (state !== undefined) {
       return "fact" in state && state.fact === pitch
         ? rating(0.8)
@@ -143,7 +162,7 @@ const morning = (at = "06:00") => {
     }
 
     return Response.json({ choices: [reply] });
-  };
+  });
 
   const env: Env = {
     AI: Object.assign(new Models(), { run }),
@@ -159,7 +178,7 @@ const morning = (at = "06:00") => {
     SIGNING_KEY: "test",
   };
 
-  vi.spyOn(console, "log").mockImplementation(() => {});
+  const log = vi.spyOn(console, "log").mockImplementation(() => {});
   vi.spyOn(globalThis, "fetch").mockImplementation(async (url, init) => {
     const host = new URL(url instanceof Request ? url.url : url).hostname;
 
@@ -189,7 +208,9 @@ const morning = (at = "06:00") => {
 
   const attempt = async (
     headlines = [filing.headline],
-    output = `${pitch} | Count the storms`
+    output = `${pitch} | Count the storms`,
+    drawing = filing.drawing,
+    ending = say("Nothing else worth filing.")
   ) => {
     const suggestion = say(output);
     replies.push(
@@ -200,10 +221,25 @@ const morning = (at = "06:00") => {
         sparql: "SELECT ?label ?value ?formed WHERE {}",
       }),
       ...headlines.flatMap((headline) => [
-        call("file-story", { ...filing, headline }),
+        call("browse-drawings", { ids: ["F1", "F5", "G3"] }),
+        call("run-query", {
+          drawings: ["F1", "F5", "G3", "G10"].map((id) => ({
+            drawing: id,
+            options: optionsFor(id),
+          })),
+          sql: "SELECT label, value FROM seasons",
+        }),
+        call("file-story", {
+          ...filing,
+          drawing,
+          headline,
+          options: optionsFor(drawing),
+          sql:
+            drawing === "F5" ? filing.sql : "SELECT label, value FROM seasons",
+        }),
         say("PASS"),
       ]),
-      say("Nothing else worth filing.")
+      ending
     );
 
     try {
@@ -216,8 +252,10 @@ const morning = (at = "06:00") => {
   return {
     attempt,
     judge,
+    log,
     mail,
     quickAction,
+    run,
     statuses: () =>
       db
         .prepare("SELECT status FROM editions ORDER BY rowid")
@@ -250,6 +288,54 @@ describe(runMorning, () => {
     await attempt([]);
     expect(statuses()).toStrictEqual(["skipped"]);
     expect(judge).not.toHaveBeenCalled();
+    expect(mail).not.toHaveBeenCalled();
+  });
+
+  it("reserves both pitch responses for ideas and keeps the second reading independent", async () => {
+    const { attempt, judge, run } = morning();
+    judge.mockResolvedValue(rating(0.29));
+    await attempt();
+
+    // Inspect the Workers AI request after the SDK has translated the option.
+    const requests = run.mock.calls
+      .map(([, params]) => params)
+      .filter((params) => params.state === undefined);
+
+    const pitchesOnly = expect.objectContaining({
+      chat_template_kwargs: expect.objectContaining({ enable_thinking: false }),
+    });
+
+    expect(requests.slice(0, 2)).toStrictEqual([pitchesOnly, pitchesOnly]);
+    expect(requests[0]).not.toStrictEqual(requests[1]);
+    expect(requests.length).toBeGreaterThan(2);
+
+    for (const request of requests.slice(2)) {
+      expect(request).not.toStrictEqual(pitchesOnly);
+    }
+  });
+
+  it("offers a query or filing after reading contracts, then reopens the catalogue", async () => {
+    const { attempt, judge, run } = morning();
+    judge.mockResolvedValue(rating(0.29));
+    await attempt();
+
+    const tools = run.mock.calls.flatMap(([, p]) =>
+      p.tools === undefined ? [] : [p.tools.map((t) => t.function.name)]
+    );
+
+    // Fetch rows, look up the alternatives, test them, then file.
+    expect(tools[1]).toContain("browse-drawings");
+    expect(tools[2].toSorted()).toStrictEqual(["file-story", "run-query"]);
+    expect(tools[3]).toContain("browse-drawings");
+  });
+
+  it("records a truncated search separately from an editorial skip", async () => {
+    const { attempt, statuses, mail, quickAction } = morning();
+    await expect(
+      attempt([], undefined, undefined, { ...say(""), finish_reason: "length" })
+    ).rejects.toThrow("ran out of output");
+    expect(statuses()).toStrictEqual(["failed"]);
+    expect(quickAction).not.toHaveBeenCalled();
     expect(mail).not.toHaveBeenCalled();
   });
 
@@ -294,6 +380,31 @@ describe(runMorning, () => {
       headline: filing.headline,
     });
     expect(mail).not.toHaveBeenCalled();
+  });
+
+  it("can file a drawing outside the public JSON registry from live query rows", async () => {
+    const { attempt, judge, log, quickAction, statuses } = morning();
+    judge.mockResolvedValueOnce(rating(0.8)).mockResolvedValueOnce(match(0.8));
+    await attempt(
+      ["Two Atlantic seasons had at least 28 storms"],
+      undefined,
+      "G3"
+    );
+    expect(statuses()).toStrictEqual(["ready"]);
+    expect(log).toHaveBeenCalledWith(
+      expect.stringContaining('"toolName":"run-query"')
+    );
+    expect(judge).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        chart: expect.objectContaining({ kind: "G3", observations: rows }),
+      })
+    );
+    expect(quickAction).toHaveBeenCalledWith(
+      "snapshot",
+      expect.objectContaining({
+        html: expect.stringContaining('data-print="G3"'),
+      })
+    );
   });
 
   it("drops a weak filing and requests approval only for a later one passing both checks", async () => {

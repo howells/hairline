@@ -11,7 +11,7 @@ import { ChartSvg } from "../svg";
 import { Label } from "../text";
 import { CrossHatch, DotScreen } from "../texture";
 import { TEXTURE_PITCH, paint, useTextureIds } from "../texture-ids";
-import { noteSpace, stagger } from "../util";
+import { noteSpace, sansWidth, stagger } from "../util";
 import type { DayDatum } from "./calendar-heat.data";
 import { CalendarKey } from "./calendar-key";
 import { KEY_LINE, keyEntries, placeKey } from "./calendar-key-layout";
@@ -367,6 +367,14 @@ export const CalendarHeat = (props: CalendarHeatProps) => {
           width - 16
         );
 
+        const keyWidth =
+          8 +
+          Math.max(
+            ...entries.map(
+              (e) => e.x + e.lead + Math.ceil(sansWidth(e.name, 11))
+            )
+          );
+
         const keyH = 20 + ((entries.at(-1)?.line ?? 0) + 1) * KEY_LINE;
         const g = layout(width, days, max, extra + keyH, props.height, breaks);
 
@@ -391,7 +399,7 @@ export const CalendarHeat = (props: CalendarHeatProps) => {
               <Screens ids={ids} />
               <CalendarKey
                 entries={entries}
-                x={g.x0}
+                x={Math.min(g.x0, width - keyWidth)}
                 y={g.svgH - extra - keyH + 22}
               />
               <Frame days={days} g={g} />

@@ -12,7 +12,7 @@ const options = {
 describe(composeChart, () => {
   it("draws the query's rows, dropping columns the chart doesn't read", () => {
     const result = composeChart(
-      "compare",
+      "F5",
       [
         { label: "Elf", note: "x", value: 49 },
         { label: "Jaws", note: "y", value: 12 },
@@ -36,7 +36,7 @@ describe(composeChart, () => {
   });
 
   it("names the columns a query left out", () => {
-    const result = composeChart("overtake", [{ label: "Elf" }], options);
+    const result = composeChart("D7", [{ label: "Elf" }], options);
 
     expect(result).toMatchObject({ ok: false });
     expect(JSON.stringify(result)).toContain("before, after");
@@ -50,7 +50,7 @@ describe(composeChart, () => {
     expect(
       JSON.stringify(
         composeChart(
-          "compare",
+          "F5",
           [...rows.slice(0, 2), { label: "Third", value: 10 }],
           options
         )
@@ -59,7 +59,7 @@ describe(composeChart, () => {
     expect(
       JSON.stringify(
         composeChart(
-          "compare",
+          "F5",
           [...rows.slice(1), { label: "Jaws", value: 12 }],
           options
         )
@@ -73,17 +73,17 @@ describe(composeChart, () => {
       value: 40 + 5 * index,
     }));
 
-    expect(composeChart("compare", rows.slice(0, 14), options)).toMatchObject({
+    expect(composeChart("F5", rows.slice(0, 14), options)).toMatchObject({
       ok: true,
     });
-    expect(composeChart("compare", rows, options)).toMatchObject({
+    expect(composeChart("F5", rows, options)).toMatchObject({
       ok: false,
     });
   });
 
   it("turns down a tick too small to count", () => {
     const result = composeChart(
-      "compare",
+      "F5",
       ["Elf", "Jaws", "Gremlins"].map((label) => ({ label, value: 40_000 })),
       options
     );
@@ -93,7 +93,7 @@ describe(composeChart, () => {
 
   it("passes on what the chart's own schema refuses", () => {
     const result = composeChart(
-      "compare",
+      "F5",
       ["Die Hard", "Jaws", "Gremlins"].map((label) => ({ label, value: 40 })),
       options
     );
@@ -112,16 +112,15 @@ const visits = {
   emphasis: "Tate",
   format: "exact" as const,
   labels: ["2019", "2025"] satisfies [string, string],
-  unit: 0.2,
   unitNote: "Visits in millions",
 };
 
 describe("a claim about the source rows", () => {
   it("changes the drawing with the question and keeps both columns", () => {
-    expect(composeChart("change", pairs, visits)).toMatchObject({
+    expect(composeChart("F12", pairs, { ...visits, unit: 0.2 })).toMatchObject({
       chart: { kind: "dumbbell-queue", payload: { data: pairs, unit: 0.2 } },
     });
-    expect(composeChart("overtake", pairs, visits)).toMatchObject({
+    expect(composeChart("D7", pairs, visits)).toMatchObject({
       chart: {
         kind: "slope",
         payload: {
@@ -135,12 +134,11 @@ describe("a claim about the source rows", () => {
       },
     });
     expect(
-      composeChart("overtake", pairs, { ...visits, emphasis: "British Museum" })
-        .ok
+      composeChart("D7", pairs, { ...visits, emphasis: "British Museum" }).ok
     ).toBe(false);
-    expect(
-      composeChart("overtake", pairs, { ...visits, format: "integer" }).ok
-    ).toBe(false);
+    expect(composeChart("D7", pairs, { ...visits, format: "integer" }).ok).toBe(
+      false
+    );
   });
 
   it("declines an erased count, collapsed ticks and a missing measurement", () => {
@@ -149,28 +147,26 @@ describe("a claim about the source rows", () => {
       value,
     }));
 
-    expect(
-      composeChart("compare", rows, { ...options, unit: 500 })
-    ).toMatchObject({
+    expect(composeChart("F5", rows, { ...options, unit: 500 })).toMatchObject({
       ok: false,
       problems: [expect.stringContaining("disappear")],
     });
     expect(
-      composeChart("compare", rows.slice(0, 2), { ...options, unit: 500 })
+      composeChart("F1", rows.slice(0, 2), { ...options, unit: 500 })
     ).toMatchObject({
       ok: false,
       problems: [expect.stringContaining("identical")],
     });
     expect(
       composeChart(
-        "compare",
+        "F1",
         [{ label: "Elf", value: 33 }, { label: "Jaws" }],
         options
       ).ok
     ).toBe(false);
     expect(
       composeChart(
-        "compare",
+        "F1",
         [
           { label: "Elf", value: 33 },
           { label: "Jaws", value: 11 },
@@ -187,19 +183,15 @@ describe("a claim about the source rows", () => {
     ];
 
     const setting = { format: "integer" as const, unitNote: "Adults, %" };
-    expect(composeChart("uncertainty", rows, setting)).toMatchObject({
+    expect(composeChart("R6", rows, setting)).toMatchObject({
       chart: { kind: "range-dots", payload: { coverage: 0.95 } },
     });
     expect(
-      composeChart(
-        "uncertainty",
-        [rows[0], { ...rows[1], coverage: 0.9 }],
-        setting
-      ).ok
+      composeChart("R6", [rows[0], { ...rows[1], coverage: 0.9 }], setting).ok
     ).toBe(false);
-    expect(
-      composeChart("uncertainty", [{ ...rows[0], estimate: 12 }], setting).ok
-    ).toBe(false);
+    expect(composeChart("R6", [{ ...rows[0], estimate: 12 }], setting).ok).toBe(
+      false
+    );
   });
 
   it("cannot fill negative values or silently join missing days", () => {
@@ -215,18 +207,16 @@ describe("a claim about the source rows", () => {
       unitNote: "Change, °C",
     };
 
-    expect(composeChart("trajectory", rows, setting)).toMatchObject({
+    expect(composeChart("F2", rows, setting)).toMatchObject({
       chart: {
         kind: "hairline-line",
         payload: { data: rows, hero: [setting.emphasis] },
       },
     });
-    expect(composeChart("volume", rows, setting).ok).toBe(false);
-    expect(composeChart("trajectory", [rows[0], rows[2]], setting).ok).toBe(
-      false
-    );
+    expect(composeChart("F3", rows, setting).ok).toBe(false);
+    expect(composeChart("F2", [rows[0], rows[2]], setting).ok).toBe(false);
     expect(
-      composeChart("volume", rows.slice(1), {
+      composeChart("F3", rows.slice(1), {
         ...setting,
         emphasis: rows[1].date,
       })
@@ -247,18 +237,14 @@ describe("a claim about the source rows", () => {
       yLabel: "Yield",
     };
 
-    expect(composeChart("relationship", rows, setting)).toMatchObject({
+    expect(composeChart("F8", rows, setting)).toMatchObject({
       chart: {
         kind: "plumb-scatter",
         payload: { data: rows, hero: ["B"], unitNote: "Area", yLabel: "Yield" },
       },
     });
     expect(
-      composeChart(
-        "relationship",
-        [...rows, { ...rows[0], label: "D" }],
-        setting
-      ).ok
+      composeChart("F8", [...rows, { ...rows[0], label: "D" }], setting).ok
     ).toBe(false);
   });
 });

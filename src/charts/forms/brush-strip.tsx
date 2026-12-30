@@ -2,12 +2,13 @@ import { scaleLinear } from "d3-scale";
 import type { ScaleLinear } from "d3-scale";
 import { area, curveMonotoneX, line } from "d3-shape";
 import { utcFormat } from "d3-time-format";
-import { useRef, useState } from "react";
+import { useContext, useRef, useState } from "react";
 import type { KeyboardEvent, PointerEvent } from "react";
 
 import { monthTickLabels } from "../../lib/format";
 import { HitRect } from "../hover";
 import { MARK_WEIGHT } from "../marks";
+import { PrintWidth } from "../print";
 import { HRule } from "../rules";
 import { Label } from "../text";
 import { Stipple } from "../texture";
@@ -190,6 +191,7 @@ interface StripProps {
  * Keys go to a visually hidden range input; its focus thickens the outline.
  */
 export const BrushStrip = (props: StripProps) => {
+  const print = useContext(PrintWidth) !== undefined;
   const tex = useTextureIds("brush");
   const [focused, setFocused] = useState(false);
   const last = props.data.length - 1;
@@ -228,31 +230,34 @@ export const BrushStrip = (props: StripProps) => {
 
   return (
     <div className="relative">
-      <input
-        aria-label="Window over the year"
-        aria-valuetext={`${fmtDay(props.data[props.span.a].date)} to ${fmtDay(props.data[props.span.b].date)}`}
-        className="sr-only"
-        max={last - len}
-        min={0}
-        onBlur={() => {
-          setFocused(false);
-        }}
-        onChange={(e) => {
-          const a = Number(e.currentTarget.value);
-          props.onChange({ a, b: a + len });
-        }}
-        onFocus={() => {
-          setFocused(true);
-        }}
-        onKeyDown={onKey}
-        type="range"
-        value={props.span.a}
-      />
+      {print ? null : (
+        <input
+          aria-label="Window over the year"
+          aria-valuetext={`${fmtDay(props.data[props.span.a].date)} to ${fmtDay(props.data[props.span.b].date)}`}
+          className="sr-only"
+          max={last - len}
+          min={0}
+          onBlur={() => {
+            setFocused(false);
+          }}
+          onChange={(e) => {
+            const a = Number(e.currentTarget.value);
+            props.onChange({ a, b: a + len });
+          }}
+          onFocus={() => {
+            setFocused(true);
+          }}
+          onKeyDown={onKey}
+          type="range"
+          value={props.span.a}
+        />
+      )}
       <svg
         aria-hidden="true"
         className="touch-none"
-        height={STRIP_H + 24}
-        width={props.width}
+        height={print ? undefined : STRIP_H + 24}
+        viewBox={print ? `0 0 ${props.width} ${STRIP_H + 24}` : undefined}
+        width={print ? "100%" : props.width}
       >
         <defs>
           <clipPath id={tex("in")}>

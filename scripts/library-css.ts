@@ -45,6 +45,13 @@ const compiled = async () => {
   const scanner = new Scanner({
     sources: [
       { base: here("../lib/charts"), negated: false, pattern: "**/*.js" },
+      // Daily also prints the private dashboard treatments and kit compositions.
+      { base: here("../src/edition"), negated: false, pattern: "**/*.tsx" },
+      {
+        base: here("../src/charts/board"),
+        negated: false,
+        pattern: "**/*.tsx",
+      },
     ],
   });
 

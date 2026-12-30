@@ -11,7 +11,7 @@ import {
   runProblem,
   seasons,
 } from "./selection/calendar";
-import { countingUnit } from "./selection/counting";
+import { countingUnit, markLoss } from "./selection/counting";
 import type { Payload } from "./validate";
 
 const name = z.string().regex(/\S/u, "Supply a non-empty name or unit.");
@@ -152,17 +152,7 @@ const countProblem = (values: number[], unit: number) => {
     return "There is no observed difference to compare.";
   }
 
-  const marks = values.map((v) => Math.round(v / unit));
-
-  if (marks.some((n, i) => n === 0 && values[i] !== 0)) {
-    return "A positive value would disappear at this mark size.";
-  }
-
-  if (new Set(marks).size !== new Set(values).size) {
-    return "Different values would have identical rung counts.";
-  }
-
-  return null;
+  return markLoss(values, unit);
 };
 
 const offer = (primary: Candidate, ...alternatives: Candidate[]) => {

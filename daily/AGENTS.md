@@ -5,7 +5,7 @@ A Cloudflare Worker that looks for one odd chart each morning, publishes approve
 ## A day
 
 1. A timer (`wrangler.jsonc`) runs every 15 minutes from 06:00 to 10:45 UTC. `src/morning.ts` claims the day if it has no edition yet, up to three tries.
-2. `src/newsroom/pitches.ts` pitches twenty headlines. Clef 2 scores them and `desk.ts` takes up to eight to free public data (`sources.ts`, `wikipedia-table.ts`). The model writes the words and a SELECT. D1 runs it and its rows supply the chart. `chart.ts` binds the question and SQL rows to the shared Hairline selector, restricts the result to supported drawings and `figures.ts` checks every number in the words against the data.
+2. `src/newsroom/pitches.ts` pitches ten ideas from tables and ten from patterns in time. Clef 2 scores them and `desk.ts` takes up to eight to free public data (`sources.ts`, `wikipedia-table.ts`). The desk uses `browse-drawings` to look up Hairline gallery entries by job, data shape or ID, plus the peak-and-run and weekday-exceptions compositions. After looking up specific drawings it can test several against the full SELECT result with `run-query`, file one or stop. The final part of the budget is reserved for queries and filing. To file, it names a drawing, gives the query and sets the units, labels and permitted marks. `chart.ts` validates D1's rows with the shared selector and chart contracts or the drawing's recipe in `src/edition` at the root. The editor chooses among valid drawings. `figures.ts` checks every number in the words against the data.
 3. After fact checking, `interest.ts` rejects grim or weak finished headlines. It then checks whether the plotted values, labels and units show what makes the headline interesting. Both interest and visibility must reach 0.50. The desk keeps looking within its budget. An empty attempt leaves the next timer free to try again. The last one skips the day quietly. Browser Run draws the email PNG and checks the email, phone and desktop layouts together. A missing label, clipping, text collision or missing accessible table rejects the drawing. A broken capture fails the run. Only a qualifying picture goes to `APPROVER_EMAIL` with a signed link.
 4. On the review page: Send it drafts a Resend broadcast, sends it and publishes the page. Try another leaves the day open for the next timer. Skip today closes it.
 
@@ -17,6 +17,8 @@ Nothing goes to readers without that approval.
 pnpm build:lib                                  # at the root, first
 pnpm --filter @howells/hairline-daily dev       # http://localhost:8788/daily; needs .dev.vars
 pnpm --filter @howells/hairline-daily test
+# Offline render check after a site build. Set DAILY_PROOF to a local output directory.
+DAILY_PROOF="$proof_dir" pnpm --dir daily exec vitest run tests/gallery.test.ts
 pnpm --filter @howells/hairline-daily run deploy    # applies D1 migrations, then deploys
 curl "http://localhost:8788/__scheduled"        # runs the morning locally
 ```

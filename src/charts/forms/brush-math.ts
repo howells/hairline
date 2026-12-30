@@ -6,6 +6,16 @@ export interface Span {
   b: number;
 }
 
+/** Up to 31 days either side of the first maximum, inclusive. */
+export const openingSpan = (values: readonly number[]): Span => {
+  const peak = values.indexOf(Math.max(...values));
+
+  return {
+    a: Math.max(0, peak - 31),
+    b: Math.min(peak + 31, values.length - 1),
+  };
+};
+
 /** What the pointer took hold of; "outside" recentres the window first. */
 export type Grip = "body" | "end" | "outside" | "start";
 

@@ -6,6 +6,7 @@ import { useEntry, useMeasure, useReveal } from "./hooks";
 import type { Animate } from "./hooks";
 import { placeClear, TIP_GAP } from "./pointer-model";
 import type { Box } from "./pointer-model";
+import { PrintWidth } from "./print";
 import { PANEL } from "./roles";
 import { ScaleContext, magnification } from "./scale-context";
 import { tipCard } from "./tip-card";
@@ -29,13 +30,16 @@ interface ChartProps {
  */
 export const Chart = (props: ChartProps) => {
   const figRef = useRef<HTMLElement>(null);
-  const [ref, width] = useMeasure<HTMLDivElement>();
+  const print = useContext(PrintWidth);
+  const [ref, width] = useMeasure<HTMLDivElement>(print, print === undefined);
   const shown = useReveal(figRef);
+  const phase = print === undefined ? revealClass(shown) : "is-still";
 
   return (
     <figure
       ref={figRef}
-      className={`m-0 ${PANEL} ${revealClass(shown)} ${props.className ?? ""}`}
+      className={`m-0 ${PANEL} ${phase} ${props.className ?? ""}`}
+      style={print === undefined ? undefined : { padding: 0 }}
     >
       {props.top}
       <div ref={ref}>{width > 0 && props.children(width)}</div>
@@ -94,20 +98,25 @@ interface PlotProps {
 const NO_SCALE: ScaleOptions = {};
 
 export const Plot = (props: PlotProps) => {
-  const fixed = props.width !== undefined;
+  const print = useContext(PrintWidth);
+  const target = props.width ?? print;
+  const fixed = target !== undefined;
 
   const [ref, measured] = useMeasure<HTMLDivElement>(
-    props.width ?? props.initialWidth ?? 0,
+    target ?? props.initialWidth ?? 0,
     !fixed
   );
 
-  const width = props.width ?? measured;
+  const width = target ?? measured;
 
   // A fixed-size chart is a server or export render: drawn and ready at once
   // unless it asks to animate. The measured, responsive chart reveals on scroll.
   const entry = useEntry(ref, {
     ...props,
-    animate: props.animate ?? (fixed ? "off" : "scroll"),
+    animate:
+      print === undefined
+        ? (props.animate ?? (fixed ? "off" : "scroll"))
+        : "off",
   });
 
   return (

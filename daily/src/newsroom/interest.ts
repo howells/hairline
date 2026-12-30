@@ -3,6 +3,9 @@
 // poor judge of its own, so this one didn't write them.
 import { z } from "zod";
 
+import { isDrawing } from "../../../src/edition";
+import { sheetSchema } from "../../../src/edition/payload";
+import { printKey, printedRows } from "../../../src/edition/reading";
 import type { Story } from "../story";
 
 /** The thresholds below were calibrated on this model's answers. */
@@ -143,6 +146,21 @@ const VISIBLE = 0.5;
 
 /** Give the judge only what a reader sees. The caption, date hook, extra
  * SQL columns and supporting queries cannot make a missing comparison visible. */
+export const plottedEvidence = (chart: Story["chart"]) => {
+  if (!isDrawing(chart.kind)) {
+    return chart;
+  }
+
+  const sheet = sheetSchema.parse(chart.payload);
+
+  return {
+    key: printKey(chart.kind, sheet),
+    kind: chart.kind,
+    observations: printedRows(chart.kind, sheet.observations),
+    options: sheet.options,
+  };
+};
+
 export const reviewStory = async (
   ai: Ai,
   { chart, headline }: Pick<Story, "chart" | "headline">
@@ -165,7 +183,7 @@ export const reviewStory = async (
     await ai.run(`@cf/cloudflare/${JUDGE}`, {
       model: JUDGE,
       questions: chartQuestions,
-      state: { chart, headline },
+      state: { chart: plottedEvidence(chart), headline },
     })
   );
 

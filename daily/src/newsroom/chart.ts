@@ -1,80 +1,43 @@
-// SQL supplies the observations. The desk describes the editorial question.
-// Hairline chooses the drawing. Daily accepts only its checked renderers.
+// The desk names a drawing and SQL supplies its observations. The seven
+// registered charts keep their own selector and published payload schemas.
+import { z } from "zod";
+
+import { WEEKLY_SPAN } from "../../../src/charts/basics/area-shapes";
+import { drawings, isDrawing } from "../../../src/edition";
+import { descriptor, onPaper, sheetSchema } from "../../../src/edition/payload";
+import type { ChartOptions } from "../../../src/edition/payload";
+import type { DrawingOption } from "../../../src/edition/recipe";
+import { checkOptions, InvalidDrawingError } from "../../../src/edition/recipe";
 import {
   charts,
-  FORMAT_PRESETS,
   formatSchema,
   resolveFormat,
   selectChart,
-} from "@howells/hairline/schema";
+} from "../../../src/schema";
 import type {
-  ChartBrief,
   ChartKind,
   ChartSelection,
   FormatDescriptor,
-} from "@howells/hairline/schema";
-import { z } from "zod";
-
+} from "../../../src/schema";
+import { phone } from "../sizes";
+import { isRegistered, registered } from "./catalog";
+import type { Question, Registered } from "./catalog";
 import type { Row } from "./datasets";
-
-export const QUESTIONS = [
-  "overtake",
-  "change",
-  "trajectory",
-  "volume",
-  "relationship",
-  "uncertainty",
-  "compare",
-] as const satisfies readonly ChartBrief["question"][];
-
-type Question = (typeof QUESTIONS)[number];
+import { referenceMarks } from "./references";
 
 const MOST_ROWS = 14;
 const PAIR = ["label", "before", "after"];
 const SERIES = ["date", "value"];
 
-const evidence: Record<Question, { columns: string[]; purpose: string }> = {
-  change: {
-    columns: PAIR,
-    purpose:
-      "Size and direction of changes between two named periods, up to 12 pairs.",
-  },
-  compare: {
-    columns: ["label", "value"],
-    purpose: `Two to ${MOST_ROWS} named, nonnegative quantities. A difference must survive counting in whole marks.`,
-  },
-  overtake: {
-    columns: PAIR,
-    purpose:
-      "A real reversal between two periods. Emphasise the subject overtaken. Up to 12 pairs.",
-  },
-  relationship: {
-    columns: ["label", "x", "y"],
-    purpose:
-      "Two measured quantities on the same subjects. Name both axes. 3 to 20 subjects.",
-  },
-  trajectory: {
-    columns: SERIES,
-    purpose:
-      "Movement in a daily series. Keep missing days as null. Signed values allowed.",
-  },
-  uncertainty: {
-    columns: ["label", "estimate", "low", "high", "coverage"],
-    purpose:
-      "Estimates and published intervals. Supply the same coverage fraction from the source in every row. Up to 12 estimates.",
-  },
-  volume: {
-    columns: SERIES,
-    purpose:
-      "Daily amounts with a meaningful zero, such as hours of daylight. Keep gaps.",
-  },
+const fields: Record<Question, string[]> = {
+  change: PAIR,
+  compare: ["label", "value"],
+  overtake: PAIR,
+  relationship: ["label", "x", "y"],
+  trajectory: SERIES,
+  uncertainty: ["label", "estimate", "low", "high", "coverage"],
+  volume: SERIES,
 };
-
-export const questionGuide = QUESTIONS.map((question) => {
-  const { columns, purpose } = evidence[question];
-
-  return `- ${question} (${columns.join(", ")}). ${purpose}`;
-}).join("\n");
 
 const kinds = [
   "tick-rows",
@@ -87,15 +50,17 @@ const kinds = [
   "range-dots",
 ] as const;
 
-export const editionChartSchema = z.object({
-  kind: z.enum(kinds),
-  payload: z.json(),
-});
+export const editionChartSchema = z.union([
+  z.strictObject({ kind: z.enum(kinds), payload: z.json() }),
+  z.strictObject({
+    kind: z.literal(Object.keys(drawings).filter(isDrawing)),
+    payload: sheetSchema,
+  }),
+]);
 
 type EditionChart = z.infer<typeof editionChartSchema>;
 
-// Daily sets longer names in rows, reserving columns for the two-item
-// comparison below TickRows' three-row minimum.
+// A row of ticks needs three subjects. It is always an explicit choice.
 export const tickRowsSchema = z
   .strictObject({
     data: z
@@ -111,45 +76,6 @@ export const tickRowsSchema = z
     ({ data, emphasis }) => data.some(({ label }) => label === emphasis),
     { message: "emphasis names no row: it must equal a label" }
   );
-
-export const optionsSchema = z.object({
-  emphasis: z
-    .string()
-    .min(1)
-    .optional()
-    .describe(
-      "The exact label or date the headline concerns. Required except for uncertainty. For overtake name the subject that lost its lead."
-    ),
-  format: z
-    .enum([...FORMAT_PRESETS, "exact"])
-    .describe(
-      "Use exact for precise decimals. percent takes fractions (0.12 prints 12%)."
-    ),
-  labels: z
-    .tuple([z.string(), z.string()])
-    .optional()
-    .describe("For change or overtake, name the two periods in order."),
-  unit: z
-    .number()
-    .positive()
-    .optional()
-    .describe(
-      "For compare, the quantity per mark. The largest value must draw 3 to 30 marks. For change, 3 to 20 across the largest gap."
-    ),
-  unitNote: z
-    .string()
-    .min(1)
-    .max(56)
-    .describe(
-      "The measure and unit, e.g. Tropical storms. The scale per mark is added automatically. For relationship this names x."
-    ),
-  yLabel: z
-    .string()
-    .optional()
-    .describe("For relationship, the measure and unit on the y axis."),
-});
-
-type ChartOptions = z.infer<typeof optionsSchema>;
 
 type Decision =
   | { chart: EditionChart; ok: true }
@@ -272,6 +198,8 @@ const printsDistinctly = (
 };
 
 const forEdition = (
+  id: Registered,
+  source: Row[],
   choice: Extract<ChartSelection, { result: "chart" }>["primary"],
   rows: Row[],
   format: FormatDescriptor,
@@ -284,7 +212,7 @@ const forEdition = (
     .record(z.string(), z.json())
     .parse({ ...choice.payload, format });
 
-  if (kind === "rung-bars" && rows.length > 2) {
+  if (id === "F5") {
     const result = tickRowsSchema.safeParse({
       data: rows,
       emphasis,
@@ -303,6 +231,27 @@ const forEdition = (
     };
   }
 
+  if (kind === "hairline-line") {
+    payload.unitNote = `${unitNote} · Hollow dots mark weekends`;
+  }
+
+  if (kind === "hairline-area") {
+    const period = rows.length - 1 > WEEKLY_SPAN ? "months" : "Mondays";
+    payload.unitNote = `${unitNote} · Pale stems mark ${period}`;
+  }
+
+  const marks = referenceMarks(id, source, resolveFormat(format));
+
+  if (
+    "hero" in marks &&
+    marks.hero !== undefined &&
+    !marks.hero.includes(emphasis ?? "")
+  ) {
+    return reject("The emphasized name must be one of the flagged points.");
+  }
+
+  Object.assign(payload, marks);
+
   if (kind === "dumbbell-queue" && unit !== undefined) {
     return checked(kind, { ...payload, unit });
   }
@@ -318,12 +267,23 @@ const forEdition = (
   return checked(kind, payload);
 };
 
-export const composeChart = (
-  question: Question,
+const optionsByQuestion: Record<Question, DrawingOption[]> = {
+  change: ["emphasis", "labels", "unit"],
+  compare: ["emphasis", "unit"],
+  overtake: ["emphasis", "labels"],
+  relationship: ["emphasis", "yLabel"],
+  trajectory: ["emphasis"],
+  uncertainty: [],
+  volume: ["emphasis"],
+};
+
+const standard = (
+  id: Registered,
   source: Row[],
   options: ChartOptions
 ): Decision => {
-  const { columns } = evidence[question];
+  const question = registered[id];
+  const columns = fields[question];
 
   const missing = columns.filter(
     (column) =>
@@ -342,18 +302,15 @@ export const composeChart = (
 
   const { emphasis, unit } = options;
 
-  const format =
-    options.format === "exact" ? { maximumFractionDigits: 10 } : options.format;
+  const format = descriptor(options.format);
 
   if (question !== "uncertainty" && emphasis === undefined) {
     return reject("Name the subject of the headline in emphasis.");
   }
 
-  if (question === "uncertainty" && emphasis !== undefined) {
-    return reject("Intervals show the full set. Leave emphasis out.");
-  }
+  checkOptions(options, optionsByQuestion[question]);
 
-  const longest = question === "compare" && rows.length > 2 ? 26 : 16;
+  const longest = id === "F5" ? 26 : 16;
 
   if (rows.some((row) => String(row.label ?? "").length > longest)) {
     return reject(`Use labels of ${longest} characters or fewer on a phone.`);
@@ -371,7 +328,7 @@ export const composeChart = (
     return reject(
       pick.result === "none"
         ? pick.reason
-        : "Daily cannot publish a kit composition."
+        : "Choose the composition by its name."
     );
   }
 
@@ -381,5 +338,57 @@ export const composeChart = (
     );
   }
 
-  return forEdition(pick.primary, rows, format, options);
+  return forEdition(id, source, pick.primary, rows, format, options);
 };
+
+export const composeChart = (
+  id: string,
+  source: Row[],
+  options: ChartOptions
+): Decision => {
+  try {
+    if (isRegistered(id)) {
+      return standard(id, source, options);
+    }
+
+    if (!isDrawing(id)) {
+      return reject("Choose a drawing from browse-drawings.");
+    }
+
+    const payload = sheetSchema.parse({ observations: source, options });
+    // Run the same checks and data binding the reader will see before the
+    // desk can spend a fact check or file the story.
+    onPaper(id, payload, phone);
+
+    return { chart: { kind: id, payload }, ok: true };
+  } catch (error) {
+    if (error instanceof z.ZodError) {
+      return {
+        ok: false,
+        problems: error.issues
+          .slice(0, 3)
+          .map((i) => `${i.path.join(".")} ${i.message}`),
+      };
+    }
+
+    if (error instanceof InvalidDrawingError) {
+      return reject(error.message);
+    }
+
+    throw error;
+  }
+};
+
+// Try each proposed treatment against the same complete query result.
+// An agent gets concrete corrections without sending a half-made story to a judge.
+export const checkDrawings = (
+  rows: Row[],
+  proposals: { drawing: string; options: ChartOptions }[]
+) =>
+  proposals.map(({ drawing, options }) => {
+    const result = composeChart(drawing, rows, options);
+
+    return result.ok
+      ? { drawing, fits: true }
+      : { drawing, fits: false, problems: result.problems };
+  });

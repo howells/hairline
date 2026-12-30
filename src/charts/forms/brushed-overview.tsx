@@ -18,6 +18,7 @@ import { Label } from "../text";
 import { paint, useTextureIds } from "../texture-ids";
 import { clamp, weeklyMean } from "../util";
 import { ValueGrid } from "../value-grid";
+import { openingSpan } from "./brush-math";
 import type { Span } from "./brush-math";
 import { BrushStrip } from "./brush-strip";
 import type { DayValue } from "./brushed-overview.data";
@@ -30,9 +31,6 @@ const signed = (v: number, format: (v: number) => string) => {
 
   return `${v < 0 && t !== format(0) ? "−" : "+"}${t}`;
 };
-
-/** Days either side of the window's centre when it opens. */
-const OPEN_HALF = 31;
 
 /**
  * Left end of the detail and the strip: flush with the column. The start
@@ -258,19 +256,9 @@ export const BrushedOverview = (props: {
   const format = props.format ?? fmtNumber;
   const formatTick = props.formatTick ?? format;
 
-  const mean = weeklyMean(
-    data.map((d) => d.value),
-    "trailing"
-  );
-
-  const last = data.length - 1;
-  const top = Math.max(...data.map((d) => d.value));
-  const hottest = data.findIndex((d) => d.value === top);
-
-  const [span, setSpan] = useState<Span>({
-    a: clamp(hottest - OPEN_HALF, 0, last),
-    b: clamp(hottest + OPEN_HALF, 0, last),
-  });
+  const values = data.map((d) => d.value);
+  const mean = weeklyMean(values, "trailing");
+  const [span, setSpan] = useState<Span>(() => openingSpan(values));
 
   const hover = useHover<number>();
 

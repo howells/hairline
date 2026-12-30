@@ -170,7 +170,15 @@ export const nameSlots = (
   }
 
   const heights = relax(
-    ends.map(({ end }) => at.y(end.high) - NAME_LIFT),
+    ends.map(({ band, end }) => {
+      // The whole plate must clear the band, including a peak just
+      // before the last day and the segment crossing the left edge.
+      const left = at.x(end.i) - NAME_GAP - plateWidth(band.label);
+      const first = band.points.findIndex((p) => at.x(p.i) >= left);
+      const covered = band.points.slice(Math.max(0, first - 1));
+
+      return Math.min(...covered.map((p) => at.y(p.high))) - NAME_LIFT;
+    }),
     NAME_STEP,
     at.bounds[0] + NAME_STEP / 2,
     at.bounds[1]

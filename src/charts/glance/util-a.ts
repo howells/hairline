@@ -31,8 +31,10 @@ export const textWidth = (text: string, role: string) => {
     svg.style.cssText =
       "position:absolute;width:0;height:0;overflow:hidden;visibility:hidden;pointer-events:none";
     probe = document.createElementNS("http://www.w3.org/2000/svg", "text");
-    svg.append(probe);
-    document.body.append(svg);
+    // oxlint-disable-next-line unicorn/prefer-dom-node-append -- A Worker's Element.append takes HTMLRewriter strings.
+    svg.appendChild(probe);
+    // oxlint-disable-next-line unicorn/prefer-dom-node-append -- Keep the DOM and Worker types distinct.
+    document.body.appendChild(svg);
   }
 
   probe.setAttribute("class", role);

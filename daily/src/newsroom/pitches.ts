@@ -22,33 +22,36 @@ What doesn't:
 
 const PITCH = `${TASTE}
 
-Pitch ten questions for today, each answerable from one of these:
-- any table in an English Wikipedia article (lists of people, records, winners, episodes, champions, species, kings, buildings, songs). This is the richest source by far.
-- Wikidata (dates, ages, heights, counts, places of named things)
-- daily views of Wikipedia articles since 2015
-- daily weather anywhere since 1940
-- iNaturalist wildlife sightings by month
-- Great Britain's electricity demand each half hour
-- earthquakes, asteroid passes, World Bank yearly country figures
-
-The whole answer must sit in one place: one table, one Wikidata query, or one call to another source. A question that needs facts gathered one by one, from several articles or from your own memory, is no use, however good. At least five must use a Wikipedia table you are sure exists and has the needed columns; at least two must use wildlife sightings, page views, weather or electricity, which always answer. For each, write one line in two parts split by " | ":
+Pitch ten different questions for today. Each must be answerable from a single table, query or source call. If a comparison needs facts gathered one by one or from memory, leave it out.
+For each, write one line in two parts split by " | ":
 - first the headline you hope to print: a plain, dry sentence stating the odd fact as if the data had borne it out, under 65 characters
 - then the plan: the exact article or source, the quantities to plot, and what the reader could point to in the chart that would reveal the odd fact. Use only the rows the comparison needs.
 
 The test of a headline: would a well-read person say "I had no idea", and laugh a little? Vary the comparisons as well as the subjects. Look for crossings, gaps, daily traces and relationships before another list of totals. Answer with only the ten lines, with no numbering.`;
 
-/** Rounds of ten. The rounds differ, and the judge has more to choose from. */
-const ROUNDS = 2;
+// Two different starting points. Otherwise both batches can retell the
+// same anniversary with a list of names and totals.
+const assignments = [
+  "Start with an odd anniversary, a birthday, a match or a custom. Use one English Wikipedia table or Wikidata query per pitch. Name the table and columns that would let a reader see the contrast, overlap or exception.",
+  "Start with a pattern in time. Use daily Wikipedia views since July 2015, monthly iNaturalist sightings of a species, daily weather since 1940, Great Britain’s half-hourly electricity demand, asteroid passes or World Bank annual figures. Vary the sources. Name the dates or series that would show a crossing, a shift in timing or a broken run.",
+];
 
 /** Pitches the desk takes to the data. */
 const TAKEN = 8;
 
-const round = async (model: LanguageModel, brief: string) => {
+const round = async (
+  model: LanguageModel,
+  brief: string,
+  assignment: string
+) => {
   const { finishReason, text } = await generateText({
     instructions: PITCH,
     maxOutputTokens: 16_000,
     model,
-    prompt: brief,
+    prompt: `${brief}\n\n${assignment} Leave out recent Daily subjects, death, disasters, war, crime and politics. Take a seasonal hook if today’s headlines are grim. Write ten lines, each as headline | plan.`,
+    // Leave room for the actual pitches. At high effort both rounds can
+    // use their entire allowance before producing a single line.
+    reasoning: "none",
   });
 
   const pitches = text.split("\n").flatMap((line) => {
@@ -74,7 +77,7 @@ export const bestPitches = async (
   brief: string
 ) => {
   const rounds = await Promise.all(
-    Array.from({ length: ROUNDS }, async () => await round(model, brief))
+    assignments.map(async (assignment) => await round(model, brief, assignment))
   );
 
   const pitches = new Map(
