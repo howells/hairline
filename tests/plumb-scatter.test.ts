@@ -46,6 +46,7 @@ describe("a consumer renders PlumbScatter through the registry", () => {
     const checked = chart.validate({ data: points, ...sized });
     const html = checked.ok ? render(checked.value) : "";
     const svg = /<svg[^>]*>/u.exec(html)?.[0] ?? "";
+
     expect(svg).toContain('height="400" width="560"');
     expect(dots(html)).toBe(3);
     // The highest and lowest are named by default.
@@ -63,6 +64,7 @@ describe("a consumer renders PlumbScatter through the registry", () => {
     });
 
     const issues = bad.ok ? [] : bad.issues;
+
     expect(issues.map((i) => i.pointer).toSorted()).toStrictEqual([
       "",
       "data[0].x",
@@ -89,6 +91,7 @@ describe("a consumer renders PlumbScatter through the registry", () => {
   it("missing data never renders demo data", () => {
     // @ts-expect-error -- a JavaScript caller can leave data out
     const html = render({ height: 300, width: 400 });
+
     expect(dots(html)).toBe(0);
     expect(html).not.toContain("Chile");
   });
@@ -97,6 +100,7 @@ describe("a consumer renders PlumbScatter through the registry", () => {
 describe("the registry", () => {
   it("lists plumb-scatter as a relation chart", () => {
     const entry = getChart("plumb-scatter");
+
     expect(entry.jobs[0]).toBe("correlation");
     expect(entry.component).toBe("PlumbScatter");
     expect(
@@ -141,6 +145,7 @@ describe("formatters are data", () => {
 
   it("a function, from TypeScript", () => {
     const html = render({ data: points, format: (v) => `${v} t`, ...sized });
+
     expect(html).toContain(">Alder · 30 t<");
   });
 });
@@ -149,6 +154,7 @@ describe("hero and labelling by key", () => {
   it("the hero follows its key when the data is reordered", () => {
     const forward = render({ data: points, ...keyed });
     const reversed = render({ data: points.toReversed(), ...keyed });
+
     expect(heroDots(forward)).toBe(1);
     expect(heroDots(reversed)).toBe(1);
     expect(reversed).toContain(">Cedar · 22<");
@@ -162,6 +168,7 @@ describe("hero and labelling by key", () => {
     ];
 
     const html = render({ data: twins, hero: ["a"], ...sized });
+
     expect(dots(html)).toBe(2);
     expect(heroDots(html)).toBe(1);
   });
@@ -200,6 +207,7 @@ describe("degenerate data", () => {
     (_name, data) => {
       for (const size of [sized, { initialWidth: 560 }]) {
         const html = render({ data, ...size });
+
         expect(html).toContain("<svg");
         expect(html).toContain("</svg>");
         expect(html).not.toContain("NaN");
@@ -224,6 +232,7 @@ describe("sizing", () => {
 
   it("a responsive chart draws at initialWidth before it has measured", () => {
     const html = render({ data: points, initialWidth: 600 });
+
     expect(html).toContain('width="600"');
   });
 

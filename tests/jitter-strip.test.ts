@@ -25,6 +25,7 @@ const render = (props: Partial<ComponentProps<typeof JitterStrip>>) =>
 describe("JitterStrip hero", () => {
   it("draws the marked record solid, with its value, in every group", () => {
     const html = render({ hero: ["Bo"] });
+
     expect(html.match(/class="fill-hero stroke-paper"/gu)).toHaveLength(2);
     expect(html).toContain(">75%<");
     expect(html).toContain(">9%<");
@@ -33,6 +34,7 @@ describe("JitterStrip hero", () => {
 
   it("leaves the medians out when median is false", () => {
     const html = render({ hero: ["Bo"], median: false });
+
     expect(html).not.toContain("median");
     expect(html).toContain("Tile, 3 records, Bo 9%");
   });

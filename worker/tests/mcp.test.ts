@@ -231,12 +231,15 @@ describe("hairline MCP server", () => {
       })
     );
     const result = await call("suggest-chart", source);
+
     expect(env.AI.run.mock.calls.at(-1)?.[1]).toMatchObject({
       chat_template_kwargs: { enable_thinking: false },
       max_tokens: 1024,
       temperature: 0,
     });
+
     const messages = JSON.stringify(env.AI.run.mock.calls.at(-1)?.[1].messages);
+
     expect(messages).not.toContain("British Museum");
     expect(messages).not.toContain("8.85");
     expect(result.isError).toBeFalsy();
@@ -257,6 +260,7 @@ describe("hairline MCP server", () => {
   it("reports an empty model answer as a tool failure", async () => {
     answer("");
     const result = await call("suggest-chart", source);
+
     expect(result.isError).toBe(true);
     expect(result.structuredContent).toMatchObject({
       problem: { status: 502 },
@@ -291,12 +295,15 @@ describe("hairline MCP server", () => {
     };
 
     const plan = await call("select-chart", { brief: custom, target: "react" });
+
     expect(plan.structuredContent).toMatchObject({
       bindings: custom,
       parts: expect.arrayContaining(["Bar", "Tick"]),
       result: "compose",
     });
+
     const stock = await call("select-chart", { brief: custom });
+
     expect(stock.structuredContent).toMatchObject({
       result: "none",
     });

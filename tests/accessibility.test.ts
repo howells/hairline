@@ -51,6 +51,7 @@ describe("the chart is an image with a name and a description", () => {
   it("the svg has role img, an accessible name and a desc", () => {
     const html = render();
     const svg = tag(html, "svg");
+
     expect(svg).toContain('role="img"');
     expect(svg).toMatch(/aria-label="[^"]+"/u);
     expect(svg).toMatch(/aria-describedby="[^"]+"/u);
@@ -97,6 +98,7 @@ describe("a table carries every value", () => {
 
   it("is there before the width is known", () => {
     const html = renderToString(createElement(RungBars, { data: props.data }));
+
     expect(cells(html)).toContain("Ash");
     expect(html).not.toContain("<svg");
   });
@@ -112,6 +114,7 @@ describe("a table carries every value", () => {
 
   it("is visible when the consumer opts in", () => {
     const shown = render({ table: true });
+
     expect(hidden(render())).toBe(true);
     expect(tag(shown, "table")).toContain("<table");
     expect(tag(shown, "table")).not.toContain("sr-only");
@@ -134,6 +137,7 @@ describe("the accessibility checker", () => {
 describe("the chart can be read without a mouse", () => {
   it("the svg takes focus, and a polite live region waits beside it", () => {
     const html = render();
+
     expect(tag(html, "svg")).toContain('tabindex="0"');
     expect(html).toMatch(/<output[^>]*aria-live="polite"[^>]*><\/output>/u);
     expect(html).not.toContain("data-hl-tip");
@@ -155,6 +159,7 @@ describe("the chart can be read without a mouse", () => {
       await Promise.resolve();
     });
     const svg = host.querySelector("svg");
+
     expect(svg).not.toBeNull();
 
     for (const name of ["ArrowRight", "Enter"]) {
@@ -168,13 +173,17 @@ describe("the chart can be read without a mouse", () => {
     }
 
     const tip = host.querySelector("[data-hl-tip]");
+
     expect(tip?.getAttribute("aria-hidden")).toBe("true");
     expect(host.querySelector("output[aria-live]")?.textContent).toContain(
       "Pinned"
     );
+
     document.body.innerHTML = `<main>${host.innerHTML}</main>`;
     const result = await axe.run(document.body);
+
     expect(result.violations.map((v) => v.id)).toStrictEqual([]);
+
     await act(async () => {
       root.unmount();
       await Promise.resolve();

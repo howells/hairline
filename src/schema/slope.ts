@@ -47,7 +47,7 @@ export const slopeSchema = z
     domain: z
       .tuple([z.number(), z.number()])
       .refine(([low, high]) => low < high, {
-        message: "domain must run from lower to higher",
+        error: "domain must run from lower to higher",
       })
       .optional()
       .describe(
@@ -116,7 +116,7 @@ export const slopeSchema = z
       props.emphasis === undefined ||
       props.rows.some((r) => keyOf(r) === props.emphasis),
     {
-      message: "emphasis names no row: it must equal a row's id or name",
+      error: "emphasis names no row: it must equal a row's id or name",
       path: ["emphasis"],
     }
   );

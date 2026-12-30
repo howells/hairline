@@ -136,6 +136,7 @@ describe("catalogue boundaries", () => {
   it("lists every choice under the other filters and never inflates renderer coverage", () => {
     for (const field of ["job", "shape", "route"] as const) {
       const options = optionsFor(field, {});
+
       expect(options.every((o) => o.count > 0)).toBe(true);
       expect(options.reduce((n, o) => n + o.count, 0)).toBe(catalog.length);
     }
@@ -233,6 +234,7 @@ describe("an explicit question about observed rows", () => {
 
       for (const choice of [pick.primary, ...pick.alternatives]) {
         const { kind, payload } = choice;
+
         expect(charts[kind].validate(payload).ok).toBe(true);
 
         const original =
@@ -264,6 +266,7 @@ describe("an explicit question about observed rows", () => {
   it("returns plain JSON with no undefined fields", () => {
     for (const input of Object.values(stories)) {
       const selected = selectChart(input);
+
       expect(z.json().parse(selected)).toStrictEqual(selected);
     }
   });
@@ -271,6 +274,7 @@ describe("an explicit question about observed rows", () => {
   it("keeps the chosen measurement in ink and refuses to point at a gap", () => {
     const [first, ...rest] = july.rows;
     const series = { ...july, subject: first.date };
+
     expect(selectChart(series)).toMatchObject({
       primary: { payload: { hero: [first.date] } },
     });
@@ -421,6 +425,7 @@ describe("an explicit question about observed rows", () => {
     );
 
     document.body.innerHTML = html;
+
     expect(
       [...document.querySelectorAll("svg g")].flatMap((g) =>
         g.querySelector(":scope > rect.fill-transparent") === null
@@ -514,6 +519,7 @@ describe("authoring with actual kit parts", () => {
   it("keeps novel assemblies off the registry and names only exported parts", () => {
     for (const input of [summers, births]) {
       expect(selectChart(input).result).toBe("none");
+
       const plan = selectChart(input, "react");
 
       if (plan.result !== "compose") {
@@ -573,7 +579,9 @@ describe("authoring with actual kit parts", () => {
 
   it("compares only observed holiday weekdays and reconciles the leap year", () => {
     expect(births.rows.reduce((sum, d) => sum + d.value, 0)).toBe(696_271);
+
     const facts = byWeekday(births.rows);
+
     expect([facts.events.length, facts.regular.length]).toStrictEqual([8, 358]);
     expect(medians).toStrictEqual([1950, 1994, 2004, 2039, 2032, 1705, 1640]);
     expect([facts.highest, facts.lowest]).toStrictEqual([1713, 1809]);
@@ -613,6 +621,7 @@ describe("authoring with actual kit parts", () => {
         1
       );
       expect(document.querySelectorAll("[data-bracket]")).toHaveLength(2);
+
       document.body.innerHTML = renderToStaticMarkup(
         createElement(Births, { width })
       );
@@ -637,6 +646,7 @@ describe("authoring with actual kit parts", () => {
     document.body.innerHTML = renderToStaticMarkup(
       createElement("main", null, pictures)
     );
+
     expect(
       document.querySelectorAll("svg[role=img][aria-label][aria-describedby]")
     ).toHaveLength(2);

@@ -1,3 +1,4 @@
+import owners from "@howells/lint/oxlint/owners";
 import {
   playwrightJsPlugins,
   playwrightOverride,
@@ -12,7 +13,8 @@ import react from "@howells/lint/oxlint/react";
 const TYPE_CASE = ["text-tick", "text-small", "font-medium", "font-semibold"];
 
 export default {
-  extends: [react],
+  env: react.env,
+  extends: [react, owners],
   jsPlugins: playwrightJsPlugins,
   overrides: [
     {

@@ -94,8 +94,11 @@ const heavy = (graph: Graph) =>
 describe("per-chart subpaths", () => {
   it.each(CHARTS)("%s bundles no atlas, force layout or demo data", (name) => {
     const graph = reach(entryOf(`./${name}`));
+
     expect(heavy(graph)).toStrictEqual([]);
+
     const bare = [...graph.bare];
+
     expect(
       bare.filter((spec) => /force|topojson|atlas/u.test(spec))
     ).toStrictEqual([]);
@@ -107,6 +110,7 @@ describe("per-chart subpaths", () => {
 
   it("the main entry no longer reaches the map atlases", () => {
     const graph = reach(entryOf("."));
+
     expect(
       [...graph.files].filter((file) =>
         /(?:atlas|node_modules|vendor)/u.test(file)
@@ -121,6 +125,7 @@ describe("per-chart subpaths", () => {
 describe("maps subpath", () => {
   it("carries the atlases and the map charts", () => {
     const graph = reach(entryOf("./maps"));
+
     expect(
       [...graph.files].some((file) => file.includes("countries-110m"))
     ).toBe(true);
@@ -138,6 +143,7 @@ describe("maps subpath", () => {
 describe("React-free entries", () => {
   it.each(["./schema", "./theme"])("%s imports without React", (subpath) => {
     const bare = [...reach(entryOf(subpath)).bare];
+
     expect(
       bare.filter((spec) => /^react(?:-dom)?(?:\/|$)/u.test(spec))
     ).toStrictEqual([]);
@@ -268,6 +274,7 @@ describe("release tooling", () => {
       cwd: dir,
       stdio: "pipe",
     });
+
     expect(readFileSync(path.join(dir, "CHANGELOG.md"), "utf-8")).toContain(
       "An example change."
     );
@@ -275,8 +282,11 @@ describe("release tooling", () => {
 
   it("has a release workflow gated on the first publish", () => {
     const file = path.join(root, ".github/workflows/release.yml");
+
     expect(existsSync(file)).toBe(true);
+
     const text = readFileSync(file, "utf-8");
+
     expect(text).toContain("id-token: write");
     expect(text).toContain("vars.HAIRLINE_FIRST_PUBLISH_DONE == 'true'");
   });

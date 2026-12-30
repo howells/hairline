@@ -57,6 +57,7 @@ describe("Frame lays out name, source, footnote and note round a chart", () => {
   it("holds the chart between the name and the source line", () => {
     const caption = at(html, "</figcaption>");
     const plot = html.indexOf("<svg", caption);
+
     expect(plot).toBeGreaterThan(caption);
     expect(at(html, "<footer")).toBeGreaterThan(plot);
     expect(at(html, "British Geological Survey")).toBeGreaterThan(
@@ -69,6 +70,7 @@ describe("Frame lays out name, source, footnote and note round a chart", () => {
 
   it("leaves out what it is not given", () => {
     const bare = framed({ name: "Quakes by year" });
+
     expect(bare).not.toContain("About Quakes by year");
     expect(bare).not.toContain("<footer");
     expect(bare).toContain("<svg");
@@ -111,6 +113,7 @@ describe("the in-plot note is unitNote", () => {
     );
 
     const withNote = files.filter((text) => /\bNoteProps\b/u.test(text));
+
     expect(withNote.length).toBeGreaterThan(40);
 
     // No chart restates the declaration by hand.

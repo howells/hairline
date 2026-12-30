@@ -45,12 +45,14 @@ describe.each([
 ] as const)("%s notes", (_name, render, kind) => {
   it("draws nothing extra without notes", () => {
     const html = render({});
+
     expect(html).not.toContain("Price change");
     expect(html).not.toContain("<ol");
   });
 
   it("wide: each note's words sit on the chart, with no list under it", () => {
     const html = render({ notes });
+
     expect(html).toContain("Price change");
     expect(html).toContain("Orders dip");
     expect(html).toContain("Showroom opens");
@@ -59,10 +61,13 @@ describe.each([
 
   it("narrow: numbered discs on the chart and the words listed under it", () => {
     const html = render({ ...narrow, notes });
+
     expect(html).toContain("<ol");
     expect(html.match(/<li[ >]/gu)).toHaveLength(2);
     // The words are in the list, not drawn in the svg.
+
     const svg = /<svg[\s\S]*<\/svg>/u.exec(html)?.[0] ?? "";
+
     expect(svg).not.toContain(">Price change</text>");
     expect(svg).toContain(">1</text>");
     expect(svg).toContain(">2</text>");
@@ -70,6 +75,7 @@ describe.each([
 
   it("the data table gains a Note column carrying the words", () => {
     const html = render({ notes });
+
     expect(html).toContain("<th");
     expect(html).toContain(">Note<");
     expect(html).toContain("Price change. Orders dip");
@@ -81,6 +87,7 @@ describe.each([
 
   it("the aria description lists the notes", () => {
     const html = render({ notes });
+
     expect(html).toContain("Notes: Price change. Orders dip, on");
   });
 
@@ -114,6 +121,7 @@ describe("the paper halo", () => {
   it("is on every label by default, so lines stop short of the text", () => {
     const html = line({});
     const labels = html.match(/<text[^>]*>/gu) ?? [];
+
     expect(labels.length).toBeGreaterThan(5);
     expect(labels.every((t) => t.includes("t-halo"))).toBe(true);
   });
@@ -121,6 +129,7 @@ describe("the paper halo", () => {
   it("is a 5px paper stroke painted first: a 2.5px gap round every glyph", () => {
     const css = readFileSync("src/system/hairline.css", "utf-8");
     const rule = /@utility t-halo \{(?<body>[^}]*)\}/u.exec(css)?.groups?.body;
+
     expect(rule).toContain("paint-order: stroke");
     expect(rule).toContain("stroke: var(--hl-paper)");
     expect(rule).toContain("stroke-width: 5px");

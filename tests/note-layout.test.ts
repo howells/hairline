@@ -27,6 +27,7 @@ describe("note placement", () => {
 
   it("goes above a point on a flat stretch with room over it", () => {
     const [note] = placeNotes([{ label: "Flat", x: 60, y: 150 }], room);
+
     expect(note.side).toBe("above");
     expect(note.anchor).toBe("start");
   });
@@ -42,6 +43,7 @@ describe("note placement", () => {
 
   it("stays inside the plot", () => {
     const [note] = placeNotes([{ label: "Edge", x: 395, y: 8 }], room);
+
     expect(note.side).toBe("below");
   });
 
@@ -73,12 +75,14 @@ describe("note placement", () => {
 describe("numbered discs", () => {
   it("puts a disc clear of the line, above when both sides are free", () => {
     const [disc] = placeDiscs([{ label: "a", x: 60, y: 150 }], room);
+
     expect(disc.cy).toBeLessThan(150);
     expect(150 - disc.cy).toBeGreaterThan(DISC_R);
   });
 
   it("flips a disc below when above is off the plot", () => {
     const [disc] = placeDiscs([{ label: "a", x: 60, y: 6 }], room);
+
     expect(disc.cy).toBeGreaterThan(6);
   });
 

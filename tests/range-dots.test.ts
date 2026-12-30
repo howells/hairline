@@ -24,6 +24,7 @@ const count = (html: string, pattern: RegExp) =>
 describe("error bars", () => {
   it("draws a dot, a whisker and two caps for each row, labelled with its margin", () => {
     const html = render();
+
     expect(count(html, /<circle/gu)).toBe(4);
     expect(html).toContain(">42 ± 4<");
     expect(html).toContain(">31 ± 9<");
@@ -34,6 +35,7 @@ describe("error bars", () => {
   it("draws rows too wide to rank as open dots in a quieter tone", () => {
     const html = render({ wide: 15 });
     // Stone (22) and Flooring (18) are wide; Paint (8) and Lopsided (15) rank
+
     expect(count(html, /class="[^"]*fill-hero/gu)).toBe(2);
     expect(count(html, /class="fill-paper[^"]*stroke-l3/gu)).toBe(2);
     expect(html).toContain("Too wide to rank");
@@ -42,6 +44,7 @@ describe("error bars", () => {
 
   it("without a threshold every row ranks", () => {
     const html = render();
+
     expect(count(html, /class="[^"]*fill-hero/gu)).toBe(4);
     expect(html).not.toContain("Too wide to rank");
   });
@@ -57,6 +60,7 @@ describe("error bars", () => {
 
   it("lists every row in the data table, with the coverage named", () => {
     const html = render({ coverage: 0.9 });
+
     expect(html).toContain("Low, 90% interval");
     expect(html).toContain("<td>Stone</td>");
     expect(html).toMatch(/<desc[^>]*>[^<]*a 90% interval/u);
@@ -64,6 +68,7 @@ describe("error bars", () => {
 
   it("is registered, and its schema checks the interval holds the estimate", () => {
     const chart = charts["range-dots"];
+
     expect(chart.validate({ data }).ok).toBe(true);
 
     const bad = chart.validate({

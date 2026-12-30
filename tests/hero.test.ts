@@ -35,6 +35,7 @@ describe("PlumbScatter hero and context", () => {
     const list = circles(scatter({ hero: ["Alder", "Elm"] }));
     const hero = list.flatMap((c, i) => (c.includes("fill-hero") ? [i] : []));
     const context = list.flatMap((c, i) => (c.includes("fill-l4") ? [i] : []));
+
     expect(hero).toHaveLength(2);
     expect(context).toHaveLength(2);
     expect(Math.min(...hero)).toBeGreaterThan(Math.max(...context));
@@ -53,6 +54,7 @@ describe("PlumbScatter hero and context", () => {
   it("grey is a pale solid tone, opacity is the ink at low opacity", () => {
     const grey = circles(scatter({ hero: ["Alder"] }));
     const opacity = circles(scatter({ context: "opacity", hero: ["Alder"] }));
+
     expect(grey.filter((c) => c === "pop fill-l4")).toHaveLength(3);
     expect(opacity.filter((c) => c === "pop fill-ink opacity-35")).toHaveLength(
       3
@@ -64,7 +66,9 @@ describe("PlumbScatter hero and context", () => {
     expect(
       circles(scatter({ hero: [] })).some((c) => c.includes("fill-hero"))
     ).toBe(false);
+
     const list = circles(scatter({}));
+
     expect(list.filter((c) => c.includes("fill-hero"))).toHaveLength(1);
   });
 
@@ -94,6 +98,7 @@ describe("PlumbScatter hero and context", () => {
 
   it("without heroLabel there is no leader, and the hero is named as before", () => {
     const html = scatter({ hero: ["Alder"] });
+
     expect(html).not.toContain('class="stroke-rule"');
     expect(html).toContain(">Alder · 30<");
   });
@@ -146,6 +151,7 @@ describe("HairlineLine hero and context", () => {
   it("draws several heroes in ink on a paper ring, above the rest", () => {
     const list = circles(line({ hero: ["2024-03-05", "2024-03-07"] }));
     const hero = list.flatMap((c, i) => (c.includes("fill-hero") ? [i] : []));
+
     expect(hero).toHaveLength(2);
     expect(hero.at(0)).toBeGreaterThan(list.length - 3);
     expect(list[hero[0]]).toContain("stroke-paper");
@@ -153,7 +159,9 @@ describe("HairlineLine hero and context", () => {
 
   it("context sets the line and the dots", () => {
     expect(line({})).toContain("stroke-l4");
+
     const html = line({ context: "opacity" });
+
     expect(html).toContain("stroke-ink opacity-35");
     expect(html).toContain("fill-ink opacity-35");
     expect(html).not.toContain("stroke-l4");
@@ -196,13 +204,16 @@ const strip = (props: Partial<ComponentProps<typeof JitterStrip>>) =>
 describe("JitterStrip hero and context", () => {
   it("draws every named record solid, in every group", () => {
     const html = strip({ hero: ["Ada", "Bo"] });
+
     expect(html.match(/class="fill-hero stroke-paper"/gu)).toHaveLength(4);
     expect(html).toContain("Paint, 3 records, median 40%, Ada 12%, Bo 75%");
   });
 
   it("grey rings are l4; opacity rings are the ink at low opacity", () => {
     expect(strip({ hero: ["Bo"] })).toContain("stroke-l4");
+
     const html = strip({ context: "opacity", hero: ["Bo"] });
+
     expect(html).toContain("stroke-ink opacity-35");
     expect(html).not.toContain("stroke-l4");
   });

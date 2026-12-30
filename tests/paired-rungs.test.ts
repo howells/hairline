@@ -26,6 +26,7 @@ const svgHeight = (html: string) =>
 describe("PairedRungs at a given width", () => {
   it("stands the categories as columns where they fit", () => {
     const html = render({ height: 360, width: 860 });
+
     expect(svgHeight(html)).toBe(360);
     // Columns grow up from the floor; rows grow along a track.
     expect(html).not.toContain('height="5"');
@@ -34,6 +35,7 @@ describe("PairedRungs at a given width", () => {
   it("lays them out as rows, one line of values each, when columns would crowd", () => {
     const html = render({ height: 360, width: 340 });
     // One hatched bar of the earlier period per row, all six.
+
     expect(html.match(/height="5"/gu) ?? []).toHaveLength(data.length);
     // The chart grows to hold its rows rather than keeping the column height.
     expect(svgHeight(html)).toBeGreaterThan(360);

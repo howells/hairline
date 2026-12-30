@@ -76,7 +76,9 @@ describe("references on every typed chart", () => {
 
     // B and C clear it (at or above 20); A falls short
     expect(html).toContain("fill-l5");
+
     const plain = render(createElement(RungBars, { data: bars, ...sized }));
+
     expect(count(html, /fill-hero/gu)).toBeGreaterThan(
       count(plain, /fill-hero/gu)
     );
@@ -177,6 +179,7 @@ describe("references on every typed chart", () => {
 
     const xOf = (pattern: RegExp) => Number(pattern.exec(html)?.groups?.x);
     const name = xOf(/x="(?<x>[\d.]+)"[^>]*>Target 10</u);
+
     expect(name).toBeGreaterThan(xOf(/x="(?<x>[\d.]+)"[^>]*>C</u));
     expect(name).toBeLessThan(xOf(/x="(?<x>[\d.]+)"[^>]*>D</u));
   });
@@ -251,6 +254,7 @@ describe("intervals and forecast", () => {
   it("names each band by its coverage in words, and draws solid ramp tones", () => {
     for (const Chart of [HairlineArea, HairlineLine]) {
       const html = drawn(Chart);
+
       expect(html).toContain("9 in 10 outcomes");
       expect(html).toContain(">Half<");
       expect(html).toContain("fill-l6");
@@ -275,16 +279,19 @@ describe("intervals and forecast", () => {
   it("draws the forecast dashed after a Forecast rule", () => {
     for (const Chart of [HairlineArea, HairlineLine]) {
       const html = drawn(Chart);
+
       expect(html).toContain(">Forecast<");
       expect(count(html, /dash-rule/gu)).toBe(1);
     }
 
     const plain = render(createElement(HairlineArea, { data: days, ...sized }));
+
     expect(plain).not.toContain("Forecast");
   });
 
   it("lists the bands and the basis in the data table and the description", () => {
     const html = drawn(HairlineArea);
+
     expect(html).toContain("Half, low");
     expect(html).toContain("9 in 10 outcomes, high");
     expect(html).toContain(">Forecast</td>");
@@ -352,12 +359,14 @@ describe("a band's name", () => {
   it("sits at the end of the band the series is farther from", () => {
     const highAtStart = plateOf([19, 18, 17, 16, 15, 14, 14, 15, 16, 17]);
     const lowAtStart = plateOf([14, 15, 16, 17, 18, 19, 19, 18, 17, 16]);
+
     expect(highAtStart.left).toBeLessThan(195);
     expect(lowAtStart.left).toBeGreaterThan(195);
   });
 
   it("stays out of the series: below it when the line rides the top", () => {
     const { top } = plateOf([19, 19, 19, 19, 19, 19, 19, 19, 19, 19]);
+
     expect(top).toBeGreaterThan(180);
   });
 });
@@ -383,6 +392,7 @@ describe("references and intervals beside the daily charts' other props", () => 
     "draw with the value axis %s",
     (valueAxis) => {
       const html = render(createElement(HairlineLine, { ...marks, valueAxis }));
+
       expect(html).toContain("Target 15");
       expect(html).toContain(">Half<");
     }
@@ -390,6 +400,7 @@ describe("references and intervals beside the daily charts' other props", () => 
 
   it("keep the coverage names inside the plot, on plates", () => {
     const html = render(createElement(HairlineLine, marks));
+
     expect(html).toMatch(/fill-paper[^>]*><\/rect><text[^>]*>Half</u);
   });
 

@@ -57,6 +57,7 @@ describe("the props table is generated from the schema", () => {
   it("has a row for every property the schema declares", () => {
     for (const chart of registry) {
       const names = propsOf(chart.schema).map((row) => row.name);
+
       expect(names.toSorted()).toStrictEqual(declared(chart.schema).toSorted());
     }
   });
@@ -64,6 +65,7 @@ describe("the props table is generated from the schema", () => {
   it("writes types from the schema, nested data included", () => {
     const rows = propsOf(chartFor("rung-bars").schema);
     const byName = (name: string) => rows.find((row) => row.name === name);
+
     expect(byName("data")).toMatchObject({
       required: true,
       type: "{ label: string; value: number | null; detail?: string; id?: string }[]",
@@ -147,6 +149,7 @@ const load = async () => {
 describe("the docs site has a page for every chart", () => {
   it("one page per registry kind, under /charts, in registry order", async () => {
     const entries = await load();
+
     expect(chartPages.prefix).toBe("charts");
     expect(entries.map((entry) => entry.slug)).toStrictEqual(kinds);
 
@@ -160,11 +163,14 @@ describe("the docs site has a page for every chart", () => {
     const chart = chartFor(kind);
     const entries = await load();
     const entry = entries.find((e) => e.slug === kind);
+
     expect(entry?.data).toMatchObject({
       description: chart.whenToUse,
       title: chart.component,
     });
+
     const body = chartBody(chart);
+
     expect(body).toContain(prose(chart.whenNotToUse));
     expect(body).toContain(prose(chart.dataShape));
   });
@@ -172,12 +178,14 @@ describe("the docs site has a page for every chart", () => {
   it.each(kinds)("%s: live example, code, props and JSON Schema", (kind) => {
     const chart = chartFor(kind);
     const body = chartBody(chart);
+
     expect(body).toContain(`<ChartExample kind="${kind}" />`);
     expect(body).toContain(
       `import { ${chart.component} } from "@howells/hairline/${kind}";`
     );
     expect(body).toContain(`getChart("${kind}").validate(payload)`);
     // The props: every declared property, from the generated rows.
+
     const props = /<Props rows=\{(?<rows>.*)\} \/>/u.exec(body)?.groups?.rows;
 
     const rows = z
@@ -297,6 +305,7 @@ describe("the gallery carries no prose and no docs", () => {
     const main = html.slice(0, html.indexOf("</main>"));
     // The (i) popovers are the existing per-chart notes; the grid adds none.
     const outside = main.replaceAll(/<div[^>]*popover[\s\S]*?<\/div>/gu, "");
+
     expect(outside).not.toMatch(/<h[1-6][\s>]/u);
     expect(outside).not.toMatch(/<p[\s>]/u);
   });

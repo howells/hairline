@@ -54,6 +54,7 @@ describe("a consumer renders Slope through the registry", () => {
     const checked = chart.validate({ labels, rows, ...sized });
     const html = checked.ok ? render(checked.value) : "";
     const svg = /<svg[^>]*>/u.exec(html)?.[0] ?? "";
+
     expect(svg).toContain('width="560"');
     expect(svg).toContain('height="320"');
     expect(html).toContain("</svg>");
@@ -64,6 +65,7 @@ describe("a consumer renders Slope through the registry", () => {
 
   it("renders only the plot, with no figure or caption around it", () => {
     const html = render({ labels, rows, ...sized });
+
     expect(html).not.toContain("<figure");
     expect(html).not.toContain("figcaption");
   });
@@ -76,6 +78,7 @@ describe("a consumer renders Slope through the registry", () => {
     });
 
     const issues = bad.ok ? [] : bad.issues;
+
     expect(issues.map((i) => i.pointer).toSorted()).toStrictEqual([
       "",
       "rows[0].from",
@@ -103,6 +106,7 @@ describe("a consumer renders Slope through the registry", () => {
   it("missing rows never renders demo data", () => {
     // @ts-expect-error -- a JavaScript caller can leave rows out
     const html = render({ labels, ...sized });
+
     expect(html).not.toContain("Jan 2023");
     expect(html).not.toContain("g/kWh");
   });
@@ -111,6 +115,7 @@ describe("a consumer renders Slope through the registry", () => {
 describe("the registry", () => {
   it("lists slope with its job, shape, limits and guidance", () => {
     const entry = getChart("slope");
+
     expect(entry.jobs[0]).toBe("change-over-time");
     expect(entry.component).toBe("Slope");
     expect(
@@ -178,6 +183,7 @@ describe("formatters are data", () => {
 
   it("a function, from TypeScript", () => {
     const html = render({ format: (v) => `${v} g`, labels, rows, ...sized });
+
     expect(html).toContain(">280 g<");
   });
 
@@ -244,6 +250,7 @@ describe("emphasis", () => {
   it("follows its key when the rows are reordered", () => {
     const first = emphasised(rows);
     const reversed = emphasised(rows.toReversed());
+
     expect(heroMarks(first)).toBe(heroMarks(reversed));
     expect([heroText(first), heroText(reversed)]).toStrictEqual([true, true]);
   });
@@ -286,6 +293,7 @@ describe("degenerate data", () => {
     (_name, data) => {
       for (const size of [sized, { initialWidth: 560 }]) {
         const html = render({ labels, rows: data, ...size });
+
         expect(html).toContain("<svg");
         expect(html).toContain("</svg>");
         expect(html).not.toContain("NaN");
@@ -296,6 +304,7 @@ describe("degenerate data", () => {
 
   it("a row that is not a finite number is skipped", () => {
     const html = render({ labels, rows: cases.nan, ...sized });
+
     expect(html).toContain(">y");
     expect(html).not.toContain("x ");
   });
@@ -328,6 +337,7 @@ describe("sizing", () => {
 
   it("a responsive chart draws at initialWidth before it has measured", () => {
     const html = render({ initialWidth: 600, labels, rows });
+
     expect(html).toContain('width="600"');
   });
 

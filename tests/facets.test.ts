@@ -81,6 +81,7 @@ describe("the facet grid takes its columns from the width", () => {
 describe("the scale is shared by default", () => {
   it("gives every panel the one domain spanning them all", () => {
     const domains = facetDomains(panels, "shared");
+
     expect(new Set(domains.map((d) => d.join(",")))).toHaveProperty("size", 1);
     expect(domains[0][0]).toBeLessThanOrEqual(4);
     expect(domains[0][1]).toBeGreaterThanOrEqual(100);
@@ -92,6 +93,7 @@ describe("the scale is shared by default", () => {
 
   it("says so when freed, and only then", () => {
     const note = "Each panel on its own scale";
+
     expect(scaled("free")).toContain(note);
     expect(scaled("shared")).not.toContain(note);
   });
@@ -140,6 +142,7 @@ describe("one hero, the rest on the ramp", () => {
       panels: [...panels, ...panels],
       width: 520,
     });
+
     expect(seen.map((s) => s.axis)).toStrictEqual([
       "left",
       "none",
@@ -163,6 +166,7 @@ describe("one hero, the rest on the ramp", () => {
       panels,
       width: 520,
     });
+
     expect(axes).toStrictEqual(["none", "none", "none"]);
   });
 });
@@ -196,6 +200,7 @@ const line = (props: Partial<ComponentProps<typeof HairlineLine>>) =>
 describe("a shared domain is really shared by the charts", () => {
   it("HairlineArea draws one gridline set whatever its data", () => {
     const a = area({ data: big, domain });
+
     expect(gridYs(a).length).toBeGreaterThan(1);
     expect(gridYs(area({ data: small, domain }))).toStrictEqual(gridYs(a));
   });
@@ -226,12 +231,14 @@ const gridWidth = (html: string) => {
 describe("a panel after the first drops the axis values and the hero", () => {
   it("valueAxis none keeps the area's gridlines and drops their values", () => {
     const without = area({ domain, valueAxis: "none" });
+
     expect(gridYs(without)).toStrictEqual(gridYs(area({ domain })));
     expect(labels(without)).toBeLessThan(labels(area({ domain })));
   });
 
   it("valueAxis none keeps the line's gridlines and drops their values", () => {
     const without = line({ domain, valueAxis: "none" });
+
     expect(gridYs(without)).toStrictEqual(gridYs(line({ domain })));
     expect(labels(without)).toBeLessThan(labels(line({ domain })));
   });
@@ -272,6 +279,7 @@ describe("RungBars takes the shared max", () => {
 
   it("stands an equal value at an equal height whatever stands beside it", () => {
     const beside = [...lone, { label: "b", value: 10 }];
+
     expect(rungTop(beside, 40)).toBe(rungTop(lone, 40));
   });
 

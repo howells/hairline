@@ -85,6 +85,7 @@ describe("the arrow plot", () => {
   it("draws a rise as an ink head and a fall as a quiet one", () => {
     const html = arrows();
     // North's head, and the key's.
+
     expect(count(html, /<path class="fill-hero" d="M/gu)).toBe(2);
     expect(count(html, /<path class="fill-l3" d="M/gu)).toBe(1);
   });
@@ -93,12 +94,14 @@ describe("the arrow plot", () => {
     const html = arrows();
     // East has no change: one hollow ring and one dot, and no head beside
     // North's, South's and the key's.
+
     expect(count(html, /<circle[^>]*fill-paper/gu)).toBe(1);
     expect(count(html, /<path class="fill-/gu)).toBe(3);
   });
 
   it("sets the value at the head, on the outer side", () => {
     const html = arrows();
+
     expect(found(html, "10").anchor).toBe("start");
     expect(found(html, "3").anchor).toBe("end");
   });
@@ -121,6 +124,7 @@ describe("the arrow plot", () => {
 
   it("names every row in the label and the data table", () => {
     const html = arrows({ format: (v: number) => `${v} pts` });
+
     expect(html).toContain("North: 4 pts to 10 pts");
     expect(html).toContain("<caption>Before and after</caption>");
     expect(count(html, /<tr>/gu)).toBe(4);
@@ -130,6 +134,7 @@ describe("the arrow plot", () => {
 describe("the bullet", () => {
   it("draws one measure bar and one target tick a row, with its words", () => {
     const html = bullets();
+
     expect(count(html, /class="grow-x fill-hero"/gu)).toBe(4);
     expect(html).toContain(">820 of 1,000 orders<");
     expect(html).toContain(">3,100 of 3,000 members<");
@@ -157,6 +162,7 @@ describe("the bullet", () => {
 
   it("lists value, target and ranges in the data table", () => {
     const html = bullets();
+
     expect(html).toContain('<th scope="col">Ranges, to</th>');
     expect(html).toContain("600, 850, 1,000");
   });
@@ -165,12 +171,14 @@ describe("the bullet", () => {
 describe("the pyramid", () => {
   it("hatches the left side and fills the right in ink", () => {
     const html = pyramid();
+
     expect(count(html, /<path[^>]*fill="url\(#/gu)).toBe(6);
     expect(count(html, /<path class="grow-x fill-hero"/gu)).toBe(6);
   });
 
   it("names the sides under the bars and the bands between them", () => {
     const html = pyramid();
+
     expect(html).toContain(">Homes<");
     expect(html).toContain(">Workplaces<");
     expect(html).toContain(">25–34<");
@@ -208,12 +216,15 @@ describe("the ridgeline drawn back to front", () => {
 
     expect(crests).toHaveLength(6);
     // Each crest starts on its baseline, lower down the page than the last.
+
     const ys = crests.map((d) => Number(/,(?<y>[\d.]+)/u.exec(d)?.groups?.y));
+
     expect(ys).toStrictEqual(ys.toSorted((a, b) => a - b));
   });
 
   it("draws the hero in ink over a quiet tint, and no hatching", () => {
     const html = ridges({ highlight: "1970s" });
+
     expect(count(html, /fill-l5/gu)).toBe(1);
     expect(count(html, /stroke-hero/gu)).toBeGreaterThan(0);
     expect(html).not.toContain("<pattern");
@@ -221,6 +232,7 @@ describe("the ridgeline drawn back to front", () => {
 
   it("puts a quiet crisp baseline under every other row", () => {
     const ys = baselines(ridges({ highlight: "1970s" }));
+
     expect(ys).toHaveLength(5);
     expect(ys.every((y) => y % 1 === 0.5)).toBe(true);
   });

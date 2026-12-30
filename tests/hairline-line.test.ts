@@ -61,6 +61,7 @@ describe("a consumer renders HairlineLine through the registry", () => {
     const checked = chart.validate({ data: week, ...sized });
     const html = checked.ok ? render(checked.value) : "";
     const svg = /<svg[^>]*>/u.exec(html)?.[0] ?? "";
+
     expect(svg).toContain('width="480"');
     expect(svg).toContain('height="320"');
     expect(html).toContain("</svg>");
@@ -91,6 +92,7 @@ describe("a consumer renders HairlineLine through the registry", () => {
   it("missing data never renders demo data", () => {
     // @ts-expect-error -- a JavaScript caller can leave data out
     const html = render({ height: 300, width: 400 });
+
     expect(dots(html)).toBe(0);
     expect(html).not.toContain("Sep");
   });
@@ -99,6 +101,7 @@ describe("a consumer renders HairlineLine through the registry", () => {
 describe("the registry", () => {
   it("lists hairline-line with its job, shape, limits and guidance", () => {
     const entry = getChart("hairline-line");
+
     expect(entry.jobs[0]).toBe("change-over-time");
     expect(entry.component).toBe("HairlineLine");
     expect(
@@ -213,6 +216,7 @@ describe("hero", () => {
 
   it("a key that names no live reading emphasises none", () => {
     const gappy = [...week.slice(0, 2), { date: "2024-03-06", value: null }];
+
     expect(hero({ data: gappy, hero: ["2024-03-06"] })).toBe("none");
   });
 
@@ -272,6 +276,7 @@ describe("degenerate data", () => {
     (_name, data) => {
       for (const size of [sized, { initialWidth: 480 }]) {
         const html = render({ data, ...size });
+
         expect(html).toContain("<svg");
         expect(html).toContain("</svg>");
         expect(html).not.toContain("NaN");
@@ -313,12 +318,14 @@ describe("value-axis labels", () => {
   it("are distinct when a narrow range meets the default integer format", () => {
     const narrow = week.map((d, i) => ({ ...d, value: 7.2 + i * 0.2 }));
     const labels = axisLabels(render({ data: narrow, ...sized }));
+
     expect(labels.length).toBeGreaterThan(2);
     expect(new Set(labels).size).toBe(labels.length);
   });
 
   it("stay whole numbers over a wide range, as before", () => {
     const labels = axisLabels(render({ data: week, ...sized }));
+
     expect(labels.every((label) => /^\d+$/u.test(label))).toBe(true);
   });
 
@@ -355,6 +362,7 @@ describe("sizing", () => {
 
   it("a responsive chart draws at initialWidth before it has measured", () => {
     const html = render({ data: week, initialWidth: 600 });
+
     expect(html).toContain('width="600"');
     expect(html).toContain("</svg>");
   });

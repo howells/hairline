@@ -32,12 +32,14 @@ describe("AggregateSankey node totals", () => {
   it("prints each node's total by default", () => {
     // Searching's ribbons sum to 61.3; Ordered's to 49.4.
     const html = render({});
+
     expect(html).toContain("61.3%");
     expect(html).toContain("49.4%");
   });
 
   it("leaves the totals out, names kept, when totals is false", () => {
     const html = render({ totals: false });
+
     expect(html).not.toContain("61.3%");
     expect(html).not.toContain("49.4%");
 

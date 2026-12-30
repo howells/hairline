@@ -84,6 +84,7 @@ describe("hydration", () => {
       hydrateRoot(root, createElement(RungBars, props));
       await Promise.resolve();
     });
+
     expect(root.innerHTML).toBe(html);
   });
 });

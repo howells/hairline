@@ -65,6 +65,7 @@ describe("placeTip: where the tip stands", () => {
 
   it("takes its preferred side, a gap off the mark, centred on it", () => {
     const placed = placeTip({ at: { x: 100, y: 150 }, bounds, tip });
+
     expect(placed).toStrictEqual({ left: 112, side: "right", top: 110 });
   });
 
@@ -77,12 +78,14 @@ describe("placeTip: where the tip stands", () => {
 
   it("stands beside a wide mark, not on it", () => {
     const placed = placeTip({ at: { x: 100, y: 150 }, bounds, clear: 30, tip });
+
     expect(placed.left).toBe(142);
   });
 
   it("never leaves the chart, even when it fits neither side", () => {
     const wide = { h: 400, w: 360 };
     const placed = placeTip({ at: { x: 200, y: 20 }, bounds, tip: wide });
+
     expect(placed.left).toBeGreaterThanOrEqual(4);
     expect(placed.left + wide.w).toBeLessThanOrEqual(bounds.w - 4);
     expect(placed.top).toBeGreaterThanOrEqual(4);
@@ -97,16 +100,19 @@ describe("placeTip: where the tip stands", () => {
     });
 
     const covers = placed.top <= 160 && placed.top + tip.h >= 140;
+
     expect(covers).toBe(false);
   });
 
   it("a column's tip stands above it, centred, when there is room", () => {
     const placed = placeTip({ above: 28, at: { x: 100, y: 200 }, bounds, tip });
+
     expect(placed).toStrictEqual({ left: 40, side: "right", top: 92 });
   });
 
   it("with no room above a column, it stands beside it", () => {
     const placed = placeTip({ above: 28, at: { x: 100, y: 60 }, bounds, tip });
+
     expect(placed.left).toBe(112);
   });
 
@@ -124,9 +130,11 @@ describe("placeTip: where the tip stands", () => {
 
   it("with no room below, it stands above; with room for neither, beside", () => {
     const low = { x: 100, y: 260 };
+
     expect(placeTip({ above: 12, at: low, below: 12, bounds, tip }).top).toBe(
       168
     );
+
     const squat = { h: 150, w: 400 };
 
     const placed = placeTip({
@@ -152,6 +160,7 @@ describe("placeTip: where the tip stands", () => {
       bounds,
       tip,
     });
+
     expect(asked).toStrictEqual([[168, 288]]);
   });
 
@@ -180,6 +189,7 @@ describe("placeTip: where the tip stands", () => {
     });
 
     const covers = placed.top < 200 && placed.top + tip.h > 100;
+
     expect(covers).toBe(false);
   });
 
@@ -202,11 +212,13 @@ describe("placeClear: a tip keeps off the words a chart prints", () => {
 
   it("stands where placeTip puts it when that covers nothing", () => {
     const far = { bottom: 20, left: 0, right: 400, top: 0 };
+
     expect(placeClear(over, [far])).toStrictEqual(placeTip(over));
   });
 
   it("steps to the side of the mark rather than cover a label", () => {
     const label = { bottom: 130, left: 60, right: 100, top: 118 };
+
     expect(placeClear(over, [label])).toStrictEqual({
       left: 112,
       side: "right",
@@ -216,6 +228,7 @@ describe("placeClear: a tip keeps off the words a chart prints", () => {
 
   it("stays put when words stand on every side", () => {
     const wall = { bottom: 300, left: 0, right: 400, top: 0 };
+
     expect(placeClear(over, [wall])).toStrictEqual(placeTip(over));
   });
 });

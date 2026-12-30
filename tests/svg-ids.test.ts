@@ -83,6 +83,7 @@ describe("charts sharing a page", () => {
     const all = ids(root());
     // Three drawn bar charts, two textures each; the responsive charts have
     // no width on the server yet and add theirs once measured.
+
     expect(all.length).toBeGreaterThanOrEqual(6);
     expect(duplicates(all)).toStrictEqual([]);
   });
@@ -90,6 +91,7 @@ describe("charts sharing a page", () => {
   it("every texture or clip reference resolves to an id on the page", () => {
     const html = root();
     const own = new Set(ids(html));
+
     expect(references(html).length).toBeGreaterThanOrEqual(6);
     expect(references(html).filter((r) => !own.has(r))).toStrictEqual([]);
   });
@@ -102,6 +104,7 @@ describe("charts sharing a page", () => {
 
   it("without a prefix two roots collide, the prefix is what separates them", () => {
     const a = new Set(ids(root()));
+
     expect(ids(root()).some((id) => a.has(id))).toBe(true);
   });
 
@@ -111,6 +114,7 @@ describe("charts sharing a page", () => {
     );
 
     const all = ids(html);
+
     expect(all.length).toBeGreaterThan(0);
     expect(all.every((id) => id.startsWith("slide-7-"))).toBe(true);
   });

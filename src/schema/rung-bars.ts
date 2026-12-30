@@ -136,7 +136,7 @@ export const rungBarsSchema = z
       props.emphasis === null ||
       props.data.some((d) => keyOf(d) === props.emphasis),
     {
-      message: "emphasis names no bar: it must equal a datum's id or label",
+      error: "emphasis names no bar: it must equal a datum's id or label",
       path: ["emphasis"],
     }
   );

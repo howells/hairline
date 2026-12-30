@@ -88,7 +88,9 @@ describe("every ribbon is one gradient of the ink, dark at the source", () => {
   it("sankey: one per flow, running left to right, each painted by a ribbon", () => {
     const host = markup(renderToString(sankey()));
     const list = gradients(host);
+
     expect(list).toHaveLength(sankeyData.flows.length);
+
     checkAll(list);
 
     for (const g of list) {
@@ -119,7 +121,9 @@ describe("every ribbon is one gradient of the ink, dark at the source", () => {
     );
 
     const list = gradients(host);
+
     expect(list.length).toBeGreaterThan(1);
+
     checkAll(list);
 
     for (const g of list) {
@@ -154,8 +158,11 @@ describe("every ribbon is one gradient of the ink, dark at the source", () => {
 
     const list = gradients(host);
     const pairs = chord()(sharedWorkDemo.matrix).length;
+
     expect(list).toHaveLength(pairs);
+
     checkAll(list);
+
     expect(new Set(painted(host)).size).toBe(pairs);
 
     // The first five groups are the kinds of goods: every chord starts at one.
@@ -180,6 +187,7 @@ describe("gradient ids are unique per chart instance", () => {
     );
 
     const ids = idsOf(host);
+
     expect(ids.length).toBeGreaterThan(0);
     expect(new Set(ids).size).toBe(ids.length);
   });
@@ -196,6 +204,7 @@ describe("gradient ids are unique per chart instance", () => {
     );
 
     const ids = idsOf(host);
+
     expect(new Set(ids).size).toBe(ids.length);
   });
 
@@ -205,6 +214,7 @@ describe("gradient ids are unique per chart instance", () => {
     );
 
     const own = new Set(idsOf(host));
+
     expect(painted(host).every((id) => own.has(id))).toBe(true);
   });
 });

@@ -68,6 +68,7 @@ describe("one chart's bundle, minified and gzipped", () => {
     "%s stays inside its budget",
     async (name, budget) => {
       const bytes = await gzipped(name);
+
       expect(bytes).toBeLessThanOrEqual(budget * 1000);
     },
     60_000

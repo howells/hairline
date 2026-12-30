@@ -20,6 +20,7 @@ describe("figures between periods", () => {
     for (const [i, v] of path.entries()) {
       const k = Math.min(STATION.length - 2, Math.floor(i / 100));
       const pair = [STATION[k], STATION[k + 1]];
+
       expect(v).toBeGreaterThanOrEqual(Math.min(...pair) - 1e-9);
       expect(v).toBeLessThanOrEqual(Math.max(...pair) + 1e-9);
     }
@@ -28,6 +29,7 @@ describe("figures between periods", () => {
   it("never change speed at once", () => {
     const steps = path.slice(1).map((v, i) => v - path[i]);
     const jolts = steps.slice(1).map((d, i) => Math.abs(d - steps[i]));
+
     expect(Math.max(...jolts)).toBeLessThan(0.06);
   });
 });

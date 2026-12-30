@@ -149,6 +149,7 @@ describe("the key draws a real record, never an invented one", () => {
     );
 
     const [largest] = flagged.toSorted((a, b) => b.value - a.value);
+
     expect(words(keys.bubble)).toContain(
       `${largest.category}, ${largest.year}`
     );
@@ -157,12 +158,14 @@ describe("the key draws a real record, never an invented one", () => {
   it("the flare's is the strongest flagged flare, its minutes and class as recorded", () => {
     const flagged = radialPatchworkDemo.filter((d) => d.flagged === true);
     const [strongest] = flagged.toSorted((a, b) => b.size - a.size);
+
     expect(keys.flare).toContain(`${strongest.minutes} minutes`);
     expect(keys.flare).toContain(`Peak ${strongest.label}`);
   });
 
   it("the year's is its warmest month", () => {
     const warmest = Math.max(...signupMonthsDemo.map((d) => d.value));
+
     expect(keys.year).toContain(`${warmest.toFixed(1)} °C`);
   });
 });
@@ -172,6 +175,7 @@ describe("the key fits a 390px phone", () => {
     "every label of the %s key ends inside the svg",
     (_kind, html) => {
       const ends = labels(html).map((l) => l.x + sansWidth(l.words, 11));
+
       expect(Math.max(...ends)).toBeLessThanOrEqual(PHONE);
     }
   );
@@ -249,12 +253,14 @@ describe("the flare key zooms to the flare", () => {
   it("fills the box, however small the flare is beside the biggest", () => {
     const { dial, span } = zoomFlare(box, flare, 100);
     const wide = box.size;
+
     expect(dial.R).toBeGreaterThan(wide / 2);
     expect(span.reach - dial.r0).toBeGreaterThan(wide / 4);
   });
 
   it("keeps the flare's own angles and its reach as a share of the dial", () => {
     const { dial, span } = zoomFlare(box, flare, 100);
+
     expect(span.a0).toBeCloseTo(14.33 * 15);
     expect((span.reach - dial.r0) / (dial.R - dial.r0)).toBeCloseTo(0.02);
   });

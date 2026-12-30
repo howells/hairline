@@ -63,6 +63,7 @@ describe("a consumer renders HairlineArea through the registry", () => {
     const checked = chart.validate({ data: fortnight, ...sized });
     const html = checked.ok ? render(checked.value) : "";
     const svg = /<svg[^>]*>/u.exec(html)?.[0] ?? "";
+
     expect(svg).toContain('width="480"');
     expect(svg).toContain('height="320"');
     expect(html).toContain("</svg>");
@@ -96,6 +97,7 @@ describe("a consumer renders HairlineArea through the registry", () => {
   it("missing data never renders demo data", () => {
     // @ts-expect-error -- a JavaScript caller can leave data out
     const html = render({ height: 300, width: 400 });
+
     expect(stems(html)).toBe(0);
     expect(html).not.toContain("Jan");
   });
@@ -104,6 +106,7 @@ describe("a consumer renders HairlineArea through the registry", () => {
 describe("the registry", () => {
   it("lists hairline-area with its job, shape, limits and guidance", () => {
     const entry = getChart("hairline-area");
+
     expect(entry.jobs[0]).toBe("change-over-time");
     expect(entry.component).toBe("HairlineArea");
     expect(
@@ -286,6 +289,7 @@ describe("degenerate data", () => {
     (_name, data) => {
       for (const size of [sized, { initialWidth: 480 }]) {
         const html = render({ data, ...size });
+
         expect(html).toContain("<svg");
         expect(html).toContain("</svg>");
         expect(html).not.toContain("NaN");
@@ -319,6 +323,7 @@ describe("sizing", () => {
 
   it("a responsive chart draws at initialWidth before it has measured", () => {
     const html = render({ data: fortnight, initialWidth: 600 });
+
     expect(html).toContain('width="600"');
     expect(html).toContain("</svg>");
   });
@@ -359,6 +364,7 @@ describe("two charts on one page", () => {
 
     // Every id is unique, and the two charts each define one texture.
     const all = ids(page);
+
     expect(new Set(all).size).toBe(all.length);
     expect(all.filter((id) => id?.startsWith("desc-") !== true)).toHaveLength(
       2
@@ -379,6 +385,7 @@ const small = fortnight.map((d) => ({ ...d, value: (d.value ?? 0) / 20 }));
 describe("value-axis labels", () => {
   it("are distinct when a narrow range meets the default integer format", () => {
     const labels = axisLabels(render({ data: small, ...sized }));
+
     expect(labels.length).toBeGreaterThan(2);
     expect(new Set(labels).size).toBe(labels.length);
   });
@@ -393,6 +400,7 @@ describe("value-axis labels", () => {
 
   it("stay whole numbers over a wide range, as before", () => {
     const labels = axisLabels(render({ data: fortnight, ...sized }));
+
     expect(labels.length).toBeGreaterThan(2);
     expect(labels.every((label) => /^\d+$/u.test(label))).toBe(true);
   });

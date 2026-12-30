@@ -251,12 +251,14 @@ describe.each(kinds)("%s shares the options", (kind) => {
 
   it("draws its plot in fixed size on the server", () => {
     const html = render(kind);
+
     expect(html).toContain("<svg");
     expect(html).toContain("</svg>");
   });
 
   it("scale draws at the logical width and shows it larger through the viewBox", () => {
     const svg = tag(render(kind, { scale: 2.5 }), "svg");
+
     expect(svg).toContain('width="1200"');
     expect(svg).toContain('height="800"');
     expect(svg).toContain('viewBox="0 0 480 320"');
@@ -264,6 +266,7 @@ describe.each(kinds)("%s shares the options", (kind) => {
 
   it("fit fills the container at the chart's aspect ratio", () => {
     const svg = tag(render(kind, { fit: true }), "svg");
+
     expect(svg).toContain('width="100%"');
     expect(svg).toContain("aspect-ratio:480 / 320");
   });
@@ -289,6 +292,7 @@ describe.each(kinds)("%s shares the options", (kind) => {
 
   it("idPrefix leads every id", () => {
     const own = ids(render(kind, { idPrefix: "deck1" }));
+
     expect(own.length).toBeGreaterThan(0);
     expect(own.every((id) => id.startsWith("deck1"))).toBe(true);
     expect(ids(render(kind)).some((id) => id.startsWith("deck1"))).toBe(false);
@@ -313,15 +317,19 @@ describe.each(kinds)("%s shares the options", (kind) => {
 
   it("carries a hidden data table in the first HTML that table: true shows", () => {
     const hidden = render(kind);
+
     expect(hidden).toContain('<div class="sr-only"><table>');
     expect(hidden).toContain(`>${named[kind]}<`);
+
     const shown = tag(render(kind, { table: true }), "table");
+
     expect(shown).toContain("<table");
     expect(shown).not.toContain("sr-only");
   });
 
   it("has the table before a width is known, in responsive mode", () => {
     const html = renderToString(element(kind, {}, false));
+
     expect(html).toContain('<div class="sr-only"><table>');
     expect(html).toContain(`>${named[kind]}<`);
     expect(html).not.toContain("<svg");
@@ -335,6 +343,7 @@ describe.each(kinds)("%s shares the options", (kind) => {
   it("asking a fixed-size chart to animate starts it hidden and not ready", () => {
     for (const animate of ["scroll", "mount"] as const) {
       const html = render(kind, { animate });
+
       expect(html).toContain("is-hidden");
       expect(html).not.toContain('data-hl-ready="true"');
     }
@@ -342,12 +351,14 @@ describe.each(kinds)("%s shares the options", (kind) => {
 
   it("sets its text through the roles, so --hl-font reaches every label", () => {
     const html = render(kind, { unitNote: NOTE });
+
     expect(html).toMatch(/\bt-(?:axis|label|value)\b/u);
     expect(html).not.toMatch(/\btext-tick\b|\bfont-(?:medium|semibold)\b/u);
   });
 
   it("metrics for another face change the layout", () => {
     const wide = { advances: {}, fallback: 3 };
+
     expect(render(kind, { metrics: wide, unitNote: NOTE })).not.toBe(
       render(kind, { unitNote: NOTE })
     );
@@ -356,8 +367,10 @@ describe.each(kinds)("%s shares the options", (kind) => {
   it("onReady is called once when an off chart mounts", async () => {
     const onReady = vi.fn<() => void>();
     const { done, host } = await mount(kind, { animate: "off", onReady });
+
     expect(onReady).toHaveBeenCalledOnce();
     expect(host.querySelector('[data-hl-ready="true"]')).not.toBeNull();
+
     await done();
   });
 });
@@ -365,6 +378,7 @@ describe.each(kinds)("%s shares the options", (kind) => {
 describe.each(noted)("%s reserves room for a note in another face", (kind) => {
   it("shows the note, which a very wide face has no room for", () => {
     const wide = { advances: {}, fallback: 3 };
+
     expect(render(kind, { unitNote: NOTE })).toContain(NOTE);
     expect(render(kind, { metrics: wide, unitNote: NOTE })).not.toContain(NOTE);
   });
@@ -520,6 +534,7 @@ describe("tooltips sit on their marks when scaled", () => {
     async (kind) => {
       const unscaled = await tipLeft(kind, 1);
       const scaled = await tipLeft(kind, 2);
+
       expect(unscaled).toBeGreaterThan(0);
       // The tip stands a fixed 12px off its mark; the mark itself moves with the scale.
       expect(scaled - 12).toBeCloseTo((unscaled - 12) * 2, 5);

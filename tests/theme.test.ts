@@ -225,6 +225,7 @@ describe("deriveTheme reproduces the house palettes", () => {
 
   it("sets the font only when one is given", () => {
     const base = { ink: "#111111", paper: "#ffffff" } as const;
+
     expect(deriveTheme(base)["--hl-font"]).toBeUndefined();
     expect(
       deriveTheme({ ...base, font: "Söhne, sans-serif" })["--hl-font"]

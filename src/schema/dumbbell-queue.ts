@@ -106,7 +106,7 @@ export const dumbbellQueueSchema = z
       props.emphasis === undefined ||
       props.data.some((d) => keyOf(d) === props.emphasis),
     {
-      message: "emphasis names no row: it must equal a datum's id or label",
+      error: "emphasis names no row: it must equal a datum's id or label",
       path: ["emphasis"],
     }
   );

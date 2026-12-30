@@ -61,6 +61,7 @@ describe("a consumer renders RungBars through the registry", () => {
     const checked = chart.validate({ data: bars, ...sized });
     const html = checked.ok ? render(checked.value) : "";
     const svg = /<svg[^>]*>/u.exec(html)?.[0] ?? "";
+
     expect(svg).toContain('width="480"');
     expect(svg).toContain('height="320"');
     expect(html).toContain("</svg>");
@@ -77,6 +78,7 @@ describe("a consumer renders RungBars through the registry", () => {
     });
 
     const issues = bad.ok ? [] : bad.issues;
+
     expect(issues.map((i) => i.pointer).toSorted()).toStrictEqual([
       "",
       "data[0].value",
@@ -100,6 +102,7 @@ describe("a consumer renders RungBars through the registry", () => {
   it("missing data never renders demo data", () => {
     // @ts-expect-error -- a JavaScript caller can leave data out
     const html = render({ height: 300, width: 400 });
+
     expect(rungs(html)).toBe(0);
     expect(html).not.toContain("2016");
   });
@@ -108,6 +111,7 @@ describe("a consumer renders RungBars through the registry", () => {
 describe("the registry", () => {
   it("lists rung-bars with its job, shape, limits and guidance", () => {
     const entry = getChart("rung-bars");
+
     expect(entry.jobs[0]).toBe("magnitude");
     expect(entry.component).toBe("RungBars");
     expect(
@@ -229,6 +233,7 @@ describe("formatters are data", () => {
 describe("emphasis", () => {
   it("follows its key when the data is sorted", () => {
     const sorted = bars.toSorted((a, b) => (a.value ?? 0) - (b.value ?? 0));
+
     expect([
       hero(bars, "2023"),
       hero(sorted, "2023"),
@@ -281,6 +286,7 @@ describe("degenerate data", () => {
     (_name, data) => {
       for (const size of [sized, { initialWidth: 480 }]) {
         const html = render({ data, ...size });
+
         expect(html).toContain("<svg");
         expect(html).toContain("</svg>");
         expect(html).not.toContain("NaN");
@@ -297,11 +303,13 @@ describe("degenerate data", () => {
 describe("sizing", () => {
   it("a fixed-size chart keeps exactly the height it is given", () => {
     const html = render({ data: [{ label: "a", value: 2 }], ...sized });
+
     expect(html).toContain('height="320"');
   });
 
   it("a responsive chart draws at initialWidth before it has measured", () => {
     const html = render({ data: bars, initialWidth: 600 });
+
     expect(html).toContain('width="600"');
     expect(html).toContain("</svg>");
   });
@@ -319,6 +327,7 @@ describe("scale for slides", () => {
 
   it("scale={2.5} on a 768 px chart fills a 1920 px box, type scaled with it", () => {
     const svg = svgOf({ ...slide, scale: 2.5 });
+
     expect(svg).toContain('width="1920"');
     expect(svg).toContain('height="800"');
     // Labels are 11 units in a 768-unit viewBox shown at 1920 px: 27.5 px.
@@ -327,6 +336,7 @@ describe("scale for slides", () => {
 
   it("fit fills the container at the chart's aspect ratio", () => {
     const svg = svgOf({ ...slide, fit: true });
+
     expect(svg).toContain('viewBox="0 0 768 320"');
     expect(svg).toContain('width="100%"');
     expect(svg).toMatch(/aspect-ratio:\s*768\s*\/\s*320/u);
@@ -363,6 +373,7 @@ describe("scale for slides", () => {
 
   it("unscaled output is unchanged", () => {
     const svg = svgOf(slide);
+
     expect(svg).toContain('width="768"');
     expect(svg).toContain('height="320"');
     expect(svg).not.toContain("viewBox");
@@ -371,6 +382,7 @@ describe("scale for slides", () => {
 
   it("scale, fit and strokes validate through the registry", () => {
     const chart = getChart("rung-bars");
+
     expect(chart.validate({ ...slide, scale: 2.5, strokes: "device" }).ok).toBe(
       true
     );
@@ -469,6 +481,7 @@ describe("RungBars withheld bars, details and a shared scale", () => {
 
   it("prints a withheld bar as Hidden, with no rungs, and keeps it in the table", () => {
     const html = render({ data: tiers, ...sized });
+
     expect(html).toContain(">Hidden<");
     expect(html).toContain("Hidden: 1 bar.");
     expect(render({ data: tiers, hidden: "Too few", ...sized })).toContain(
@@ -479,6 +492,7 @@ describe("RungBars withheld bars, details and a shared scale", () => {
   it("leaves the word off a withheld column when printHidden is false, but not its description", () => {
     const printed = count(render({ data: tiers, ...sized }), />Hidden</gu);
     const html = render({ data: tiers, printHidden: false, ...sized });
+
     expect(count(html, />Hidden</gu)).toBe(printed - 1);
     expect(html).toContain("Hidden: 1 bar.");
   });
@@ -514,6 +528,7 @@ describe("RungBars withheld bars, details and a shared scale", () => {
   it("draws shorter columns against a larger shared max", () => {
     const own = top(render({ data: bars, ...sized }));
     const shared = top(render({ data: bars, max: 190, ...sized }));
+
     expect(Number.isFinite(own)).toBe(true);
     expect(shared).toBeGreaterThan(own);
   });

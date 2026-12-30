@@ -134,8 +134,11 @@ describe("the precompiled stylesheet covers the six charts", () => {
     "%s: every class it emits has a rule",
     (_name, html) => {
       const classes = [...classesOf(html)];
+
       expect(classes.length).toBeGreaterThan(3);
+
       const missing = classes.filter((c) => !styled.has(c));
+
       expect(missing).toStrictEqual([]);
     }
   );
@@ -185,6 +188,7 @@ describe("the precompiled stylesheet stays inside the Hairline root", () => {
 
   it("reads and declares only hl-prefixed custom properties", () => {
     const names = [...bare.matchAll(/--[\w-]+/gu)].map((m) => m[0]);
+
     expect(names.length).toBeGreaterThan(200);
     expect(names.filter((n) => !n.startsWith("--hl-"))).toStrictEqual([]);
   });

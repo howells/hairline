@@ -16,6 +16,7 @@ describe("fitBandLabels: labels under narrow bands", () => {
 
   it("shortens a run of years after the first, never staggering them", () => {
     const shown = fitBandLabels(years, { measure, room: 8, step: 30 });
+
     expect(shown).toStrictEqual([
       "2016",
       "’17",
@@ -41,7 +42,9 @@ describe("fitBandLabels: labels under narrow bands", () => {
     });
 
     expect(shown[3]).toBe("Thursday");
+
     const printed = shown.filter((l) => l !== null);
+
     expect(printed.length).toBeLessThan(words.length);
     expect(shown[2]).toBeNull();
     expect(shown[4]).toBeNull();

@@ -29,6 +29,7 @@ const options = { max: 200, min: 0, others: "regions" };
 describe("which lines are named", () => {
   it("names the hero first, then the highest and the lowest in turn", () => {
     const { named } = chooseNamed(lines(), 4);
+
     expect(named.map((s) => s.name)).toStrictEqual([
       "North",
       "West",
@@ -39,6 +40,7 @@ describe("which lines are named", () => {
 
   it("folds the rest", () => {
     const { folded, named } = chooseNamed(lines(), 4);
+
     expect(named).toHaveLength(4);
     expect(folded).toHaveLength(7);
   });
@@ -46,6 +48,7 @@ describe("which lines are named", () => {
   it("names a lone leftover rather than folding one line", () => {
     const three = lines().slice(0, 3);
     const { folded, named } = chooseNamed(three, 2);
+
     expect(folded).toHaveLength(0);
     expect(named).toHaveLength(3);
   });
@@ -81,6 +84,7 @@ describe("where the labels stand", () => {
     const { labels } = placeEndLabels(lines(), { ...options, gap: 30 });
     const west = labels.find((l) => l.name === "West");
     const south = labels.find((l) => l.name === "South");
+
     expect(west?.nudged).toBe(true);
     expect(south?.nudged).toBe(true);
     expect((south?.y ?? 0) - (west?.y ?? 0)).toBeGreaterThanOrEqual(30 - 1e-6);
@@ -89,6 +93,7 @@ describe("where the labels stand", () => {
   it("leaves a label where its line ends when nothing crowds it", () => {
     const { labels } = placeEndLabels(lines(), options);
     const north = labels.find((l) => l.name === "North");
+
     expect(north?.nudged).toBe(false);
     expect(north?.y).toBe(10);
   });
@@ -97,6 +102,7 @@ describe("where the labels stand", () => {
     const { group } = placeEndLabels(lines(), { ...options, gap: 0 });
     const { folded } = chooseNamed(lines(), 4);
     const mean = folded.reduce((sum, s) => sum + s.y, 0) / folded.length;
+
     expect(group?.y).toBeCloseTo(mean, 5);
     expect(group?.text).toBe("7 other regions");
   });
@@ -107,6 +113,7 @@ describe("where the labels stand", () => {
 
   it("nudges a column of labels, telling which moved", () => {
     const out = nudge([10, 12, 50], 15, 0, 100);
+
     expect(out[2]).toStrictEqual({ moved: false, y: 50 });
     expect(out[0].moved).toBe(true);
     expect(out[1].y - out[0].y).toBeGreaterThanOrEqual(15 - 1e-6);

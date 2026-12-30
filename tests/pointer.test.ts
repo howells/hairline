@@ -284,6 +284,7 @@ describe("the pointer on real charts", () => {
   describe.each(everyChart)("%s: one pointer, one tip", (_name, chart) => {
     it("is a focusable root, and shows nothing until it is asked", async () => {
       const { host, svg } = await mount(chart);
+
       expect(svg.getAttribute("tabindex")).toBe("0");
       expect(tipOf(host)).toBeNull();
     });
@@ -291,8 +292,11 @@ describe("the pointer on real charts", () => {
     it("a click or tap does not ask for the focus ring; a key does", async () => {
       const { host, svg } = await mount(chart);
       await fire(svg, finger("pointerdown", 100));
+
       expect(svg.dataset.hlInput).toBe("pointer");
+
       await key(svg, "ArrowRight");
+
       expect(svg.dataset.hlInput).toBeUndefined();
       expect(host.querySelector("[data-hl-pointer]")).toBe(svg);
     });
@@ -301,6 +305,7 @@ describe("the pointer on real charts", () => {
       const { host, svg } = await mount(chart);
       await key(svg, "Home");
       const classes = tipOf(host)?.className.split(" ") ?? [];
+
       expect(classes).toContain("rounded-sm");
       expect(classes).not.toContain("rounded-tip");
     });
@@ -308,6 +313,7 @@ describe("the pointer on real charts", () => {
     it("hover snaps to a stop and shows one tip, hidden from the reader", async () => {
       const { host, svg } = await mount(chart);
       await hoverSomewhere(host, svg);
+
       expect(host.querySelectorAll("[data-hl-tip]")).toHaveLength(1);
       expect(tipState(host)).toBe("hover");
       expect(tipOf(host)?.getAttribute("aria-hidden")).toBe("true");
@@ -318,6 +324,7 @@ describe("the pointer on real charts", () => {
       const home = await key(svg, "Home");
       const first = tipText(host);
       await key(svg, "ArrowRight");
+
       expect(home.defaultPrevented).toBe(true);
       expect(first).not.toBeNull();
       expect(tipText(host)).not.toBe(first);
@@ -330,20 +337,28 @@ describe("the pointer on real charts", () => {
       const end = await key(svg, "End");
       const last = tipText(host);
       await key(svg, "ArrowRight");
+
       expect(end.defaultPrevented).toBe(true);
       expect(last).not.toBe(first);
       expect(tipText(host)).toBe(last);
+
       await key(svg, "Home");
+
       expect(tipText(host)).toBe(first);
     });
 
     it("keys are announced politely; a passing mouse is not", async () => {
       const { host, svg } = await mount(chart);
+
       expect(host.querySelector("output[aria-live=polite]")).not.toBeNull();
+
       await hoverSomewhere(host, svg);
+
       expect(live(host)).toBe("");
+
       await key(svg, "Home");
       const lead = tipOf(host)?.querySelector("b")?.textContent ?? "";
+
       expect(lead).not.toBe("");
       expect(live(host)).toContain(lead);
     });
@@ -352,6 +367,7 @@ describe("the pointer on real charts", () => {
       const { host, svg } = await mount(chart);
       await key(svg, "Home");
       const pin = await key(svg, "Enter");
+
       expect(pin.defaultPrevented).toBe(true);
       expect(tipState(host)).toBe("pinned");
       expect(tipText(host)).toContain("Pinned · Esc");
@@ -364,6 +380,7 @@ describe("the pointer on real charts", () => {
       await key(svg, "Home");
       await key(svg, "Enter");
       const esc = await key(svg, "Escape");
+
       expect(idle.defaultPrevented).toBe(false);
       expect(esc.defaultPrevented).toBe(true);
       expect(tipOf(host)).toBeNull();
@@ -373,8 +390,11 @@ describe("the pointer on real charts", () => {
       const { host, svg } = await mount(chart);
       await key(svg, "End");
       await key(svg, " ");
+
       expect(tipState(host)).toBe("pinned");
+
       await key(svg, " ");
+
       expect(tipState(host)).toBe("hover");
     });
 
@@ -382,8 +402,11 @@ describe("the pointer on real charts", () => {
       const { host, svg } = await mount(chart);
       const x = await hoverSomewhere(host, svg);
       await mouse(svg, "click", x);
+
       expect(tipState(host)).toBe("pinned");
+
       await mouse(svg, "click", x);
+
       expect(tipState(host)).toBe("hover");
     });
 
@@ -394,6 +417,7 @@ describe("the pointer on real charts", () => {
       const pinned = tipText(host);
       await leave(svg);
       await wait(1000);
+
       expect(tipText(host)).toBe(pinned);
     });
 
@@ -402,6 +426,7 @@ describe("the pointer on real charts", () => {
       await key(svg, "Home");
       await key(svg, "Enter");
       await mouse(document.body, "pointerdown", 10);
+
       expect(tipOf(host)).toBeNull();
     });
 
@@ -410,6 +435,7 @@ describe("the pointer on real charts", () => {
       await key(svg, "Home");
       await key(svg, "Enter");
       await key(document.body, "Escape");
+
       expect(tipOf(host)).toBeNull();
     });
 
@@ -418,6 +444,7 @@ describe("the pointer on real charts", () => {
       await key(svg, "Home");
       await key(svg, "Enter");
       await mouse(tipOf(host) ?? svg, "pointerdown", 10);
+
       expect(tipOf(host)).not.toBeNull();
     });
 
@@ -425,12 +452,15 @@ describe("the pointer on real charts", () => {
       const { host, svg } = await mount(chart);
       await hoverSomewhere(host, svg);
       await leave(svg);
+
       expect(tipOf(host)).not.toBeNull();
+
       await fire(
         tipOf(host) ?? svg,
         new MouseEvent("pointerover", { bubbles: true })
       );
       await wait(1000);
+
       expect(tipOf(host)).not.toBeNull();
     });
 
@@ -439,6 +469,7 @@ describe("the pointer on real charts", () => {
       await hoverSomewhere(host, svg);
       await leave(svg);
       await wait(1000);
+
       expect(tipOf(host)).toBeNull();
     });
 
@@ -448,6 +479,7 @@ describe("the pointer on real charts", () => {
       await fire(svg, finger("pointermove", 100, 140));
       await wait(1000);
       const scroll = await touchmove(svg);
+
       expect(tipOf(host)).toBeNull();
       expect(scroll.defaultPrevented).toBe(false);
     });
@@ -455,9 +487,12 @@ describe("the pointer on real charts", () => {
     it("press and hold scrubs and keeps the page still", async () => {
       const { host, svg } = await mount(chart);
       await fire(svg, finger("pointerdown", 100));
+
       expect(tipOf(host)).toBeNull();
+
       await wait(400);
       const drag = await touchmove(svg);
+
       expect(tipOf(host)).not.toBeNull();
       expect(drag.defaultPrevented).toBe(true);
     });
@@ -468,8 +503,11 @@ describe("the pointer on real charts", () => {
       await wait(400);
       await fire(svg, finger("pointermove", 400, 104));
       await fire(svg, finger("pointerup", 400, 104));
+
       expect(tipState(host)).toBe("pinned");
+
       await mouse(svg, "click", 400);
+
       expect(tipState(host)).toBe("pinned");
     });
   });
@@ -478,6 +516,7 @@ describe("the pointer on real charts", () => {
     it("RungBars: the label in bold, its value, and its detail quietly", async () => {
       const { host, svg } = await mount(bars);
       await key(svg, "Home");
+
       expect(tipOf(host)?.querySelector("b")?.textContent).toBe("Oak");
       expect(tipText(host)).toContain("19");
       expect(tipText(host)).toContain("the tallest");
@@ -487,6 +526,7 @@ describe("the pointer on real charts", () => {
       const { host, svg } = await mount(pairs);
       await key(svg, "Home");
       const text = tipText(host) ?? "";
+
       expect(text.indexOf("2021")).toBeGreaterThan(-1);
       expect(text.indexOf("2021")).toBeLessThan(text.indexOf("2011"));
       expect(tipOf(host)?.querySelectorAll("span.h-0\\.5")).toHaveLength(2);
@@ -508,6 +548,7 @@ describe("the pointer on real charts", () => {
       const { host, svg } = await mount(points);
       await key(svg, "Home");
       const tip = tipOf(host);
+
       expect(tip?.querySelector("b")?.textContent).toBe("Oak");
       // Two value rows, no "X" and "Y" names: the values carry their units.
       expect(tip?.querySelectorAll(":scope > div.mt-1")).toHaveLength(2);
@@ -519,6 +560,7 @@ describe("the pointer on real charts", () => {
     it("HairlineLine: the date, then the value, with a crosshair and a ringed dot on the day", async () => {
       const { host, svg } = await mount(days);
       await key(svg, "Home");
+
       expect(tipOf(host)?.querySelector("b")?.textContent).toMatch(/4/u);
       expect(svg.querySelectorAll("line.stroke-faint")).toHaveLength(1);
       expect(svg.querySelectorAll("circle.fill-paper").length).toBeGreaterThan(
@@ -533,6 +575,7 @@ describe("the pointer on real charts", () => {
       await key(svg, "ArrowRight");
       const second = svg.querySelector("line.stroke-faint")?.getAttribute("x1");
       await key(svg, "Escape");
+
       expect(second).not.toBe(first);
       expect(svg.querySelector("line.stroke-faint")).toBeNull();
       expect(tipOf(host)).toBeNull();
@@ -541,8 +584,11 @@ describe("the pointer on real charts", () => {
     it("RungBars: the other bars drop back while one is shown", async () => {
       const { svg } = await mount(bars);
       await key(svg, "Home");
+
       expect(svg.querySelectorAll("g.opacity-50")).toHaveLength(2);
+
       await key(svg, "Escape");
+
       expect(svg.querySelectorAll("g.opacity-50")).toHaveLength(0);
     });
   });
@@ -553,10 +599,15 @@ describe("the pointer on real charts", () => {
       const [first, second] = [...host.querySelectorAll("svg")];
       await key(first, "Home");
       await key(first, "Enter");
+
       expect(host.querySelectorAll("[data-hl-tip]")).toHaveLength(1);
+
       await mouse(second, "pointerdown", 100);
+
       expect(tipOf(host)).toBeNull();
+
       await key(second, "Home");
+
       expect(host.querySelectorAll("[data-hl-tip]")).toHaveLength(1);
     });
   });
@@ -565,8 +616,11 @@ describe("the pointer on real charts", () => {
     it("HairlineLine: stays off the day whose value label is printed, and is there elsewhere", async () => {
       const { host, svg } = await mount(days);
       await key(svg, "Home");
+
       expect(host.querySelector("rect.fill-l6")).not.toBeNull();
+
       await key(svg, "End");
+
       expect(host.querySelector("rect.fill-l6")).toBeNull();
     });
   });
@@ -575,6 +629,7 @@ describe("the pointer on real charts", () => {
     it("HairlineLine: the note still shows beside the tip", async () => {
       const { host, svg } = await mount(noted);
       await key(svg, "Home");
+
       expect(host.textContent).toContain("Launch week");
       expect(tipText(host)).toContain("4 Mar");
     });

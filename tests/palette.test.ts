@@ -80,14 +80,18 @@ describe("palette input", () => {
 
   it("cross-fades a pointer selection and remembers the new palette", async () => {
     await select("paper", 1);
+
     expect(start).toHaveBeenCalledOnce();
+
     await flushTransitions();
+
     expect(document.documentElement.dataset.palette).toBe("paper");
     expect(localStorage.getItem("hairline.palette")).toBe("paper");
   });
 
   it("applies a keyboard or assistive click instantly", async () => {
     await select("dark", 0);
+
     expect(start).not.toHaveBeenCalled();
     expect(document.documentElement.dataset.palette).toBe("dark");
   });
@@ -95,6 +99,7 @@ describe("palette input", () => {
   it("applies pointer selections instantly under reduced motion", async () => {
     reduced = true;
     await select("paper", 1);
+
     expect(start).not.toHaveBeenCalled();
     expect(document.documentElement.dataset.palette).toBe("paper");
   });
@@ -102,9 +107,12 @@ describe("palette input", () => {
   it("lets keys interrupt a pending pointer transition without a stale update", async () => {
     await select("paper", 1);
     await select("dark", 0);
+
     expect(skip).toHaveBeenCalledOnce();
     expect(document.documentElement.dataset.palette).toBe("dark");
+
     await flushTransitions();
+
     expect(document.documentElement.dataset.palette).toBe("dark");
     expect(localStorage.getItem("hairline.palette")).toBe("dark");
   });

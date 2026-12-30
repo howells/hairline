@@ -43,7 +43,7 @@ export const referenceBandSchema = z
     to: z.number().describe("Where the band ends on the axis."),
   })
   .refine((band) => band.from < band.to, {
-    message: "a band must run from its lower value to its higher",
+    error: "a band must run from its lower value to its higher",
     path: ["to"],
   });
 

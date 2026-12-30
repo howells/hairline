@@ -30,6 +30,7 @@ describe("the line chart", () => {
   it("prints the latest value, and not the scale value it would sit on", () => {
     const all = texts(renderLine());
     // The latest day is $1.11; the $1.12 rule's value would touch its label.
+
     expect(all).toContain("$1.11");
     expect(all).not.toContain("$1.12");
   });
@@ -63,6 +64,7 @@ describe("the area chart", () => {
 
   it("drops the scale value that would sit under the hero's label", () => {
     const all = texts(render());
+
     expect(all).toContain("29 units");
     expect(all).not.toContain("30 units");
     expect(all).toContain("20 units");
@@ -72,6 +74,7 @@ describe("the area chart", () => {
 describe("label boxes", () => {
   it("touch when they overlap or come within the pad, not otherwise", () => {
     const a = labelBox("$1.11", 100, 50, "middle");
+
     expect(touches(a, labelBox("$1.12", 110, 52, "end"))).toBe(true);
     expect(touches(a, labelBox("$1.12", 400, 50, "end"))).toBe(false);
     expect(touches(a, labelBox("$1.12", 100, 90, "middle"))).toBe(false);

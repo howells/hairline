@@ -18,33 +18,27 @@ const parts = (text: string) =>
   }));
 ---
 
-<dl class="not-prose my-6 border-t border-border">
-  {
-    rows.map((row) => (
-      <div class="grid gap-0.5 border-b border-border py-3">
-        <dt class="flex flex-wrap items-baseline gap-x-2.5">
-          <code class="font-mono text-sm font-medium text-foreground">
-            {row.name}
-          </code>
-          {row.required && (
-            <span class="text-sm text-muted-foreground">Required</span>
+<dl class="not-prose border-border my-6 border-t">
+  {rows.map((row) => (
+    <div class="border-border grid gap-0.5 border-b py-3">
+      <dt class="flex flex-wrap items-baseline gap-x-2.5">
+        <code class="text-foreground font-mono text-sm font-medium">
+          {row.name}
+        </code>
+        {row.required && (
+          <span class="text-muted-foreground text-sm">Required</span>
+        )}
+      </dt>
+      <dd class="m-0! grid gap-1">
+        <code class="text-muted-foreground font-mono text-sm break-words">
+          {row.type}
+        </code>
+        <p class="text-foreground m-0! text-sm">
+          {parts(row.description).map((part) =>
+            part.code ? <code class="font-mono">{part.text}</code> : part.text
           )}
-        </dt>
-        <dd class="m-0! grid gap-1">
-          <code class="font-mono text-sm break-words text-muted-foreground">
-            {row.type}
-          </code>
-          <p class="m-0! text-sm text-foreground">
-            {parts(row.description).map((part) =>
-              part.code ? (
-                <code class="font-mono">{part.text}</code>
-              ) : (
-                part.text
-              )
-            )}
-          </p>
-        </dd>
-      </div>
-    ))
-  }
+        </p>
+      </dd>
+    </div>
+  ))}
 </dl>

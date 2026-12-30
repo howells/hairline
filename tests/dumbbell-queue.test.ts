@@ -51,6 +51,7 @@ describe("a consumer renders DumbbellQueue through the registry", () => {
     const checked = chart.validate({ data: rows, ...sized });
     const html = checked.ok ? render(checked.value) : "";
     const svg = /<svg[^>]*>/u.exec(html)?.[0] ?? "";
+
     expect(svg).toContain('width="480"');
     expect(svg).toContain('height="320"');
     expect(html).toContain("</svg>");
@@ -117,6 +118,7 @@ describe("a consumer renders DumbbellQueue through the registry", () => {
     });
 
     const issues = bad.ok ? [] : bad.issues;
+
     expect(issues.map((i) => i.pointer).toSorted()).toStrictEqual([
       "",
       "data[0].after",
@@ -141,6 +143,7 @@ describe("a consumer renders DumbbellQueue through the registry", () => {
   it("missing data never renders demo data", () => {
     // @ts-expect-error -- a JavaScript caller can leave data out
     const html = render({ height: 300, width: 400 });
+
     expect(rungs(html)).toBe(0);
     expect(html).not.toContain("Tate");
   });
@@ -149,6 +152,7 @@ describe("a consumer renders DumbbellQueue through the registry", () => {
 describe("the registry", () => {
   it("lists dumbbell-queue with its job, shape, limits and guidance", () => {
     const entry = getChart("dumbbell-queue");
+
     expect(entry.jobs).toStrictEqual(["deviation", "change-over-time"]);
     expect(entry.component).toBe("DumbbellQueue");
     expect(
@@ -243,6 +247,7 @@ describe("formatters are data", () => {
 describe("emphasis", () => {
   it("follows its key when the data is reordered", () => {
     const reversed = rows.toReversed();
+
     expect(heroX(rows, "South")).toBeDefined();
     expect(heroX(reversed, "South")).toBe(heroX(rows, "South"));
     expect(heroX(rows, "North")).not.toBe(heroX(rows, "South"));
@@ -296,6 +301,7 @@ describe("degenerate data", () => {
     (_name, data) => {
       for (const size of [sized, { initialWidth: 480 }]) {
         const html = render({ data, ...size });
+
         expect(html).toContain("<svg");
         expect(html).toContain("</svg>");
         expect(html).not.toContain("NaN");
@@ -317,11 +323,13 @@ describe("degenerate data", () => {
 describe("sizing", () => {
   it("a fixed-size chart keeps exactly the height it is given", () => {
     const html = render({ data: rows, ...sized });
+
     expect(html).toContain('height="320"');
   });
 
   it("a responsive chart draws at initialWidth before it has measured", () => {
     const html = render({ data: rows, initialWidth: 600 });
+
     expect(html).toContain('width="600"');
     expect(html).toContain("</svg>");
   });

@@ -152,14 +152,18 @@ const bundles = (host: Element) =>
 describe(CircularGraph, () => {
   it("rests as it was: nothing selected, no count", async () => {
     const host = await mount(ring());
+
     expect(words(host).some((w) => w?.includes("direct"))).toBe(false);
     expect(host.querySelector('svg[tabindex="0"]')).not.toBeNull();
   });
 
   it("a preselected node fades the rest out from it, and names it with its reach", async () => {
     const host = await mount(ring({ selected: "c" }));
+
     expect(words(host)).toContain("2 direct, 2 at two steps");
+
     const [ab, bc, cd, de, ef] = bundles(host);
+
     expect([bc, cd].every((c) => c.includes("stroke-ink"))).toBe(true);
     expect([ab, de].every((c) => c.includes("stroke-l3"))).toBe(true);
     expect(ef).toContain("stroke-l5 opacity-40");
@@ -167,13 +171,16 @@ describe(CircularGraph, () => {
 
   it("the selected node alone is solid", async () => {
     const host = await mount(ring({ selected: "c" }));
+
     expect(host.querySelectorAll("circle.fill-hero")).toHaveLength(1);
   });
 
   it("hovering a node selects it; the preselected node comes back when the pointer leaves", async () => {
     const host = await mount(ring({ selected: "a" }));
     const svg = svgOf(host);
+
     expect(words(host)).toContain("1 direct, 1 at two steps");
+
     const circles = [...svg.querySelectorAll("circle")];
 
     const at = (i: number) => ({
@@ -182,9 +189,12 @@ describe(CircularGraph, () => {
     });
 
     await pointerAt(svg, "pointermove", at(2));
+
     expect(words(host)).toContain("2 direct, 2 at two steps");
     expect(host.textContent).toContain("most with");
+
     await pointerAt(svg, "pointermove", { x: 0, y: 0 });
+
     expect(words(host)).toContain("1 direct, 1 at two steps");
   });
 
@@ -198,8 +208,11 @@ describe(CircularGraph, () => {
       { x: Number(dot.getAttribute("cx")), y: Number(dot.getAttribute("cy")) },
       "touch"
     );
+
     expect(words(host)).toContain("2 direct, 1 at two steps");
+
     await pointerAt(svg, "pointerdown", { x: 1, y: 1 }, "touch");
+
     expect(words(host).some((w) => w?.includes("direct"))).toBe(false);
   });
 
@@ -207,14 +220,19 @@ describe(CircularGraph, () => {
     const host = await mount(ring());
     const svg = svgOf(host);
     await press(svg, "ArrowRight");
+
     expect(words(host)).toContain("1 direct, 1 at two steps");
+
     await press(svg, "ArrowRight");
     await press(svg, "ArrowRight");
+
     expect(words(host)).toContain("2 direct, 2 at two steps");
     expect(host.querySelector('[aria-live="polite"]')?.textContent).toBe(
       "c: 2 direct, 2 at two steps"
     );
+
     await press(svg, "Escape");
+
     expect(words(host).some((w) => w?.includes("direct"))).toBe(false);
   });
 });
@@ -244,7 +262,9 @@ describe(CircularBeadGraph, () => {
     );
 
     expect(words(host)).toContain("2 direct, 2 at two steps");
+
     const focus = svgOf(host).querySelector("g.pointer-events-none");
+
     expect(focus?.querySelectorAll("g.stroke-ink path")).toHaveLength(2);
     expect(focus?.querySelectorAll("g.stroke-l3 path")).toHaveLength(2);
     expect(svgOf(host).dataset.focus).toBe("true");
@@ -263,6 +283,7 @@ describe(CircularBeadGraph, () => {
       x: Number(bead.getAttribute("cx")) + 10,
       y: Number(bead.getAttribute("cy")),
     });
+
     expect(words(host).some((w) => w?.includes("direct"))).toBe(true);
   });
 });
@@ -306,6 +327,7 @@ describe(ForceGraph, () => {
       x: Number(one.getAttribute("cx")),
       y: Number(one.getAttribute("cy")),
     });
+
     expect(host.querySelector('[aria-live="polite"]')?.textContent).toMatch(
       /^[A-Za-z]+: \d+ direct/u
     );
@@ -321,6 +343,7 @@ describe(ForceGalaxy, () => {
     );
 
     const svg = svgOf(host);
+
     expect(svg.dataset.focus).toBe("true");
     expect(svg.querySelectorAll('[data-step="0"]').length).toBeGreaterThan(0);
     expect(svg.querySelectorAll('[data-step="1"]').length).toBeGreaterThan(0);
@@ -341,10 +364,15 @@ describe(ForceGalaxy, () => {
     );
 
     const svg = svgOf(host);
+
     expect(svg.dataset.focus).not.toBe("true");
+
     await press(svg, "ArrowRight");
+
     expect(svg.dataset.focus).toBe("true");
+
     await press(svg, "Escape");
+
     expect(svg.dataset.focus).toBe("false");
     expect(svg.querySelectorAll("[data-step]")).toHaveLength(0);
   });
@@ -401,6 +429,7 @@ describe("the ring's selection caption", () => {
 
   it("is centred, not beside the node", async () => {
     const { name } = await nameAndNote("Germany");
+
     expect(name.getAttribute("text-anchor")).toBe("middle");
   });
 });

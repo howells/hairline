@@ -142,6 +142,7 @@ describe("motion", () => {
     watching.length = 0;
     vi.useFakeTimers();
   });
+
   afterEach(() => {
     vi.useRealTimers();
     document.body.innerHTML = "";
@@ -156,6 +157,7 @@ describe("motion", () => {
         3 * (1 - s) ** 2 * s * 0.77 + 3 * (1 - s) * s ** 2 * 0.175 + s ** 3;
 
       const y = 3 * (1 - s) * s ** 2 + s ** 3;
+
       expect(easeTravel(x)).toBeCloseTo(y, 7);
     }
   });
@@ -173,6 +175,7 @@ describe("motion", () => {
 
     it("a fixed-size chart defaults to off: drawn and ready in the first HTML", () => {
       const html = renderToString(createElement(RungBars, base));
+
       expect(html).toContain("</svg>");
       expect(html).toContain('data-hl-ready="true"');
       expect(html).not.toContain("is-hidden");
@@ -211,6 +214,7 @@ describe("motion", () => {
 
     it("a bad animate is a path-specific issue", () => {
       const bad = chart.validate({ ...base, animate: "sometimes" });
+
       expect(bad.ok ? [] : bad.issues.map((i) => i.pointer)).toStrictEqual([
         "animate",
       ]);
@@ -221,6 +225,7 @@ describe("motion", () => {
     it('animate="off" calls onReady once, on mount', async () => {
       const onReady = vi.fn<() => void>();
       const { host } = await mount({ ...base, animate: "off", onReady });
+
       expect(ready(host)).toBe(true);
       expect(onReady).toHaveBeenCalledOnce();
     });
@@ -228,6 +233,7 @@ describe("motion", () => {
     it('animate="mount" draws in without scrolling', async () => {
       const { host } = await mount({ ...base, animate: "mount" });
       await frames();
+
       expect(host.querySelector(".is-shown")).not.toBeNull();
       expect(host.querySelector(".is-hidden")).toBeNull();
     });
@@ -235,8 +241,11 @@ describe("motion", () => {
     it('animate="mount" then sets ready and calls onReady once', async () => {
       const onReady = vi.fn<() => void>();
       const { host } = await mount({ ...base, animate: "mount", onReady });
+
       expect(ready(host)).toBe(false);
+
       await frames();
+
       expect(ready(host)).toBe(true);
       expect(onReady).toHaveBeenCalledOnce();
     });
@@ -245,6 +254,7 @@ describe("motion", () => {
       const onReady = vi.fn<() => void>();
       const { host } = await mount({ ...base, animate: "scroll", onReady });
       await frames();
+
       expect(host.querySelector(".is-hidden")).not.toBeNull();
       expect(ready(host)).toBe(false);
       expect(onReady).not.toHaveBeenCalled();
@@ -255,6 +265,7 @@ describe("motion", () => {
       const { host } = await mount({ ...base, animate: "scroll", onReady });
       await scrollIntoView();
       await frames();
+
       expect(host.querySelector(".is-shown")).not.toBeNull();
       expect(ready(host)).toBe(true);
       expect(onReady).toHaveBeenCalledOnce();
@@ -267,10 +278,12 @@ describe("motion", () => {
       const svg = host.querySelector("svg");
 
       await show(root, { ...props, replayKey: 2 });
+
       expect(ready(host)).toBe(false);
       expect(host.querySelector(".is-hidden")).not.toBeNull();
 
       await frames();
+
       expect(host.querySelector(".is-shown")).not.toBeNull();
       expect(ready(host)).toBe(true);
       expect(host.querySelector("svg")).toBe(svg);
@@ -290,10 +303,12 @@ describe("motion", () => {
       await frames();
       await show(root, { ...props });
       await frames();
+
       expect(onReady).toHaveBeenCalledOnce();
 
       await show(root, { ...props, replayKey: 2 });
       await frames();
+
       expect(onReady).toHaveBeenCalledTimes(2);
     });
 
@@ -301,6 +316,7 @@ describe("motion", () => {
       reduced = true;
       const onReady = vi.fn<() => void>();
       const { host } = await mount({ ...base, onReady });
+
       expect(host.querySelector(".is-hidden")).toBeNull();
       expect(ready(host)).toBe(true);
       expect(onReady).toHaveBeenCalledOnce();
