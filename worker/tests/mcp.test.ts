@@ -42,12 +42,10 @@ const chartsSchema = z.object({
 });
 
 const inputSchemaResultSchema = z.object({
-  result: z.object({
-    inputSchema: z.object({ properties: z.looseObject({}) }),
-  }),
+  inputSchema: z.object({ properties: z.looseObject({}) }),
 });
 
-const htmlResultSchema = z.object({ result: z.object({ html: z.string() }) });
+const htmlResultSchema = z.object({ html: z.string() });
 
 const answer = (content: string) =>
   env.AI.run.mockResolvedValueOnce(
@@ -91,15 +89,33 @@ describe("hairline MCP server", () => {
     });
   });
 
-  /** One JSON-RPC call as a 2025-era stateless client sends it. */
-  const rpc = async (method: string, params: JsonObject = {}) => {
+  const version = "2026-07-28";
+
+  const rpc = async (
+    method: "server/discover" | "tools/call" | "tools/list",
+    params?: { arguments: JsonObject; name: string }
+  ) => {
     id += 1;
 
     const response = await fetch(endpoint, {
-      body: JSON.stringify({ id, jsonrpc: "2.0", method, params }),
+      body: JSON.stringify({
+        id,
+        jsonrpc: "2.0",
+        method,
+        params: {
+          ...params,
+          _meta: {
+            "io.modelcontextprotocol/clientCapabilities": {},
+            "io.modelcontextprotocol/protocolVersion": version,
+          },
+        },
+      }),
       headers: {
         accept: "application/json, text/event-stream",
         "content-type": "application/json",
+        "mcp-method": method,
+        "mcp-protocol-version": version,
+        ...(params && { "mcp-name": params.name }),
       },
       method: "POST",
     });
@@ -113,6 +129,18 @@ describe("hairline MCP server", () => {
 
   const call = async (name: string, args: JsonObject) =>
     callSchema.parse(await rpc("tools/call", { arguments: args, name }));
+
+  it("explains the data boundary and how to draw a selection on discovery", async () => {
+    const discovery = await rpc("server/discover");
+
+    expect(discovery).toMatchObject({
+      instructions: expect.stringContaining("Chart links contain the input"),
+      supportedVersions: expect.arrayContaining([version]),
+    });
+    expect(discovery).toMatchObject({
+      instructions: expect.stringMatching(/select-chart.*render-chart/u),
+    });
+  });
 
   it("lists all five tools, each with annotations and an output schema", async () => {
     const { tools } = toolsSchema.parse(await rpc("tools/list"));
@@ -161,14 +189,13 @@ describe("hairline MCP server", () => {
 
     const { primary } = z
       .object({
-        result: z.object({
-          primary: z.object({
-            kind: z.string(),
-            payload: z.record(z.string(), json),
-          }),
+        primary: z.object({
+          kind: z.string(),
+          payload: z.record(z.string(), json),
         }),
+        result: z.literal("chart"),
       })
-      .parse(choice.structuredContent).result;
+      .parse(choice.structuredContent);
 
     expect(primary.kind).toBe("slope");
     expect(primary.payload.rows).toStrictEqual([
@@ -214,18 +241,16 @@ describe("hairline MCP server", () => {
     expect(messages).not.toContain("8.85");
     expect(result.isError).toBeFalsy();
     expect(result.structuredContent).toMatchObject({
-      result: {
-        primary: {
-          kind: "slope",
-          payload: {
-            rows: [
-              { from: 8.85, name: "Tate", to: 5.99 },
-              { from: 6.24, name: "British Museum", to: 6.44 },
-            ],
-          },
+      primary: {
+        kind: "slope",
+        payload: {
+          rows: [
+            { from: 8.85, name: "Tate", to: 5.99 },
+            { from: 6.24, name: "British Museum", to: 6.44 },
+          ],
         },
-        result: "chart",
       },
+      result: "chart",
     });
   });
 
@@ -234,7 +259,7 @@ describe("hairline MCP server", () => {
     const result = await call("suggest-chart", source);
     expect(result.isError).toBe(true);
     expect(result.structuredContent).toMatchObject({
-      result: { problem: { status: 502 } },
+      problem: { status: 502 },
     });
   });
 
@@ -245,7 +270,8 @@ describe("hairline MCP server", () => {
 
     expect(none.isError).toBeFalsy();
     expect(none.structuredContent).toMatchObject({
-      result: { reason: expect.stringContaining("reversed"), result: "none" },
+      reason: expect.stringContaining("reversed"),
+      result: "none",
     });
 
     const custom = {
@@ -266,22 +292,20 @@ describe("hairline MCP server", () => {
 
     const plan = await call("select-chart", { brief: custom, target: "react" });
     expect(plan.structuredContent).toMatchObject({
-      result: {
-        bindings: custom,
-        parts: expect.arrayContaining(["Bar", "Tick"]),
-        result: "compose",
-      },
+      bindings: custom,
+      parts: expect.arrayContaining(["Bar", "Tick"]),
+      result: "compose",
     });
     const stock = await call("select-chart", { brief: custom });
     expect(stock.structuredContent).toMatchObject({
-      result: { result: "none" },
+      result: "none",
     });
   });
 
   it("hands over one chart's input schema", async () => {
     const result = await call("get-chart-tool", { kind: "rung-bars" });
     const parsed = inputSchemaResultSchema.parse(result.structuredContent);
-    const { properties } = parsed.result.inputSchema;
+    const { properties } = parsed.inputSchema;
 
     expect(Object.keys(properties)).toStrictEqual(
       expect.arrayContaining(["payload", "format", "theme"])
@@ -296,14 +320,12 @@ describe("hairline MCP server", () => {
 
     expect(result.isError).toBeFalsy();
     expect(result.structuredContent).toMatchObject({
-      result: {
-        format: "fragment",
-        stylesheet: "https://hairline.test/hairline.css",
-      },
+      format: "fragment",
+      stylesheet: "https://hairline.test/hairline.css",
     });
-    expect(
-      htmlResultSchema.parse(result.structuredContent).result.html
-    ).toContain("<svg");
+    expect(htmlResultSchema.parse(result.structuredContent).html).toContain(
+      "<svg"
+    );
   });
 
   it("returns a problem naming each field at fault", async () => {
@@ -316,7 +338,7 @@ describe("hairline MCP server", () => {
 
     expect(result.isError).toBe(true);
     expect(result.structuredContent).toMatchObject({
-      result: { problem: { status: 422 } },
+      problem: { status: 422 },
     });
     expect(details).toMatchObject({
       invalid_fields: [

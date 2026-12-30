@@ -10,7 +10,9 @@ export const agentDetails = (registry: readonly ChartEntry[]) =>
   [
     "Hairline (`@howells/hairline`) is an engraved chart library for React. Reach for it when a page, a slide or an export needs one of the charts below in a fixed house style, drawn from validated JSON. Install it with `npm install @howells/hairline react react-dom`.",
     "[Choose a chart](https://hairline.danielhowells.com/docs/choosing) or read the [Hairline skill](https://hairline.danielhowells.com/.well-known/agent-skills/hairline/SKILL.md).",
-    "Call `select-chart` on [Hairline MCP](https://hairline-mcp.daniel-0c0.workers.dev/api/mcp/hairline/mcp) with a question and source rows in `brief`. Only `chart` results can be rendered. Respect `none`. A `compose` plan is for React authors. Keep private data local.",
+    "Connect to [Hairline MCP](https://hairline-mcp.daniel-0c0.workers.dev/api/mcp/hairline/mcp) over Streamable HTTP without a key. Keep private data local. Chart links contain the input.",
+    "Call `select-chart` with a question and source rows in `brief`. For `chart`, send the primary choice to `render-chart` as `{kind, input: {payload, width}}` and share the returned `url`. For `none`, explain why and stop. A `compose` plan is for React authors.",
+    "For a known chart, use `list-charts` and `get-chart-tool` to check the kind and its schema. The gallery also includes React examples that require code.",
     "`@howells/hairline/json-schema/index.json` lists every registered kind and its schema file. Supply real data for every chart.",
     "For a known kind, validate with `getChart(kind).validate(payload)` from `@howells/hairline/schema`. Check the rendered numbers and labels at desktop and phone widths.",
     "Every chart in the registry:",

@@ -1,5 +1,5 @@
 import { scaleLinear } from "d3-scale";
-import { useContext, useMemo, useRef } from "react";
+import { useMemo, useRef } from "react";
 import type { RefObject } from "react";
 
 import type { NoteProps } from "../../schema/options";
@@ -10,7 +10,6 @@ import { DimGroup, HitRect, TipText } from "../hover";
 import { Bar, Dot, Ring } from "../markers";
 import { usePlayhead } from "../playback";
 import { FootNote } from "../plot-note";
-import { PrintWidth } from "../print";
 import { HRule } from "../rules";
 import { ChartSvg } from "../svg";
 import { Label } from "../text";
@@ -386,20 +385,6 @@ const margins = (data: RaceData, format: (v: number) => string) => ({
   top: 4,
 });
 
-const standings = (values: number[]) => {
-  const order: Standing[] = values
-    .map((v, i) => ({ i, v }))
-    .toSorted((a, b) => b.v - a.v);
-
-  const rank = Array.from({ length: values.length }, () => 0);
-
-  for (const [r, s] of order.entries()) {
-    rank[s.i] = r;
-  }
-
-  return { order, rank };
-};
-
 /**
  * G16 A ranking that re-sorts as the values animate through
  * the periods, flowing from one to the next. Bars are squared with a 2px corner; the leader is solid ink
@@ -408,7 +393,6 @@ const standings = (values: number[]) => {
  * under reduced motion.
  */
 export const BarRace = (props: BarRaceProps) => {
-  const print = useContext(PrintWidth) !== undefined;
   const { data } = props;
   // The plot's share of the height, under the control slot.
   const height = (props.height ?? 460) - CONTROL_SLOT_H;
@@ -430,7 +414,16 @@ export const BarRace = (props: BarRaceProps) => {
     shown: [t, ...values],
   } = useLeap([clock.t, ...flows.map((at) => at(clock.t))], clock.reduced);
 
-  const { order, rank } = standings(values);
+  const order: Standing[] = values
+    .map((v, i) => ({ i, v }))
+    .toSorted((a, b) => b.v - a.v);
+
+  const rank = Array.from({ length: values.length }, () => 0);
+
+  for (const [r, s] of order.entries()) {
+    rank[s.i] = r;
+  }
+
   const places = useSettle(rank, clock.reduced);
   const period = data.periods[Math.min(last, Math.round(clock.t))];
   const label = `Bar race, ${data.periods[0]} to ${data.periods[last]}. ${period}: ${order.map((s) => `${data.series[s.i].label} ${format(s.v)}`).join(", ")}`;
@@ -511,21 +504,19 @@ export const BarRace = (props: BarRaceProps) => {
                   y={rowY(places[i], m.top, pitch)}
                 />
               ))}
-              {print ? null : (
-                <Track
-                  current={period}
-                  left={m.left}
-                  narrow={width < 520}
-                  onSeek={(k) => {
-                    leap();
-                    clock.handleSeek(k);
-                  }}
-                  periods={data.periods}
-                  t={t}
-                  width={width}
-                  y={height - 14}
-                />
-              )}
+              <Track
+                current={period}
+                left={m.left}
+                narrow={width < 520}
+                onSeek={(k) => {
+                  leap();
+                  clock.handleSeek(k);
+                }}
+                periods={data.periods}
+                t={t}
+                width={width}
+                y={height - 14}
+              />
               <FootNote height={svgH} text={props.unitNote} width={width} />
             </ChartSvg>
           );

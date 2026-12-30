@@ -1,6 +1,6 @@
 # Hairline
 
-An engraved chart library for React. Ninety charts, one hand: pixel-snapped hairlines, a single ink hero per chart, and texture made the way a banknote is made, with crosshatch, hatching, stipple and halftone screens laid on exact pixels over warm paper.
+An engraved chart library for React. Each chart uses pixel-snapped hairlines, one ink highlight and the textures of a banknote. Crosshatching, stipple and halftone screens sit on exact pixels over warm paper.
 
 See it at [hairline.danielhowells.com](https://hairline.danielhowells.com).
 
@@ -41,17 +41,17 @@ How to use the package lives on the docs site in [`site/`](site): getting starte
 
 ## Choosing a chart
 
-The [first-party skill](skills/hairline/SKILL.md) starts with a question and the original observations. The [MCP tool](https://hairline-mcp.daniel-0c0.workers.dev/api/mcp/hairline/mcp) `select-chart` checks the proposed comparison and returns validated candidates or an explanation for declining. A React author can also request a plan for a supported custom composition. [Worked example and tool inputs](site/docs/choosing.mdx).
+Connect an MCP client over Streamable HTTP without an API key. Use only shareable data. Chart links encode their input.
+
+```text
+https://hairline-mcp.daniel-0c0.workers.dev/api/mcp/hairline/mcp
+```
+
+The [first-party skill](skills/hairline/SKILL.md) starts with a question and the original observations. Call `select-chart` with a brief. For a chart, pass the selected `kind` and `input: {payload, width}` to `render-chart` and share its `url`. For `none`, explain why and stop. A React author can also request a plan for a supported custom composition. [Worked example and tool inputs](site/docs/choosing.mdx).
 
 In this checkout `selectChart(brief, target)` and `chartBriefSchema` live in `@howells/hairline/schema`. The standalone selector uses no model, browser or React runtime. The [gallery catalogue](src/gallery/charts.json) includes examples that require React or are internal. Only registry kinds have public JSON payloads. The [kit catalogue](src/gallery/kit.json) describes each exported part and its constraints.
 
 `pnpm build` writes both discovery indexes and the skill with its references under `dist/.well-known`. The brief schema comes from the built library. [Research checks](research_notes/chart-selection/README.md) cover number fidelity and narrow layouts.
-
-## Hairline Daily
-
-[Hairline Daily](https://hairline.danielhowells.com/daily) sends one odd chart by email. Each morning a Worker in [`daily/`](daily) reads the news and the calendar and looks for a story in free public data. If the chart shows something worth sharing, it goes to the editor for approval. Otherwise Daily skips the day.
-
-Daily can print every [gallery treatment](src/gallery/charts.json) and two [compositions](src/edition/compose.ts) for comparing peaks with sustained runs and spotting weekday exceptions. The desk checks the chosen drawing against the full query result, then checks the email, phone and desktop layouts. These [print recipes](src/edition) are internal. The public JSON API still uses the [registry](src/schema/registry.ts).
 
 ## Using it in an app
 

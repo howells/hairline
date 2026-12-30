@@ -1,19 +1,18 @@
 # Hairline
 
-An engraved chart library for React (`@howells/hairline`): ninety charts, pixel-snapped hairlines, one ink hero per chart, banknote textures. `README.md` has the design intent.
+An engraved chart library for React (`@howells/hairline`): pixel-snapped hairlines, one ink hero per chart, banknote textures. Only the chart kinds in `src/schema/registry.ts` accept JSON over MCP. `README.md` has the design intent.
 
 ## Packages
 
-A pnpm workspace of four packages:
+A pnpm workspace of three packages:
 
 | Path | Package | What it is |
 | --- | --- | --- |
 | `.` | `@howells/hairline` | The library, published to npm. Source in `src/`, built into `lib/`. |
 | `site/` | `@howells/hairline-site` | The docs site (blume), served at `/docs`. |
 | `worker/` | `@howells/hairline-worker` | A Mastra app on Cloudflare Workers that lists and renders charts over MCP and HTTP. See `worker/AGENTS.md`. |
-| `daily/` | `@howells/hairline-daily` | Hairline Daily: a Cloudflare Worker that finds, draws and emails one chart a day, and serves `/daily`. See `daily/AGENTS.md`. |
 
-`site/`, `worker/` and `daily/` import the library through the workspace, so they need `pnpm build:lib` first.
+`site/` and `worker/` import the library through the workspace, so they need `pnpm build:lib` first.
 
 ## Commands
 
@@ -25,12 +24,11 @@ pnpm test         # builds the library, typechecks tests, runs vitest
 pnpm build        # app + docs site (build:lib builds the package)
 pnpm e2e          # visual acceptance suite, needs Docker; see acceptance/README.md
 pnpm --filter @howells/hairline-worker test   # the Worker's MCP and render tests
-pnpm --filter @howells/hairline-daily test    # Hairline Daily's tests
 ```
 
 ## How to verify a change
 
-`pnpm typecheck && pnpm lint && pnpm test` for every change; CI runs the same on pull requests. Add `pnpm e2e` when a chart's drawing changes. A change to `worker/` or `daily/` also needs its own test script.
+`pnpm typecheck && pnpm lint && pnpm test` for every change; CI runs the same on pull requests. Add `pnpm e2e` when a chart's drawing changes. A change to `worker/` also needs its own test script.
 
 ## Conventions
 

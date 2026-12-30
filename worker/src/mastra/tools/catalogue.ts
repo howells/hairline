@@ -74,7 +74,7 @@ export const getChartTool = createTool({
 
 export const renderChart = createTool({
   description:
-    "Draw a chart. `input` must match the schema get-chart-tool returns for `kind`: { payload, format?, theme?, width?, height?, title? }. A mismatch is an error naming each field at fault; fix those and call again. The result includes url, a link to the chart as a web page: to show a person the chart, give them url rather than copying the HTML.",
+    "Draw a selected chart with {kind, input: {payload, width}}. Keep the payload unchanged. For custom input or a field error, check get-chart-tool for this kind. The default response includes a url to share. It encodes the data, so use only public data. Request format 'document' only for standalone HTML.",
   execute: async ({ input, kind }) => {
     const chart = chartOf(kind);
 

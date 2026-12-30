@@ -2,7 +2,6 @@ import { useContext } from "react";
 import type { ReactNode, SVGProps } from "react";
 
 import { useSvgId } from "./hooks";
-import { PrintWidth } from "./print";
 import { ScaleContext } from "./scale-context";
 
 type ChartSvgProps = Omit<SVGProps<SVGSVGElement>, "aria-label" | "role"> & {
@@ -22,28 +21,6 @@ type ChartSvgProps = Omit<SVGProps<SVGSVGElement>, "aria-label" | "role"> & {
   width: number;
 };
 
-const svgSize = ({
-  width,
-  height,
-  style,
-  fit,
-  scale,
-}: Pick<ChartSvgProps, "width" | "height" | "style"> & {
-  fit: boolean;
-  scale?: number;
-}) => {
-  const scaled = fit || scale !== undefined;
-
-  return scaled
-    ? {
-        height: fit ? undefined : height * (scale ?? 1),
-        style: fit ? { ...style, aspectRatio: `${width} / ${height}` } : style,
-        viewBox: `0 0 ${width} ${height}`,
-        width: fit ? "100%" : width * (scale ?? 1),
-      }
-    : { height, style, viewBox: undefined, width };
-};
-
 /**
  * The svg every chart draws into: sized, an image with an accessible name
  * (`label`) and a description (`desc`), and titled. Pointer handlers,
@@ -56,19 +33,26 @@ export const ChartSvg = ({
   label,
   leave,
   style,
-  tabIndex,
   title,
   width,
   ...rest
 }: ChartSvgProps) => {
   const descId = useSvgId("desc");
-  const { fit: responsive, scale, strokes } = useContext(ScaleContext);
-  const print = useContext(PrintWidth);
-  const fit = print !== undefined || responsive === true;
-  const size = svgSize({ fit, height, scale, style, width });
+  const { fit, scale, strokes } = useContext(ScaleContext);
+  const scaled = fit === true || scale !== undefined;
+  const policy = strokes ?? (scaled ? "device" : "proportional");
 
-  const policy =
-    strokes ?? (fit || scale !== undefined ? "device" : "proportional");
+  const size = scaled
+    ? {
+        height: fit === true ? undefined : height * (scale ?? 1),
+        style:
+          fit === true
+            ? { ...style, aspectRatio: `${width} / ${height}` }
+            : style,
+        viewBox: `0 0 ${width} ${height}`,
+        width: fit === true ? "100%" : width * (scale ?? 1),
+      }
+    : { height, style, viewBox: undefined, width };
 
   return (
     <svg
@@ -85,7 +69,6 @@ export const ChartSvg = ({
       }
       // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- a chart is one image to a screen reader, and no tag means that
       role="img"
-      tabIndex={print === undefined ? tabIndex : undefined}
       {...rest}
     >
       <title>{title ?? label}</title>

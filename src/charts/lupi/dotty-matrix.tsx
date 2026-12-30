@@ -1,12 +1,11 @@
 import { format as d3Format } from "d3-format";
 import { scaleSqrt } from "d3-scale";
-import { useContext, useState } from "react";
+import { useState } from "react";
 
 import type { NoteProps } from "../../schema/options";
 import { Plot, Tooltip } from "../core";
 import { DimGroup, TipText } from "../hover";
 import { FootNote } from "../plot-note";
-import { PrintWidth } from "../print";
 import { ChartSvg } from "../svg";
 import { Label } from "../text";
 import { Stipple } from "../texture";
@@ -69,11 +68,10 @@ const planeGeometry = (
   n: number,
   noteH: number,
   /** Widest group name, set right of the planes. */
-  labelW: number,
-  step: number
+  labelW: number
 ): PlaneGeometry => {
-  // In print every cell must be legible without lifting a plane.
-  const stack = 1 + step * (groups - 1);
+  // Planes are halfW tall and step down 0.485 halfW each, from 16px down.
+  const stack = 1 + 0.485 * (groups - 1);
 
   const halfW = clamp(
     Math.min((height - 24 - noteH) / stack, (width - 14 - labelW) / 2),
@@ -87,7 +85,7 @@ const planeGeometry = (
     a,
     b: a / 2,
     cx: (width - 2 * halfW - 14 - labelW) / 2 + halfW,
-    gap: halfW * step,
+    gap: halfW * 0.485,
     halfW,
     height: Math.min(height, Math.round(16 + halfW * stack + 8 + noteH)),
     n,
@@ -167,7 +165,6 @@ const Plane = ({ dim, g, geo, group, onHover, radius, screen }: PlaneProps) => {
  */
 export const DottyMatrix = (props: DottyMatrixProps) => {
   const { data } = props;
-  const print = useContext(PrintWidth) !== undefined;
   const height = props.height ?? 440;
   const format = props.format ?? fmtGrouped;
   const cellLabel = props.cellLabel ?? ((k: number) => `Cell ${k + 1}`);
@@ -191,8 +188,7 @@ export const DottyMatrix = (props: DottyMatrixProps) => {
           data.length,
           n,
           noteSpace(props.unitNote, width - 16, 20),
-          Math.max(0, ...data.map((d) => sansWidth(d.label, 10.7))),
-          print ? 1.06 : 0.485
+          Math.max(0, ...data.map((d) => sansWidth(d.label, 10.7)))
         );
 
         const scale = scaleSqrt()

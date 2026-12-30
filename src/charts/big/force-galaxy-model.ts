@@ -540,7 +540,7 @@ const SLOT_PULL = 0.2;
  * plot. Ring: each hub is pulled to its home on the ellipse. Every tick ends
  * with `constrain`, so nothing leaves the plot.
  */
-export const makeSimulation = (galaxy: Galaxy, onTick?: () => void) => {
+export const makeSimulation = (galaxy: Galaxy, onTick: () => void) => {
   const { cx, cy, rings, scale, slots } = galaxy;
   const hubs = [...rings.values()].map((r) => r.hub);
   const sim = forceSimulation<Star, Edge>(hubs).alphaDecay(0.022);
@@ -571,10 +571,6 @@ export const makeSimulation = (galaxy: Galaxy, onTick?: () => void) => {
       )
       .force("x", forceX<Star>(cx).strength(CENTRE_PULL))
       .force("y", forceY<Star>(cy).strength(CENTRE_PULL));
-  }
-
-  if (onTick === undefined) {
-    return sim.stop();
   }
 
   return sim.on("tick", () => {

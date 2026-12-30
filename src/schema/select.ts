@@ -141,8 +141,7 @@ const distinct = (items: readonly unknown[]) => new Set(items).size >= 2;
 const format = { maximumFractionDigits: 10 };
 const list = new Intl.ListFormat("en-GB");
 
-// This is the count geometry used by both RungBars and Daily's TickRows.
-// Run the same check after choosing the actual unit for the destination.
+// Check the actual rung size after applying the drawing limit.
 const countProblem = (values: number[], unit: number) => {
   if (values.some((v) => v < 0)) {
     return "Negative values stand as empty columns. Use a signed baseline.";

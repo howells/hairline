@@ -9,7 +9,13 @@ sidebar:
 
 ## Try a brief
 
-Connect to [Hairline over MCP](https://hairline-mcp.daniel-0c0.workers.dev/api/mcp/hairline/mcp) and call `select-chart` with this object. These are three groups from [DCMS Table 1a](https://www.gov.uk/government/statistical-data-sets/museums-and-galleries-monthly-visits), June 2026 release, rounded to two decimal places.
+Add Hairline to your MCP client as a Streamable HTTP server. No API key is required. Use shareable data only. Anyone with a chart link can read its input.
+
+```text
+https://hairline-mcp.daniel-0c0.workers.dev/api/mcp/hairline/mcp
+```
+
+Call `select-chart` with this object. These are three groups from [DCMS Table 1a](https://www.gov.uk/government/statistical-data-sets/museums-and-galleries-monthly-visits), June 2026 release, rounded to two decimal places.
 
 ```json
 {
@@ -31,13 +37,13 @@ Both groups passed Tate. Hairline offers `slope` first and paired dots as an alt
 
 ## Read the answer
 
-- **chart** gives a `primary` choice and an array of `alternatives`. Each has a `kind`, a validated `payload`, a reason (`why`) and a limitation (`avoid`). To draw one, send its `kind` and `input: { payload, width }` to `render-chart`.
+- **chart** gives a `primary` choice and an array of `alternatives`. Each has a `kind`, a validated `payload`, a reason (`why`) and a limitation (`avoid`). To draw one, pass its `kind` and `input: { payload, width }` to `render-chart`. Keep the selected payload unchanged. Share the returned `url`.
 - **none** explains which comparison failed or what evidence is missing. It is a successful answer. Correct the source or use text.
 - **compose** is available when the request includes `target: "react"` alongside `brief`. It gives a React author a plan for comparing seasonal peaks and runs or comparing event days with their weekday peers. It cannot be submitted to `render-chart`.
 
-Use [the input schema](https://hairline.danielhowells.com/.well-known/agent-skills/hairline/references/brief.json) for the other questions. `select-chart` runs without a model. For a plain-English question, the optional `suggest-chart` tool uses Workers AI. Give it `point`, `unit` and `rows` as records with the original column names. For example, use columns `group`, `2019` and `2025` for the three groups above. Numeric cells must be numbers. The Worker sends the model your question, units, options and shared column names and types. It keeps the original rows for the selector. For an overtake, name the group that was passed. The old free-text `data` argument is no longer accepted.
+Use [the input schema](https://hairline.danielhowells.com/.well-known/agent-skills/hairline/references/brief.json) for the other questions. `select-chart` runs without a model. For a plain-English question, the optional `suggest-chart` tool uses Workers AI. Give it `point`, `unit` and `rows` as records with the original column names. For example, use columns `group`, `2019` and `2025` for the three groups above. Numeric cells must be numbers. The Worker sends the model your question, units, options and shared column names and types. It keeps the original rows for the selector. For an overtake, name the group that was passed.
 
-Use shareable data only with the public service. A render link encodes the chart input. For private work, keep the data local.
+Already know the chart you want? Call `list-charts` for the supported kinds, then `get-chart-tool` for one kind’s input schema. If a render fails, check `invalid_fields`, fix those fields and call `render-chart` again.
 
 ## Check the drawing
 

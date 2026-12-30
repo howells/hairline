@@ -25,10 +25,10 @@ export const catalogueTools = {
 export const hairlineServer = (tools: ToolsInput) =>
   new MCPServer({
     description:
-      "Engraved charts from data: list the charts, load one chart's schema, draw it.",
+      "Choose and draw an engraved Hairline chart from a question and data.",
     id: "hairline",
     instructions:
-      "Use select-chart with a question and source rows. Respect none. Only render a chart result with render-chart. A compose result guides a React author. For a known chart use list-charts and get-chart-tool. Optional suggest-chart uses a model to interpret a brief and match column names.",
+      "Use only shareable data. Chart links contain the input. Start with select-chart({brief}) for a question and source rows. For a chart, pass primary.kind and primary.payload to render-chart as {kind, input: {payload, width}} and share the returned url. For none, explain the reason and stop. A compose plan is for React only. For a known kind, get-chart-tool gives its schema. list-charts is the full renderable set. Only suggest-chart calls a model.",
     jsonSchemaValidator: new CfWorkerJsonSchemaValidator(),
     legacy: "stateless",
     name: "Hairline",

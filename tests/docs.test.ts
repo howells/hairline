@@ -212,7 +212,9 @@ describe("what agents read", () => {
     }
 
     expect(details).toContain("json-schema/index.json");
+    expect(details).toContain("/api/mcp/hairline/mcp");
     expect(details).toContain("`select-chart`");
+    expect(details).toContain("`render-chart`");
     expect(details).toContain("/.well-known/agent-skills/hairline/SKILL.md");
   });
 

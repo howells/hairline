@@ -19,7 +19,7 @@ The [gallery](../../src/gallery/registry.ts) has 107 examples. Each [catalogue e
 
 The [registry](../../src/schema/registry.ts), generated schemas, drawers and live MCP list agree on **seven kinds**. [Docs](../../site/src/agents.ts) and [examples](../../site/src/examples.ts) follow the registry. The main package exports 74 charts, with two more in maps. D8 plots 22 stations in two groups. The registered scatter takes 20 points. Never drop two stations to force a fit.
 
-[Chartist](../../worker/src/mastra/agents/chartist.ts) accepts records, a unit and a plain-English point through `suggest-chart`. It identifies the comparison and maps columns. The same selection code reads the actual values in `select-chart` and in Daily. A schema match alone cannot make a chart readable or interesting.
+[Chartist](../../worker/src/mastra/agents/chartist.ts) accepts records, a unit and a plain-English point through `suggest-chart`. It identifies the comparison and maps columns. The same selection code reads the actual values in `select-chart`. A schema match alone cannot make a chart readable or interesting.
 
 ## The skill in practice
 
@@ -66,8 +66,7 @@ Try `selectChart(summers, "react")` or `selectChart(births, "react")` with the [
 - The seven [briefs](stories.ts) exercise every registered kind. The FAO apples sample excludes China. CDC intervals cover six selected areas. These examples test chart choice only.
 - USNO daylight over 365 days fits the area. The daily line produces 47, 132 and 140 overlapping label pairs at 720, 342 and 312 px. July alone fits. The interval plot clips “District of Columbia” at 312.
 - Two USGS earthquake years tie at 19. We suppress the default single highlight and name both in the accessible title. The stock description names only the first. At 312 px both year labels disappear from the axis. [Placement](placement.ts) rejects this and the layout failures above. The stock dumbbell has a table but no focusable SVG.
-- Before selection, Daily had six kinds and only TickRows for categories. It could turn 8,668, 8,654 and 21 into 17, 17 and zero marks. The first selector rejected that loss and brought Daily to eight kinds. The [desk](../../daily/src/newsroom/catalog.ts) can now test any gallery treatment or either composition on the full query result. [The capture check](../../daily/src/proof.ts) tests three sizes before approval. [The examples](../../daily/tests/examples) cover every drawing.
-- Four of six batches returned no usable lines in the earlier private replay. Offline checks distinguish empty or unparseable responses from an editorial decline. Keep interest and visible evidence at 0.50 each. Never fill a quiet day with a weak chart.
+- A scale can turn 8,668, 8,654 and 21 into 17, 17 and zero marks. The selector refuses a scale that erases differences or hides a positive value.
 
 ## Evaluation
 

@@ -1,8 +1,7 @@
-import { useContext, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import type { KeyboardEvent, PointerEvent } from "react";
 
 import { REACH, nextByKey } from "./network-steps";
-import { PrintWidth } from "./print";
 
 /** The ring a focused chart draws, in the one tone every focusable svg uses. */
 export const FOCUS_RING =
@@ -30,7 +29,6 @@ interface Binding {
  * chosen, so a tooltip can wait for that rather than sit on the preselected node.
  */
 export const useNodeSelection = (preselected: string | undefined) => {
-  const print = useContext(PrintWidth) !== undefined;
   // undefined: nothing chosen, so the preselected node; null: chosen empty.
   const [live, setLive] = useState<string | null | undefined>();
   const touch = useRef(false);
@@ -53,9 +51,6 @@ export const useNodeSelection = (preselected: string | undefined) => {
         }
       },
       svg: {
-        desc: print
-          ? undefined
-          : "Arrow keys step through the nodes; Escape clears.",
         onKeyDown: (e: KeyboardEvent<SVGSVGElement>) => {
           const next = nextByKey(e.key, b.ids, selected);
 

@@ -14,7 +14,7 @@ If the source cannot settle the question, explain what is missing. If a sentence
 Use the [Hairline MCP server](https://hairline-mcp.daniel-0c0.workers.dev/api/mcp/hairline/mcp) only with shareable data. Render links contain the input. For private data, work locally with the package and its schemas.
 
 1. Map the columns in the source to the [brief schema](https://hairline.danielhowells.com/.well-known/agent-skills/hairline/references/brief.json). Keep numbers numeric. Check the period order and units. Never infer a missing zero, denominator or interval.
-2. Call `select-chart` with `{brief}`. It uses no model. In a raw MCP reply, read the decision from `structuredContent.result`. With permission to use Workers AI, `suggest-chart` can map a plain-English `point`, `unit` and an array of source `rows` with the original column headings. Check the mapping against the question.
+2. Call `select-chart` with `{brief}`. It uses no model. Read the object described by the tool's output schema. Its `result` field is `chart`, `none` or `compose`. With permission to use Workers AI, `suggest-chart` can map a plain-English `point`, `unit` and an array of source `rows` with the original column headings. Check the mapping against the question.
 3. A `chart` result contains a validated primary choice and any valid alternatives, each with a reason and a limitation. Choose by what needs to be seen. Prefer a different recent treatment only when it makes the comparison equally clear.
 4. A `none` result gives a reason. Fix missing evidence at the source or stop. If the evidence is sound and the registry lacks the form, a React author can consult the kit below.
 
@@ -54,7 +54,8 @@ Use `slope`. In 2019 both the British Museum and Natural History were below Tate
 
 ## Draw or compose
 
-- Check `list-charts` and `get-chart-tool` for the current renderer and its schema. Call `render-chart` with `{kind, input: {payload, width, format: "document"}}` using the selected kind and payload. Render separately at the intended widths.
+- For a `chart` decision, take `kind` and `payload` directly from `primary` or a chosen alternative. Call `render-chart` with `{kind, input: {payload, width}}`. Share the returned `url`. Request `format: "document"` only for standalone HTML.
+- If you already know the chart you want, use `list-charts` for the supported kinds and `get-chart-tool` for one kind's input schema. If a render fails, correct the fields named in `invalid_fields` before retrying.
 - For React, load `@howells/hairline/hairline.css` once, mount inside `.hl-root` and call `drawers[kind](payload, {width, animate: "off"})` from `@howells/hairline/draw`. Recompute width on resize. Keep the finding and source in the surrounding figure.
 - The [gallery catalogue](https://hairline.danielhowells.com/.well-known/agent-skills/hairline/references/charts.json) lists questions, visual character, inputs, limits, phone risks and delivery routes. Only `registry` denotes a ready-made payload. React components, maps, wrappers, kit compositions and internal examples have other contracts.
 - For a bespoke drawing consult the [kit catalogue](https://hairline.danielhowells.com/.well-known/agent-skills/hairline/references/kit.json) and import available parts from `@howells/hairline/kit`. Use `target: "react"` for a plan comparing a peak with the longest threshold run (`peak-and-run`) or events with weekday peers (`weekday-exceptions`). A `compose` result describes bindings, scales and parts. Author and test the React drawing locally. Never submit a plan or JSX to the renderer.
