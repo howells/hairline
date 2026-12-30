@@ -120,7 +120,7 @@
   },
   "devDependencies": {
     "@changesets/cli": "^3.0.3",
-    "@howells/lint": "4.4.0",
+    "@howells/lint": "4.5.0",
     "@playwright/test": "1.64.1",
     "@tailwindcss/node": "4.3.3",
     "@tailwindcss/oxide": "4.3.3",

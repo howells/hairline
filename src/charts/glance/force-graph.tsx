@@ -154,29 +154,27 @@ const makeSimulation = (g: Graph, scale: number) => {
     target: e.t,
   }));
 
-  return (
-    forceSimulation<SimNode>(g.nodes)
-      .force(
-        "link",
-        forceLink<SimNode, SimulationLinkDatum<SimNode>>(links)
-          .distance((_, i) => {
-            const e = g.edges[i];
+  return forceSimulation<SimNode>(g.nodes)
+    .force(
+      "link",
+      forceLink<SimNode, SimulationLinkDatum<SimNode>>(links)
+        .distance((_, i) => {
+          const e = g.edges[i];
 
-            return (e.hub ? 118 + (e.s.r + e.t.r) * 0.9 : 80) * scale;
-          })
-          .strength((_, i) => (g.edges[i].hub ? 0.7 : 0.22))
-      )
-      .force("charge", forceManyBody<SimNode>().strength(-340 * scale))
-      .force(
-        "collide",
-        forceCollide<SimNode>((n) => n.r * scale + clearance(n.hub, scale))
-      )
-      // Wide plots spread sideways; narrow ones (scale < 1) spread down instead.
-      .force("x", forceX<SimNode>(0).strength(scale < 1 ? 0.12 : 0.02))
-      .force("y", forceY<SimNode>(HUB_Y).strength(scale < 1 ? 0.02 : 0.05))
-      .alphaDecay(0.035)
-      .stop()
-  );
+          return (e.hub ? 118 + (e.s.r + e.t.r) * 0.9 : 80) * scale;
+        })
+        .strength((_, i) => (g.edges[i].hub ? 0.7 : 0.22))
+    )
+    .force("charge", forceManyBody<SimNode>().strength(-340 * scale))
+    .force(
+      "collide",
+      forceCollide<SimNode>((n) => n.r * scale + clearance(n.hub, scale))
+    )
+    // Wide plots spread sideways; narrow ones (scale < 1) spread down instead.
+    .force("x", forceX<SimNode>(0).strength(scale < 1 ? 0.12 : 0.02))
+    .force("y", forceY<SimNode>(HUB_Y).strength(scale < 1 ? 0.02 : 0.05))
+    .alphaDecay(0.035)
+    .stop();
 };
 
 interface FieldProps {

@@ -261,7 +261,7 @@ describe("release tooling", () => {
         )
       );
 
-    expect(config.changelog).toBeTruthy();
+    expect(config.changelog).toBe("@changesets/cli/changelog");
     expect(config.access).toBe("public");
   });
 

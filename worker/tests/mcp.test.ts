@@ -174,7 +174,7 @@ describe("hairline MCP server", () => {
     expect(charts.map((c) => c.kind)).toStrictEqual(
       registry.map((chart) => chart.kind)
     );
-    expect(result.isError).toBeFalsy();
+    expect(result.isError).toBe(false);
   });
 
   it("finds maps by shape, job and observation count without calling a model", async () => {
@@ -251,7 +251,7 @@ describe("hairline MCP server", () => {
 
       const result = await call("render-chart", example);
 
-      expect(result.isError).toBeFalsy();
+      expect(result.isError).toBe(false);
 
       const { html } = htmlResultSchema.parse(result.structuredContent);
 
@@ -313,7 +313,7 @@ describe("hairline MCP server", () => {
       kind: primary.kind,
     });
 
-    expect(drawn.isError).toBeFalsy();
+    expect(drawn.isError).toBe(false);
     expect(drawn.content[0].text).toContain("British Museum");
   });
 
@@ -347,7 +347,7 @@ describe("hairline MCP server", () => {
 
     expect(messages).not.toContain("British Museum");
     expect(messages).not.toContain("8.85");
-    expect(result.isError).toBeFalsy();
+    expect(result.isError).toBe(false);
     expect(result.structuredContent).toMatchObject({
       primary: {
         kind: "slope",
@@ -377,7 +377,7 @@ describe("hairline MCP server", () => {
       brief: { ...brief, subject: "British Museum" },
     });
 
-    expect(none.isError).toBeFalsy();
+    expect(none.isError).toBe(false);
     expect(none.structuredContent).toMatchObject({
       reason: expect.stringContaining("reversed"),
       result: "none",
@@ -430,7 +430,7 @@ describe("hairline MCP server", () => {
       kind: "rung-bars",
     });
 
-    expect(result.isError).toBeFalsy();
+    expect(result.isError).toBe(false);
     expect(result.structuredContent).toMatchObject({
       format: "fragment",
       stylesheet: "https://hairline.test/hairline.css",
