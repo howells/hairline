@@ -12,7 +12,10 @@
     "example": "data=12[launch name size weekly]",
     "phone": "One spoke per name across common periods. Keep ring labels sparse and supply the relative timeline in text.",
     "look": "A quarter fan of spokes, arrival dots and short radial ticks.",
-    "source": "src/charts/lupi/launch-fan.tsx"
+    "source": "src/charts/lupi/launch-fan.tsx",
+    "kind": "launch-fan",
+    "minRows": 1,
+    "maxRows": 30
   },
   {
     "id": "L2",
@@ -27,7 +30,10 @@
     "example": "data=12[label value]",
     "phone": "A short staircase. Test every rotated name and first, last and near-equal columns.",
     "look": "One-pixel stepped towers with counted ticks.",
-    "source": "src/charts/lupi/dot-cascade.tsx"
+    "source": "src/charts/lupi/dot-cascade.tsx",
+    "kind": "dot-cascade",
+    "minRows": 1,
+    "maxRows": 30
   },
   {
     "id": "L3",
@@ -37,12 +43,15 @@
     "job": "interval",
     "shape": "dates",
     "question": "How did each day’s high and low move?",
-    "input": "Date in date, value and optional low in the same unit, named ends.",
+    "input": "ISO date in date, value and optional low in the same unit, named ends.",
     "values": "Signed scale covers zero. Omitted low becomes zero in the drawing. Require low ≤ value.",
     "example": "data=92[date low value] ends=2[string]",
     "phone": "Evenly spaced ordered days. Label a few peaks, check that stems remain distinct.",
     "look": "A barcode of thin daily lines with high-water dots.",
-    "source": "src/charts/lupi/barcode-lollipop.tsx"
+    "source": "src/charts/lupi/barcode-lollipop.tsx",
+    "kind": "barcode-lollipop",
+    "minRows": 1,
+    "maxRows": 366
   },
   {
     "id": "L4",
@@ -57,7 +66,10 @@
     "example": "data=cols=12 rows=4 values=4",
     "phone": "Few arced rows, named periods, sparse top labels. Check small bubbles and a size key.",
     "look": "Bubbles ride curved horizons.",
-    "source": "src/charts/lupi/arc-matrix.tsx"
+    "source": "src/charts/lupi/arc-matrix.tsx",
+    "kind": "arc-matrix",
+    "minRows": 1,
+    "maxRows": 20
   },
   {
     "id": "L5",
@@ -72,7 +84,10 @@
     "example": "data=43[id theme]",
     "phone": "Many items, few hubs. Provide names in a list when only hubs can be labelled.",
     "look": "A dotted perimeter converges on interior hubs.",
-    "source": "src/charts/lupi/radial-convergence.tsx"
+    "source": "src/charts/lupi/radial-convergence.tsx",
+    "kind": "radial-convergence",
+    "minRows": 1,
+    "maxRows": 150
   },
   {
     "id": "L6",
@@ -87,7 +102,10 @@
     "example": "data=clusters=5 links=4",
     "phone": "A few related clusters around a core. Verify legibility of smaller satellites and name the links.",
     "look": "Radial islands joined by hairlines.",
-    "source": "src/charts/lupi/cluster-field.tsx"
+    "source": "src/charts/lupi/cluster-field.tsx",
+    "kind": "cluster-field",
+    "minRows": 1,
+    "maxRows": 15
   },
   {
     "id": "L7",
@@ -102,7 +120,10 @@
     "example": "competitors=3[string] data=6[label left others range right us]",
     "phone": "Few axes and peers. Check end labels and overprinted dots at both extremes.",
     "look": "Marked rails with a dark focal dot.",
-    "source": "src/charts/lupi/brand-spectrum.tsx"
+    "source": "src/charts/lupi/brand-spectrum.tsx",
+    "kind": "brand-spectrum",
+    "minRows": 1,
+    "maxRows": 12
   },
   {
     "id": "L8",
@@ -117,7 +138,10 @@
     "example": "data=4[label values]",
     "phone": "Use matching square grids. A few layers only. Avoid precise lookup or occluded lower planes.",
     "look": "Stacked isometric planes of dots.",
-    "source": "src/charts/lupi/dotty-matrix.tsx"
+    "source": "src/charts/lupi/dotty-matrix.tsx",
+    "kind": "dotty-matrix",
+    "minRows": 1,
+    "maxRows": 8
   },
   {
     "id": "L9",
@@ -132,7 +156,10 @@
     "example": "data=108[category core value year]",
     "phone": "One observation per category-year. Check crowding and retain separate size keys.",
     "look": "Veiled outer bubbles with solid centres and flagged rings.",
-    "source": "src/charts/lupi/bubble-almanac.tsx"
+    "source": "src/charts/lupi/bubble-almanac.tsx",
+    "kind": "bubble-almanac",
+    "minRows": 1,
+    "maxRows": 200
   },
   {
     "id": "L10",
@@ -147,7 +174,10 @@
     "example": "data=56[flagged hour id label minutes size]",
     "phone": "One 24-hour cycle. Check midnight wrapping, overlapping sectors and text alternatives.",
     "look": "A clock of overlapping hatched sectors.",
-    "source": "src/charts/lupi/radial-patchwork.tsx"
+    "source": "src/charts/lupi/radial-patchwork.tsx",
+    "kind": "radial-patchwork",
+    "minRows": 1,
+    "maxRows": 100
   },
   {
     "id": "L11",
@@ -162,7 +192,10 @@
     "example": "data=10[name reworked shipped] labels=added changed current dropped paused years=2[number]",
     "phone": "One vertical lane per entity. Keep names short and revisions spaced. Use a table for close events.",
     "look": "Downward life histories with open and closed event marks.",
-    "source": "src/charts/lupi/trend-lineage.tsx"
+    "source": "src/charts/lupi/trend-lineage.tsx",
+    "kind": "trend-lineage",
+    "minRows": 1,
+    "maxRows": 30
   },
   {
     "id": "L14",
@@ -177,7 +210,10 @@
     "example": "data=8[label value]",
     "phone": "A modest total and few groups. Each seed must remain visible. The name does not enforce a total of 100.",
     "look": "A sunflower of individually countable seeds.",
-    "source": "src/charts/lupi/hundred-field.tsx"
+    "source": "src/charts/lupi/hundred-field.tsx",
+    "kind": "hundred-field",
+    "minRows": 1,
+    "maxRows": 20
   },
   {
     "id": "L13",
@@ -192,7 +228,10 @@
     "example": "data=6[label value]",
     "phone": "A short sequence. Reserve space for stage names and retention. Check small final stages.",
     "look": "A tapering stream of barcode bands.",
-    "source": "src/charts/lupi/hourglass-stream.tsx"
+    "source": "src/charts/lupi/hourglass-stream.tsx",
+    "kind": "hourglass-stream",
+    "minRows": 1,
+    "maxRows": 12
   },
   {
     "id": "L12",
@@ -207,7 +246,10 @@
     "example": "data=83[name owner]",
     "phone": "Many members, few owners. Check owner labels, use text for individual identities.",
     "look": "Columns of hollow dots tied to owner discs.",
-    "source": "src/charts/lupi/type-colonnade.tsx"
+    "source": "src/charts/lupi/type-colonnade.tsx",
+    "kind": "type-colonnade",
+    "minRows": 1,
+    "maxRows": 150
   },
   {
     "id": "L15",
@@ -222,7 +264,10 @@
     "example": "data=4[label value]",
     "phone": "Few choices and a small denominator. Keep one tick per response discernible.",
     "look": "Independent horizontal tally rulers.",
-    "source": "src/charts/lupi/ballot-tally.tsx"
+    "source": "src/charts/lupi/ballot-tally.tsx",
+    "kind": "ballot-tally",
+    "minRows": 1,
+    "maxRows": 15
   },
   {
     "id": "L16",
@@ -237,7 +282,10 @@
     "example": "axes=2[string] data=rows=8 values=8 thresholds=4[number]",
     "phone": "Use the symmetric reading only for true symmetry. Check row and column names plus tile pitch.",
     "look": "A halftone matrix with stepped ink and a hatched missing state.",
-    "source": "src/charts/lupi/matrix-heat.tsx"
+    "source": "src/charts/lupi/matrix-heat.tsx",
+    "kind": "matrix-heat",
+    "minRows": 1,
+    "maxRows": 20
   },
   {
     "id": "L17",
@@ -252,7 +300,10 @@
     "example": "data=366[date value]",
     "phone": "One calendar year. Dense cells need a key, adequate height and a full text alternative.",
     "look": "Month bands of engraved weekday cells.",
-    "source": "src/charts/lupi/calendar-heat.tsx"
+    "source": "src/charts/lupi/calendar-heat.tsx",
+    "kind": "calendar-heat",
+    "minRows": 1,
+    "maxRows": 366
   },
   {
     "id": "L19",
@@ -267,7 +318,10 @@
     "example": "data=6[label values] domain=2[number]",
     "phone": "Three to eight distributions recommended by the component. Test overlapping peaks and labels.",
     "look": "Overlapping engraved density ridges.",
-    "source": "src/charts/lupi/ridgeline.tsx"
+    "source": "src/charts/lupi/ridgeline.tsx",
+    "kind": "ridgeline",
+    "minRows": 1,
+    "maxRows": 8
   },
   {
     "id": "L20",
@@ -282,7 +336,10 @@
     "example": "data=axes=4 rows=12",
     "phone": "Three to six dimensions recommended. Few labelled traces. Keep the highlighted line followable at phone size.",
     "look": "Parallel rulers linked by individual threads.",
-    "source": "src/charts/lupi/parallel-coordinates.tsx"
+    "source": "src/charts/lupi/parallel-coordinates.tsx",
+    "kind": "parallel-coordinates",
+    "minRows": 1,
+    "maxRows": 50
   },
   {
     "id": "F1",
@@ -299,7 +356,8 @@
     "example": "data=10[label value]",
     "phone": "State quantity per rung. Check that tied leaders retain their names. At 312 px the earthquake example can omit both winning years.",
     "look": "Thin vertical stacks with a counted shadow.",
-    "source": "src/charts/basics/rung-bars.tsx"
+    "source": "src/charts/basics/rung-bars.tsx",
+    "minRows": 1
   },
   {
     "id": "F2",
@@ -316,7 +374,8 @@
     "example": "data=21[date value] notes=2[at detail title]",
     "phone": "Dates get equal slots. Include missing days as nulls. A full year on F2 crowds weekly labels at all three test widths. July alone fits.",
     "look": "Dot at each reading, fine trace and a plumb line under the extreme.",
-    "source": "src/charts/basics/hairline-line.tsx"
+    "source": "src/charts/basics/hairline-line.tsx",
+    "minRows": 1
   },
   {
     "id": "F3",
@@ -333,7 +392,8 @@
     "example": "data=365[date value] notes=3[at detail title] ticks=5[number]",
     "phone": "Equal slots require a daily grid with explicit gaps. F3 passed with all 365 days at 312. Check added forecast labels separately.",
     "look": "A filled silhouette anchored at zero.",
-    "source": "src/charts/basics/hairline-area.tsx"
+    "source": "src/charts/basics/hairline-area.tsx",
+    "minRows": 1
   },
   {
     "id": "F4",
@@ -348,7 +408,10 @@
     "example": "data=6[label value]",
     "phone": "Few named parts. Read the smallest sector against available circumference and label space.",
     "look": "An engraved tick dial with the total inside.",
-    "source": "src/charts/basics/tick-donut.tsx"
+    "source": "src/charts/basics/tick-donut.tsx",
+    "kind": "tick-donut",
+    "minRows": 2,
+    "maxRows": 10
   },
   {
     "id": "F5",
@@ -363,7 +426,10 @@
     "example": "data=6[label value]",
     "phone": "One series. Long labels wrap. Check 5-tick bundles at phone width, plus the printed number. Daily permits 3–14 rows.",
     "look": "Horizontal rows of tally marks grouped in fives.",
-    "source": "src/charts/basics/tick-rows.tsx"
+    "source": "src/charts/basics/tick-rows.tsx",
+    "kind": "tick-rows",
+    "minRows": 1,
+    "maxRows": 30
   },
   {
     "id": "F6",
@@ -378,7 +444,10 @@
     "example": "data=5[current label previous] periods=2[string]",
     "phone": "Two columns per category. Fit both period names and each pair on the smallest screen.",
     "look": "Paired ladders on one baseline.",
-    "source": "src/charts/basics/paired-rungs.tsx"
+    "source": "src/charts/basics/paired-rungs.tsx",
+    "kind": "paired-rungs",
+    "minRows": 1,
+    "maxRows": 12
   },
   {
     "id": "F7",
@@ -393,7 +462,10 @@
     "example": "data=4[label parts] series=3[string]",
     "phone": "Up to three distinct engravings. Keep adjacent totals and segment labels clear.",
     "look": "Stacked rungs, hatched bands and beads.",
-    "source": "src/charts/basics/stacked-rungs.tsx"
+    "source": "src/charts/basics/stacked-rungs.tsx",
+    "kind": "stacked-rungs",
+    "minRows": 1,
+    "maxRows": 8
   },
   {
     "id": "F8",
@@ -410,7 +482,8 @@
     "example": "data=12[label x y] xDomain=2[number] yDomain=2[number]",
     "phone": "One cloud. Label focal points only. Check coincident marks and cut-off units.",
     "look": "Plumb lines suspend dots above the x axis.",
-    "source": "src/charts/basics/plumb-scatter.tsx"
+    "source": "src/charts/basics/plumb-scatter.tsx",
+    "minRows": 1
   },
   {
     "id": "F9",
@@ -425,7 +498,10 @@
     "example": "data=6[label value]",
     "phone": "A short reconciled bridge. Avoid microscopic changes and reserve room for totals.",
     "look": "Floating solid and broken rungs with intermediate totals.",
-    "source": "src/charts/basics/rung-waterfall.tsx"
+    "source": "src/charts/basics/rung-waterfall.tsx",
+    "kind": "rung-waterfall",
+    "minRows": 2,
+    "maxRows": 16
   },
   {
     "id": "F10",
@@ -440,7 +516,10 @@
     "example": "data=columns=24 rows=7 values=7",
     "phone": "Rectangular matrix. Thin column labels using labelEvery. Check dots at 24 hours across.",
     "look": "Dots vary in area and tone in a clock grid.",
-    "source": "src/charts/basics/dot-heat.tsx"
+    "source": "src/charts/basics/dot-heat.tsx",
+    "kind": "dot-heat",
+    "minRows": 2,
+    "maxRows": 24
   },
   {
     "id": "F11",
@@ -455,7 +534,10 @@
     "example": "data=target value labels=done left",
     "phone": "One dial, two values. Keep the centre figure and key legible.",
     "look": "A radial ruler of progress ticks.",
-    "source": "src/charts/basics/tick-gauge.tsx"
+    "source": "src/charts/basics/tick-gauge.tsx",
+    "kind": "tick-gauge",
+    "minRows": 1,
+    "maxRows": 1
   },
   {
     "id": "F12",
@@ -472,7 +554,8 @@
     "example": "data=5[after before label] ends=2[string] labels=2[string]",
     "phone": "One pair per row. Test names and both numbers. The tested output had a table but no focusable SVG.",
     "look": "Open and solid endpoints joined by an engraved interval.",
-    "source": "src/charts/basics/dumbbell-queue.tsx"
+    "source": "src/charts/basics/dumbbell-queue.tsx",
+    "minRows": 1
   },
   {
     "id": "F13",
@@ -487,7 +570,10 @@
     "example": "data=3[children name]",
     "phone": "Two named levels. Check the smallest label and give tiny leaves a text alternative.",
     "look": "Nested engraved rectangular areas.",
-    "source": "src/charts/basics/nested-treemap.tsx"
+    "source": "src/charts/basics/nested-treemap.tsx",
+    "kind": "nested-treemap",
+    "minRows": 1,
+    "maxRows": 16
   },
   {
     "id": "F14",
@@ -502,7 +588,10 @@
     "example": "data=54[count x0 x1]",
     "phone": "One distribution. Width limits the number of distinguishable stacks. Do not infer exact observations from bins.",
     "look": "Contiguous stacks under a marked centre.",
-    "source": "src/charts/basics/rung-histogram.tsx"
+    "source": "src/charts/basics/rung-histogram.tsx",
+    "kind": "rung-histogram",
+    "minRows": 2,
+    "maxRows": 64
   },
   {
     "id": "F15",
@@ -517,7 +606,10 @@
     "example": "data=4[label max median min outliers q1 q3]",
     "phone": "One box per group. Check outliers, caps and narrow labels on phones.",
     "look": "Ticked quartile boxes and individual extremes.",
-    "source": "src/charts/basics/tick-box.tsx"
+    "source": "src/charts/basics/tick-box.tsx",
+    "kind": "tick-box",
+    "minRows": 1,
+    "maxRows": 16
   },
   {
     "id": "F16",
@@ -532,7 +624,10 @@
     "example": "data=dates=19 series=4",
     "phone": "Few named streams. Engravings repeat at high density. Verify thin bands and end labels.",
     "look": "A flowing silhouette of engraved ribbons.",
-    "source": "src/charts/basics/stream-ribbon.tsx"
+    "source": "src/charts/basics/stream-ribbon.tsx",
+    "kind": "stream-ribbon",
+    "minRows": 2,
+    "maxRows": 731
   },
   {
     "id": "F17",
@@ -547,7 +642,10 @@
     "example": "data=30[close date high low open]",
     "phone": "One instrument, one period per slot. Expose the trading calendar and check wick separation.",
     "look": "A narrow high–low wick behind a directional body.",
-    "source": "src/charts/basics/candlestick.tsx"
+    "source": "src/charts/basics/candlestick.tsx",
+    "kind": "candlestick",
+    "minRows": 2,
+    "maxRows": 366
   },
   {
     "id": "F18",
@@ -557,12 +655,15 @@
     "job": "compare",
     "shape": "panels",
     "question": "Which series has the larger level on each date?",
-    "input": "Named panels plus domain and render function. One HairlineArea per weekly series, common GWh unit and time window.",
+    "input": "Shared ISO dates in labels, named panels in data with aligned values, mark set to area. A null is a gap.",
     "values": "Use comparable nonnegative levels and aligned missingness. Share the y domain.",
     "example": "panels=3[domain key name value]",
-    "phone": "React render prop. Reflow from common-scale columns to rows and retain the first visible value axis.",
+    "phone": "Use mark area. Reflow from common-scale columns to rows and retain the first visible value axis.",
     "look": "Small filled profiles on one scale.",
-    "source": "src/charts/facets.tsx"
+    "source": "src/charts/facets.tsx",
+    "kind": "facets",
+    "minRows": 2,
+    "maxRows": 12
   },
   {
     "id": "F19",
@@ -572,12 +673,15 @@
     "job": "compare",
     "shape": "panels",
     "question": "Which category totals differ across panels?",
-    "input": "Keyed panels plus shared domain and render function. One RungBars per fuel, matched quarters, same TWh units.",
+    "input": "Shared categories in labels, named panels in data with aligned values, mark set to bars. Use the same unit per rung.",
     "values": "Use one nonnegative baseline and mark unit. Missing is different from zero.",
     "example": "panels=4[domain key name value]",
-    "phone": "React render prop. Match category order and maximum even after panels wrap.",
+    "phone": "Use mark bars. Match category order and maximum even after panels wrap.",
     "look": "A repeated bank of counted columns.",
-    "source": "src/charts/facets.tsx"
+    "source": "src/charts/facets.tsx",
+    "kind": "facets",
+    "minRows": 2,
+    "maxRows": 12
   },
   {
     "id": "R1",
@@ -595,7 +699,8 @@
     "example": "data=10[label value] references=1[emphasis label value]",
     "phone": "One series. State quantity per rung. Short names, verify column pitch.",
     "look": "A labelled threshold through the ladders.",
-    "source": "src/charts/basics/rung-bars.tsx"
+    "source": "src/charts/basics/rung-bars.tsx",
+    "minRows": 1
   },
   {
     "id": "R2",
@@ -613,7 +718,8 @@
     "example": "data=28[date value] references=2[from label to]",
     "phone": "Dates get equal slots. Include missing days as nulls. A full year on F2 crowds weekly labels at all three test widths. July alone fits.",
     "look": "A line within and beyond shaded reference zones.",
-    "source": "src/charts/basics/hairline-line.tsx"
+    "source": "src/charts/basics/hairline-line.tsx",
+    "minRows": 1
   },
   {
     "id": "R3",
@@ -631,7 +737,8 @@
     "example": "data=5[after before label] ends=2[string] labels=2[string] references=1[emphasis label value]",
     "phone": "One pair per row. Test names and both numbers. The tested output had a table but no focusable SVG.",
     "look": "A fixed goal intersects the endpoint pairs.",
-    "source": "src/charts/basics/dumbbell-queue.tsx"
+    "source": "src/charts/basics/dumbbell-queue.tsx",
+    "minRows": 1
   },
   {
     "id": "R4",
@@ -649,7 +756,8 @@
     "example": "data=12[label x y] references=1[emphasis label value] xDomain=2[number] xReferences=1[from label to] yDomain=2[number]",
     "phone": "One cloud. Label focal points only. Check coincident marks and cut-off units.",
     "look": "Crossed reference regions frame the point cloud.",
-    "source": "src/charts/basics/plumb-scatter.tsx"
+    "source": "src/charts/basics/plumb-scatter.tsx",
+    "minRows": 1
   },
   {
     "id": "R5",
@@ -667,7 +775,8 @@
     "example": "data=180[date value] forecast=from intervals=2[coverage points] ticks=5[number]",
     "phone": "Equal slots require a daily grid with explicit gaps. F3 passed with all 365 days at 312. Check added forecast labels separately.",
     "look": "A forecast break with nested uncertainty bands.",
-    "source": "src/charts/basics/hairline-area.tsx"
+    "source": "src/charts/basics/hairline-area.tsx",
+    "minRows": 1
   },
   {
     "id": "R6",
@@ -684,7 +793,8 @@
     "example": "data=6[estimate high label low] domain=2[number] format=maximumFractionDigits formatMargin=maximumFractionDigits minimumFractionDigits",
     "phone": "One estimate per row. Test both ends, margin and name. District of Columbia clipped at 312 and fitted at 342 in the CDC example.",
     "look": "A dot and capped whiskers with printed values.",
-    "source": "src/charts/basics/range-dots.tsx"
+    "source": "src/charts/basics/range-dots.tsx",
+    "minRows": 1
   },
   {
     "id": "G3",
@@ -699,7 +809,10 @@
     "example": "data=4[label value]",
     "phone": "A handful of short labels with room for figures above the bars.",
     "look": "Broad squared columns with one solid leader.",
-    "source": "src/charts/glance/chunky-bars.tsx"
+    "source": "src/charts/glance/chunky-bars.tsx",
+    "kind": "chunky-bars",
+    "minRows": 2,
+    "maxRows": 8
   },
   {
     "id": "G4",
@@ -714,7 +827,10 @@
     "example": "data=5[label value]",
     "phone": "A few groups. Check rounding, key length and legibility of one cell. Avoid precise small differences.",
     "look": "Ten-by-ten field of patterned squares.",
-    "source": "src/charts/glance/dot-waffle.tsx"
+    "source": "src/charts/glance/dot-waffle.tsx",
+    "kind": "dot-waffle",
+    "minRows": 2,
+    "maxRows": 8
   },
   {
     "id": "G5",
@@ -729,7 +845,10 @@
     "example": "data=4[label value]",
     "phone": "Few rows. Check the two-line phone track, rounding and the page key.",
     "look": "Rows of little pages with fractional fills.",
-    "source": "src/charts/glance/pictorial-bar.tsx"
+    "source": "src/charts/glance/pictorial-bar.tsx",
+    "kind": "pictorial-bar",
+    "minRows": 2,
+    "maxRows": 8
   },
   {
     "id": "G6",
@@ -744,7 +863,10 @@
     "example": "nodes=9[id value] links=20[source target value]",
     "phone": "About a dozen nodes at most. Check labels around a taller phone ring and avoid reading link bundles as exact counts.",
     "look": "A ring of points joined by bowed threads.",
-    "source": "src/charts/glance/circular-graph.tsx"
+    "source": "src/charts/glance/circular-graph.tsx",
+    "kind": "circular-graph",
+    "minRows": 3,
+    "maxRows": 20
   },
   {
     "id": "G7",
@@ -759,7 +881,10 @@
     "example": "data=children=4 name",
     "phone": "Two or three levels. A short leaf list leaves room for names at the right edge.",
     "look": "A left-to-right tree of smooth branches.",
-    "source": "src/charts/glance/tree-lr.tsx"
+    "source": "src/charts/glance/tree-lr.tsx",
+    "kind": "tree-lr",
+    "minRows": 2,
+    "maxRows": 16
   },
   {
     "id": "G8",
@@ -769,12 +894,15 @@
     "job": "change",
     "shape": "dates",
     "question": "Does one measure follow the other with a lag?",
-    "input": "date as Date, input and output per day. Name both units and keep a common chronology.",
+    "input": "date as an ISO date, input and output per day. Name both units and keep a common chronology.",
     "values": "Use nonnegative input and output. Zero means none. Two scales cannot establish equal magnitude.",
     "example": "data=24[date input output]",
     "phone": "Two aligned series. Check both keys and sparse dates at phone width. Never infer causality.",
     "look": "Hanging rain marks above a rising river silhouette.",
-    "source": "src/charts/glance/rainfall-dual-area.tsx"
+    "source": "src/charts/glance/rainfall-dual-area.tsx",
+    "kind": "rainfall-dual-area",
+    "minRows": 2,
+    "maxRows": 120
   },
   {
     "id": "G9",
@@ -789,7 +917,10 @@
     "example": "data=12[label value x y]",
     "phone": "Few named objects. Inspect each motion state, paused view and reduced motion. A static export loses the transition.",
     "look": "The same marks move from scatter to columns to ring.",
-    "source": "src/charts/glance/scatter-morph.tsx"
+    "source": "src/charts/glance/scatter-morph.tsx",
+    "kind": "scatter-morph",
+    "minRows": 3,
+    "maxRows": 20
   },
   {
     "id": "G10",
@@ -804,7 +935,10 @@
     "example": "data=7[label value]",
     "phone": "Short labels on both sides. Narrow layouts increase the grid step. Check near-zero bars.",
     "look": "Ink gains and stippled losses diverge around a rule.",
-    "source": "src/charts/glance/diverging-bar.tsx"
+    "source": "src/charts/glance/diverging-bar.tsx",
+    "kind": "diverging-bar",
+    "minRows": 2,
+    "maxRows": 12
   },
   {
     "id": "G11",
@@ -819,7 +953,10 @@
     "example": "links=7[source target value] nodes=8[id value]",
     "phone": "Small hub and satellite graph. Use selected to focus a real node. Verify small neighbours and static reading.",
     "look": "A force-directed hub with bundled connections.",
-    "source": "src/charts/glance/force-graph.tsx"
+    "source": "src/charts/glance/force-graph.tsx",
+    "kind": "force-graph",
+    "minRows": 3,
+    "maxRows": 20
   },
   {
     "id": "G12",
@@ -829,12 +966,15 @@
     "job": "change",
     "shape": "dates",
     "question": "When did the sequence cross zero?",
-    "input": "date as Date and value in a single unit per period. Name any highlighted index.",
+    "input": "date as an ISO date and value in a single unit per period. Name any highlighted index.",
     "values": "Signed values, zero on the baseline. Keep cadence and order intact.",
     "example": "data=56[date value]",
     "phone": "Roughly 30–60 bars by design. Inspect the static frame and gaps between neighbouring days.",
     "look": "Narrow columns rise and fall from zero in a wave.",
-    "source": "src/charts/glance/stagger-wave.tsx"
+    "source": "src/charts/glance/stagger-wave.tsx",
+    "kind": "stagger-wave",
+    "minRows": 2,
+    "maxRows": 120
   },
   {
     "id": "G13",
@@ -849,7 +989,10 @@
     "example": "data=7[intensity label share] rings=2[number]",
     "phone": "Few sectors. Label units separately. Phone labels omit detail, so repeat the intensity in text.",
     "look": "Unequal-radius slices against dotted reference rings.",
-    "source": "src/charts/glance/big-slice.tsx"
+    "source": "src/charts/glance/big-slice.tsx",
+    "kind": "big-slice",
+    "minRows": 2,
+    "maxRows": 8
   },
   {
     "id": "G14",
@@ -864,7 +1007,10 @@
     "example": "columns=24[string] data=6[label values]",
     "phone": "Few rows and one regular cycle. Thin hour labels. Check the minimum dot pitch.",
     "look": "A row of sized circles on each fine ruler.",
-    "source": "src/charts/glance/single-axis.tsx"
+    "source": "src/charts/glance/single-axis.tsx",
+    "kind": "single-axis",
+    "minRows": 2,
+    "maxRows": 8
   },
   {
     "id": "G15",
@@ -879,7 +1025,10 @@
     "example": "data=4[label names values]",
     "phone": "A few groups. Check tall piles of ties and keep individual values available as text.",
     "look": "Packed hollow rings with an inked focus.",
-    "source": "src/charts/glance/jitter-strip.tsx"
+    "source": "src/charts/glance/jitter-strip.tsx",
+    "kind": "jitter-strip",
+    "minRows": 1,
+    "maxRows": 5
   },
   {
     "id": "G16",
@@ -894,7 +1043,10 @@
     "example": "data=periods=8 series=8",
     "phone": "Small field and readable period names. Inspect the paused last frame, scrubber and reduced motion.",
     "look": "Animated bars exchange rank as time advances.",
-    "source": "src/charts/glance/bar-race.tsx"
+    "source": "src/charts/glance/bar-race.tsx",
+    "kind": "bar-race",
+    "minRows": 2,
+    "maxRows": 20
   },
   {
     "id": "G17",
@@ -909,7 +1061,10 @@
     "example": "feed(step)",
     "phone": "One series. Require a useful paused reading and check reduced motion. Not a static data-array contract.",
     "look": "Scrolling trace with a labelled head.",
-    "source": "src/charts/glance/dynamic-stream.tsx"
+    "source": "src/charts/glance/dynamic-stream.tsx",
+    "kind": "dynamic-stream",
+    "minRows": 10,
+    "maxRows": 120
   },
   {
     "id": "G18",
@@ -919,12 +1074,15 @@
     "job": "change",
     "shape": "dates",
     "question": "How did an accumulated count reach its final total?",
-    "input": "Ordered date as Date and value as running total. Give the total a clear caption and unit.",
+    "input": "Ordered date as an ISO date and value as running total. Give the total a clear caption and unit.",
     "values": "Nonnegative, nondecreasing counts with a defined initial value. Flat spells are valid. No unstated resets.",
     "example": "data=283[date value]",
     "phone": "One sequence. The final number and static outline must work without replay.",
     "look": "A drawn-in cumulative line above a dotted fill.",
-    "source": "src/charts/glance/draw-in.tsx"
+    "source": "src/charts/glance/draw-in.tsx",
+    "kind": "draw-in",
+    "minRows": 2,
+    "maxRows": 400
   },
   {
     "id": "G19",
@@ -939,7 +1097,10 @@
     "example": "data=4[label values]",
     "phone": "Few groups with enough observations for a shape. Check narrow silhouettes and unequal sample sizes.",
     "look": "Mirrored density profiles with engraved fill.",
-    "source": "src/charts/glance/violin.tsx"
+    "source": "src/charts/glance/violin.tsx",
+    "kind": "violin",
+    "minRows": 2,
+    "maxRows": 8
   },
   {
     "id": "G20",
@@ -954,7 +1115,10 @@
     "example": "data=columns=6 rows=10 values=10 domain=2[number] highlight=2[number]",
     "phone": "A small rectangular matrix. Fit both figures and a whole screen in each cell.",
     "look": "Numbered tiles with stepped halftone density.",
-    "source": "src/charts/glance/matrix-heat-glance.tsx"
+    "source": "src/charts/glance/matrix-heat-glance.tsx",
+    "kind": "matrix-heat-glance",
+    "minRows": 2,
+    "maxRows": 12
   },
   {
     "id": "G21",
@@ -969,7 +1133,10 @@
     "example": "data=outOf periods=5 series=6",
     "phone": "Small field by a few periods. Verify tile digits and final movement on a phone.",
     "look": "A strip of rank tiles followed by net movement.",
-    "source": "src/charts/glance/rank-strip.tsx"
+    "source": "src/charts/glance/rank-strip.tsx",
+    "kind": "rank-strip",
+    "minRows": 2,
+    "maxRows": 12
   },
   {
     "id": "G22",
@@ -984,7 +1151,10 @@
     "example": "data=flows=11 sources=4 targets=3",
     "phone": "Two stages with few legible endpoints. Check labels and thin flows without hover.",
     "look": "Bands of graduated ink between two columns.",
-    "source": "src/charts/glance/aggregate-sankey.tsx"
+    "source": "src/charts/glance/aggregate-sankey.tsx",
+    "kind": "aggregate-sankey",
+    "minRows": 2,
+    "maxRows": 64
   },
   {
     "id": "B1",
@@ -999,43 +1169,52 @@
     "example": "data=links=105 nodes=57",
     "phone": "A full-width plate. At phone widths focus a node and give its neighbours in text. Check the dense centre.",
     "look": "Grouped beads and bowed weighted threads on a dark ground.",
-    "source": "src/charts/big/circular-graph.tsx"
+    "source": "src/charts/big/circular-graph.tsx",
+    "kind": "circular-bead-graph",
+    "minRows": 2,
+    "maxRows": 300
   },
   {
     "id": "D1",
     "title": "Wind and demand",
     "component": "TimeLines",
-    "route": "internal",
+    "route": "drawer",
     "job": "compare",
     "shape": "series",
     "question": "Did two energy series move together?",
-    "input": "Named and timed series on one weekly grid and GWh scale with cursor readout.",
+    "input": "Named series, each with data of date and value. Align ISO dates across series, use one unit. Optional threshold, bands, fill, step and endLabels.",
     "values": "This preset assumes nonnegative levels and zero floor. Check weekly coverage.",
     "example": "series=2[data format name tone] y=domain=2 format ticks=7",
     "phone": "Two lines. Read names at rest and keep both ends within the domain.",
     "look": "Paired traces change tone past a shared cursor.",
-    "source": "src/charts/board/time-lines.tsx"
+    "source": "src/charts/board/time-lines.tsx",
+    "kind": "time-lines",
+    "minRows": 2,
+    "maxRows": 240
   },
   {
     "id": "D2",
     "title": "Generation by fuel",
     "component": "StackedArea",
-    "route": "internal",
+    "route": "drawer",
     "job": "composition",
     "shape": "series",
     "question": "How does each source contribute to the weekly total?",
-    "input": "dates and named layers with aligned values[] in additive GWh.",
+    "input": "ISO dates and named layers with aligned nonnegative values in one additive unit.",
     "values": "Nonnegative values on a common zero floor. A negative import would need a signed layout.",
     "example": "dates=26[Date] y=domain=2 format ticks=4 layers=4[fill label stroke texture values]",
     "phone": "Four layers over 26 weeks. Confirm every stack and the key survive narrowing.",
     "look": "Stacked areas with four engravings.",
-    "source": "src/charts/board/stacked-area.tsx"
+    "source": "src/charts/board/stacked-area.tsx",
+    "kind": "stacked-area",
+    "minRows": 2,
+    "maxRows": 240
   },
   {
     "id": "D3",
     "title": "Carbon intensity",
     "component": "TimeLines",
-    "route": "internal",
+    "route": "drawer",
     "job": "interval",
     "shape": "series",
     "question": "How far above the mean did weekly peaks reach?",
@@ -1044,52 +1223,64 @@
     "example": "series=2[data format name tone] y=domain=2 format ticks=8",
     "phone": "Two traces over the same dates. Label both statistics and check the thin end of the gap.",
     "look": "Engraved band between peak and mean.",
-    "source": "src/charts/board/time-lines.tsx"
+    "source": "src/charts/board/time-lines.tsx",
+    "kind": "time-lines",
+    "minRows": 2,
+    "maxRows": 240
   },
   {
     "id": "D4",
     "title": "Monthly mix",
     "component": "MonthlyBars",
-    "route": "internal",
+    "route": "drawer",
     "job": "composition",
     "shape": "series",
     "question": "Which sources explain monthly totals?",
-    "input": "months and named stacks with aligned values in TWh.",
+    "input": "ISO month starts in dates, named series with matching values. Set diverging for signed changes.",
     "values": "Nonnegative additive levels with a zero floor and a reconciled total.",
     "example": "months=24[Date] stacks=4[label tone values] y=domain=2 format ticks=6",
     "phone": "Four parts over two years. Check column width and compact key.",
     "look": "Patterned stacks changing tone across the cursor.",
-    "source": "src/charts/board/monthly-bars.tsx"
+    "source": "src/charts/board/monthly-bars.tsx",
+    "kind": "monthly-bars",
+    "minRows": 2,
+    "maxRows": 240
   },
   {
     "id": "D5",
     "title": "Demand change",
     "component": "MonthlyBars",
-    "route": "internal",
+    "route": "drawer",
     "job": "change",
     "shape": "dates",
     "question": "When did demand rise or fall from the prior month?",
-    "input": "months and one stack of percentage changes on comparable bases. Name the denominator.",
-    "values": "Signed changes around zero. First observation may be null. Avoid zero denominators.",
+    "input": "Use consecutive month starts in dates and one named series of percentage changes. Set diverging to true.",
+    "values": "Start with the first measured change. Do not invent a zero for the first month or divide by zero.",
     "example": "months=24[Date] stacks=1[label tone values] y=domain=2 format side ticks=5",
     "phone": "One change per month. Check small declines on either side of the rule.",
     "look": "Diverging hatched and stippled monthly bars.",
-    "source": "src/charts/board/monthly-bars.tsx"
+    "source": "src/charts/board/monthly-bars.tsx",
+    "kind": "monthly-bars",
+    "minRows": 2,
+    "maxRows": 240
   },
   {
     "id": "D6",
     "title": "A year by fuel",
     "component": "HBars",
-    "route": "internal",
+    "route": "drawer",
     "job": "compare",
     "shape": "categories",
     "question": "Which fuels supplied the most in a year?",
-    "input": "rows of name,value in annual TWh. Ordered ticks and shared scale.",
+    "input": "Rows of name and nonnegative value in a common unit.",
     "values": "Nonnegative including zero. Fixed domain must cover the rank leader.",
     "example": "rows=8[name value] ticks=7[number]",
     "phone": "A short ranking. Check the longest fuel name and end figure.",
     "look": "Horizontal bars with an inked leader.",
-    "source": "src/charts/board/h-bars.tsx"
+    "source": "src/charts/board/h-bars.tsx",
+    "kind": "h-bars",
+    "minRows": 1,
+    "maxRows": 30
   },
   {
     "id": "D7",
@@ -1106,43 +1297,50 @@
     "example": "rows=5[from name to] labels=2[string] domain=2[number]",
     "phone": "Two endpoints each. Check close labels on both sides. Use the slope schema for a new dataset.",
     "look": "Connecting lines between two labelled value columns.",
-    "source": "src/charts/board/slope.tsx"
+    "source": "src/charts/board/slope.tsx",
+    "minRows": 1
   },
   {
     "id": "D8",
     "title": "Gigawatt stations",
     "component": "Scatter",
-    "route": "internal",
+    "route": "drawer",
     "job": "relationship",
     "shape": "coordinates",
     "question": "Do older stations have different capacity across groups?",
-    "input": "points of group,name,title,x,y with named axes for years and MW. Supply group labels.",
+    "input": "Points of name, group, x and y. Give both axes a title and identify the groups.",
     "values": "Nonnegative ages and capacities here. Both axes need explicit coverage. Zero age is possible.",
     "example": "points=22[group name title x y] groups=filled hollow xDomain=2[number] xTicks=8[number] yDomain=2[number] yTicks=4[number]",
-    "phone": "Two groups and 22 stations in the preset, beyond the registered scatter limit. Resolve collisions.",
+    "phone": "Check the labels on the two groups. Keep only essential point names on a phone.",
     "look": "Open and filled dots distinguish groups.",
-    "source": "src/charts/board/scatter.tsx"
+    "source": "src/charts/board/scatter.tsx",
+    "kind": "scatter",
+    "minRows": 1,
+    "maxRows": 300
   },
   {
     "id": "D9",
     "title": "Where energy goes",
     "component": "Sankey",
-    "route": "internal",
+    "route": "drawer",
     "job": "flow",
     "shape": "flows",
     "question": "Where does energy go, including losses?",
-    "input": "stages, nodes of id,label,stage and links of source,target,value in TWh.",
+    "input": "Named stages, nodes of id, label and stage, and forward links of source, target and value.",
     "values": "Positive flows. Balance each stage and disclose any residual. Zero links need no area.",
     "example": "data=links=8 nodes=9 stages=3",
     "phone": "Three stages. Check interior names and ribbons at narrow widths. Use a table for small flows.",
     "look": "Layered ribbons with a highlighted loss path.",
-    "source": "src/charts/board/sankey.tsx"
+    "source": "src/charts/board/sankey.tsx",
+    "kind": "sankey",
+    "minRows": 2,
+    "maxRows": 40
   },
   {
     "id": "D10",
     "title": "Wind, year on year",
     "component": "TimeLines",
-    "route": "internal",
+    "route": "drawer",
     "job": "deviation",
     "shape": "dates",
     "question": "Which weeks were above or below last year?",
@@ -1151,13 +1349,16 @@
     "example": "bands=2[from label to] series=1[data format name tone] y=domain=2 format side ticks=7",
     "phone": "One trace and sparse annotated periods. Check band captions against peaks.",
     "look": "A line through zero with shaded periods.",
-    "source": "src/charts/board/time-lines.tsx"
+    "source": "src/charts/board/time-lines.tsx",
+    "kind": "time-lines",
+    "minRows": 2,
+    "maxRows": 240
   },
   {
     "id": "D11",
     "title": "2024 against 2023",
     "component": "TimeLines",
-    "route": "internal",
+    "route": "drawer",
     "job": "compare",
     "shape": "series",
     "question": "At matching points in the year which year had more demand?",
@@ -1166,103 +1367,124 @@
     "example": "endLabels=others series=2[data format name tone] y=domain=2 format ticks=7",
     "phone": "Two lines and a common cursor. Check year labels at the ends.",
     "look": "Paired year traces with a marked gap.",
-    "source": "src/charts/board/time-lines.tsx"
+    "source": "src/charts/board/time-lines.tsx",
+    "kind": "time-lines",
+    "minRows": 2,
+    "maxRows": 240
   },
   {
     "id": "D12",
     "title": "Nuclear output",
     "component": "TimeLines",
-    "route": "internal",
+    "route": "drawer",
     "job": "change",
     "shape": "dates",
     "question": "How steady was weekly output?",
-    "input": "One dated series and a fixed GWh scale with a resting observation.",
-    "values": "Nonnegative levels. Check all values against the fixed floor and ceiling.",
+    "input": "Use one dated series in GWh. The final observation is shown at rest.",
+    "values": "Nonnegative levels. Check the derived scale before comparing with another chart.",
     "example": "series=1[data format tone] y=domain=2 format side ticks=6",
     "phone": "A long trace. Keep the resting value and the vertical scale visible on small screens.",
     "look": "A stippled area with a right-hand scale.",
-    "source": "src/charts/board/time-lines.tsx"
+    "source": "src/charts/board/time-lines.tsx",
+    "kind": "time-lines",
+    "minRows": 2,
+    "maxRows": 240
   },
   {
     "id": "D13",
     "title": "Gas against the plan",
     "component": "MonthlyBars",
-    "route": "internal",
+    "route": "drawer",
     "job": "deviation",
     "shape": "target",
     "question": "How much of the monthly share lies above plan?",
-    "input": "months, one stack of percentages and a plan with label,value in matching units.",
+    "input": "Use consecutive month starts in dates, one named series and a numeric plan in the same unit.",
     "values": "Shares 0–100, with a meaningful stated reference. A target is not an observation.",
     "example": "months=24[Date] plan=label value stacks=1[label tone values] y=domain=2 format side ticks=6",
     "phone": "One bar per month, one labelled target. Keep over-target areas visible.",
     "look": "Engraved excess above a horizontal plan rule.",
-    "source": "src/charts/board/monthly-bars.tsx"
+    "source": "src/charts/board/monthly-bars.tsx",
+    "kind": "monthly-bars",
+    "minRows": 2,
+    "maxRows": 240
   },
   {
     "id": "D14",
     "title": "Share by fuel",
     "component": "MonthlyBars",
-    "route": "internal",
+    "route": "drawer",
     "job": "composition",
     "shape": "series",
     "question": "How did each monthly share change?",
-    "input": "months and named stacks of shares computed against each month’s total.",
+    "input": "Use consecutive month starts in dates and a named series for each share of the monthly total.",
     "values": "Nonnegative percentages summing to 100 per month. Reject a zero total.",
     "example": "months=24[Date] stacks=4[label tone values] y=domain=2 format ticks=6",
     "phone": "Four components across 24 months. Keep a stable stack order and labelled denominator.",
     "look": "Equal-height patterned columns.",
-    "source": "src/charts/board/monthly-bars.tsx"
+    "source": "src/charts/board/monthly-bars.tsx",
+    "kind": "monthly-bars",
+    "minRows": 2,
+    "maxRows": 240
   },
   {
     "id": "D15",
     "title": "Vitals",
     "component": "SparkGrid",
-    "route": "internal",
+    "route": "drawer",
     "job": "compare",
     "shape": "panels",
     "question": "Which indicators changed at the same time?",
-    "input": "cells with title,label,kind,data,domain,format. Each measure has its own unit and scale.",
+    "input": "Small cells, each with a label and its own scale and values.",
     "values": "Signed changes and positive levels need individual domains. Compare timing only across unlike units.",
     "example": "cells=9[data domain format kind label title tone]",
     "phone": "Nine miniatures in the preset. Reflow and read each title and value independently.",
     "look": "Small dashboard traces with local scales.",
-    "source": "src/charts/board/spark-grid.tsx"
+    "source": "src/charts/board/spark-grid.tsx",
+    "kind": "spark-grid",
+    "minRows": 1,
+    "maxRows": 12
   },
   {
     "id": "D16",
     "title": "Intensity by region",
     "component": "Dumbbell",
-    "route": "internal",
+    "route": "drawer",
     "job": "change",
     "shape": "pairs",
     "question": "Which regional changes were largest?",
-    "input": "name,before,after on one intensity scale with endpoint labels and signed delta formatter.",
+    "input": "Rows of name, before and after in one unit. Give both endpoints labels in ends.",
     "values": "Nonnegative levels here. Both directions and equal endpoints need a correct delta.",
     "example": "rows=8[after before name] ticks=4[number] ends=2[string]",
     "phone": "Eight selected regions. State that the extremes are selected. Check the change column and row names.",
     "look": "A horizontal connector with a printed signed gap.",
-    "source": "src/charts/board/dumbbell.tsx"
+    "source": "src/charts/board/dumbbell.tsx",
+    "kind": "dumbbell",
+    "minRows": 1,
+    "maxRows": 30
   },
   {
     "id": "D17",
     "title": "Dirty hours",
     "component": "Heatmap",
-    "route": "internal",
+    "route": "drawer",
     "job": "timing",
     "shape": "matrix",
     "question": "Which region and hour combinations stand out?",
-    "input": "rows and 24 aligned hourly values by region in g CO₂/kWh with a threshold.",
+    "input": "Named rows with 24 hourly readings apiece, and one threshold in that unit.",
     "values": "Nonnegative intensities. Missing cannot become zero. State UTC and whether values were forecast.",
     "example": "rows=6[string] values=6[24] domain=2[number]",
     "phone": "Six rows by 24 hours. Check the key and threshold at cell size.",
     "look": "Halftone tiles with the hottest cell in ink.",
-    "source": "src/charts/board/heatmap.tsx"
+    "source": "src/charts/board/heatmap.tsx",
+    "kind": "heatmap",
+    "minRows": 1,
+    "maxRows": 30
   },
   {
     "id": "D18",
     "title": "Frequency",
     "component": "TimeLines",
-    "route": "internal",
+    "route": "drawer",
     "job": "deviation",
     "shape": "dates",
     "question": "When did the weekly minimum cross the limit?",
@@ -1271,28 +1493,34 @@
     "example": "series=1[data format tone] threshold=alert label value y=domain=2 format side ticks=4",
     "phone": "One trace. Preserve the reference line and explain the weekly minimum in text.",
     "look": "Screened area with a marked threshold breach.",
-    "source": "src/charts/board/time-lines.tsx"
+    "source": "src/charts/board/time-lines.tsx",
+    "kind": "time-lines",
+    "minRows": 2,
+    "maxRows": 240
   },
   {
     "id": "D19",
     "title": "Stations by fuel",
     "component": "StationStrip",
-    "route": "internal",
+    "route": "drawer",
     "job": "distribution",
     "shape": "groups",
     "question": "Which fuel has the oldest stations and how much spread is there?",
-    "input": "stations of group,name,value in whole years plus ticks and a median title.",
+    "input": "Stations of group, name and nonnegative value with a median label.",
     "values": "Nonnegative ages including zero. Ties are separate observations.",
     "example": "stations=106[group name value] ticks=8[number]",
     "phone": "106 items in groups. Check stacked ties and do not rely on hover for names.",
     "look": "Strips of observations ordered by group median.",
-    "source": "src/charts/board/station-strip.tsx"
+    "source": "src/charts/board/station-strip.tsx",
+    "kind": "station-strip",
+    "minRows": 1,
+    "maxRows": 300
   },
   {
     "id": "D20",
     "title": "Demand by region",
     "component": "TimeLines",
-    "route": "internal",
+    "route": "drawer",
     "job": "compare",
     "shape": "series",
     "question": "Which region departs from the other indexed trajectories?",
@@ -1301,7 +1529,10 @@
     "example": "endLabels=named others series=11[data format name tone] y=domain=2 ticks=5 title",
     "phone": "Eleven lines. Name a focal series, group the others and keep the focal endpoint readable.",
     "look": "One trajectory in ink over a quieter bundle.",
-    "source": "src/charts/board/time-lines.tsx"
+    "source": "src/charts/board/time-lines.tsx",
+    "kind": "time-lines",
+    "minRows": 2,
+    "maxRows": 240
   },
   {
     "id": "B3",
@@ -1316,7 +1547,10 @@
     "example": "data=columns=4 paths=35 headings=4[string]",
     "phone": "Four levels in the example. Check crossing density and both sets of end labels. Offer path text on phones.",
     "look": "Long fine threads through labelled stations.",
-    "source": "src/charts/big/thread-triptych.tsx"
+    "source": "src/charts/big/thread-triptych.tsx",
+    "kind": "thread-triptych",
+    "minRows": 1,
+    "maxRows": 240
   },
   {
     "id": "B2",
@@ -1331,7 +1565,10 @@
     "example": "data=links=189 nodes=125",
     "phone": "Large network. Start with a meaningful selected id. Check overlaps, hub labels and tiny hit areas.",
     "look": "A constellation of hubs and fine meshes.",
-    "source": "src/charts/big/force-galaxy.tsx"
+    "source": "src/charts/big/force-galaxy.tsx",
+    "kind": "force-galaxy",
+    "minRows": 2,
+    "maxRows": 350
   },
   {
     "id": "M1",
@@ -1341,12 +1578,15 @@
     "job": "geography",
     "shape": "regions",
     "question": "Where in the United States is a measure concentrated?",
-    "input": "One state as USPS code and value per observed region. Ordered thresholds and common unit or denominator.",
+    "input": "One USPS code per observed state or DC. Territories are outside this projection. Ordered thresholds and common unit or denominator.",
     "values": "Zero is observed. Omit withheld states as missing. Prefer a sequential magnitude or rate, avoid mixed signs without a diverging key.",
     "example": "data=47[state value] thresholds=4[number]",
     "phone": "One map, five steps. Phone hides some leader labels. Include a text lookup for small states and missing values.",
     "look": "US state boundaries filled with graded dot screens.",
-    "source": "src/charts/maps/us-choropleth.tsx"
+    "source": "src/charts/maps/us-choropleth.tsx",
+    "kind": "us-choropleth",
+    "minRows": 1,
+    "maxRows": 51
   },
   {
     "id": "O1",
@@ -1356,12 +1596,15 @@
     "job": "deviation",
     "shape": "dates",
     "question": "How far was each day from its local average?",
-    "input": "Date in date,value in a common daily unit. Enough complete weeks to interpret a weekly mean.",
+    "input": "ISO date in date,value in a common daily unit. Enough complete weeks to interpret a weekly mean.",
     "values": "Signed departures around a mean. Include zero or negatives in the domain if present and show the comparison period.",
     "example": "data=92[date value]",
     "phone": "One stem per day. Inspect dense weeks and print the main exception outside the tooltip.",
     "look": "Individual stems radiate from a weekly average.",
-    "source": "src/charts/originals/daily-users.tsx"
+    "source": "src/charts/originals/daily-users.tsx",
+    "kind": "daily-users",
+    "minRows": 7,
+    "maxRows": 731
   },
   {
     "id": "O2",
@@ -1372,11 +1615,14 @@
     "shape": "pairs",
     "question": "What makes up today’s total and what did those items cost before?",
     "input": "plan as name,prior,revenue as paired amounts, two period labels. Require an additive current total.",
-    "values": "Nonnegative segments, positive total and nonzero prior for percentage change. Do not sum incompatible units.",
+    "values": "Each earlier amount must be positive. Columns show rises from that base. Use dumbbell for declines. Do not sum incompatible units.",
     "example": "data=4[plan prior revenue] periods=2[string]",
     "phone": "Few named items. Check staggered labels and the narrowest segment.",
     "look": "A segmented engraved bar with comparison figures.",
-    "source": "src/charts/originals/revenue-by-plan.tsx"
+    "source": "src/charts/originals/revenue-by-plan.tsx",
+    "kind": "revenue-by-plan",
+    "minRows": 2,
+    "maxRows": 8
   },
   {
     "id": "O3",
@@ -1391,7 +1637,10 @@
     "example": "data=8[feature weekly] periods=5[string]",
     "phone": "A handful of periods and rows. Check crossings, rank labels and narrow bands.",
     "look": "Broad ranked treads change order and thickness.",
-    "source": "src/charts/originals/feature-rank.tsx"
+    "source": "src/charts/originals/feature-rank.tsx",
+    "kind": "feature-rank",
+    "minRows": 2,
+    "maxRows": 12
   },
   {
     "id": "O4",
@@ -1406,7 +1655,10 @@
     "example": "data=5[channel q] domain=2[number]",
     "phone": "Several named groups. A phone uses fewer ticks. Check the printed noun and percentile convention.",
     "look": "A screened band with a decile comb.",
-    "source": "src/charts/originals/response-time.tsx"
+    "source": "src/charts/originals/response-time.tsx",
+    "kind": "response-time",
+    "minRows": 1,
+    "maxRows": 12
   },
   {
     "id": "O5",
@@ -1416,12 +1668,15 @@
     "job": "deviation",
     "shape": "pairs",
     "question": "When and by how much did actuals depart from normal?",
-    "input": "Chronological week as Date,actual,plan in one measure, two named series on matching weeks.",
+    "input": "Chronological week as an ISO date,actual,plan in one measure, two named series on matching weeks.",
     "values": "Signed differences, zero closes the gap. Check coverage for both levels. Do not mix periods or bases.",
     "example": "data=52[actual plan week] series=2[string]",
     "phone": "One pair of weekly traces. Keep the phone readout below the plot clear.",
     "look": "Two contours with a shaded gap switching sides.",
-    "source": "src/charts/forms/area-difference.tsx"
+    "source": "src/charts/forms/area-difference.tsx",
+    "kind": "area-difference",
+    "minRows": 2,
+    "maxRows": 260
   },
   {
     "id": "O6",
@@ -1436,7 +1691,10 @@
     "example": "data=matrix=10 teams=10",
     "phone": "A small number of groups. Check perimeter text and bundled chords on a phone. A directed story needs arrows or a flow.",
     "look": "Groups on a ring linked by bands of threads.",
-    "source": "src/charts/forms/chord-ring.tsx"
+    "source": "src/charts/forms/chord-ring.tsx",
+    "kind": "chord-ring",
+    "minRows": 2,
+    "maxRows": 16
   },
   {
     "id": "O7",
@@ -1451,7 +1709,10 @@
     "example": "data=12[date value]",
     "phone": "One year per dial. Check month text and the separate narrow readout.",
     "look": "Closed seasonal outline on circular guides.",
-    "source": "src/charts/forms/radial-year.tsx"
+    "source": "src/charts/forms/radial-year.tsx",
+    "kind": "radial-year",
+    "minRows": 12,
+    "maxRows": 12
   },
   {
     "id": "O8",
@@ -1461,12 +1722,15 @@
     "job": "interval",
     "shape": "dates",
     "question": "What happened inside a chosen span of a longer series?",
-    "input": "Ordered date as Date and numeric value on a regular grid. Specify the window and summary unit.",
+    "input": "Ordered date as an ISO date and numeric value on a regular grid. Specify the window and summary unit.",
     "values": "Signed readings and differences allowed. Show gaps explicitly before treating a run as continuous.",
     "example": "data=365[date value]",
     "phone": "One long series. Check both brush handles and supply a meaningful resting window for static output.",
     "look": "A detailed interval tied to a brushed overview.",
-    "source": "src/charts/forms/brushed-overview.tsx"
+    "source": "src/charts/forms/brushed-overview.tsx",
+    "kind": "brushed-overview",
+    "minRows": 7,
+    "maxRows": 731
   },
   {
     "id": "O9",
@@ -1481,7 +1745,10 @@
     "example": "data=children=3 name",
     "phone": "A shallow tree with few parents. Small names disappear when circles shrink. Supply a complete list.",
     "look": "Nested paper discs on stippled parent circles.",
-    "source": "src/charts/forms/circle-pack.tsx"
+    "source": "src/charts/forms/circle-pack.tsx",
+    "kind": "circle-pack",
+    "minRows": 1,
+    "maxRows": 30
   },
   {
     "id": "O10",
@@ -1496,7 +1763,10 @@
     "example": "data=kinds=4 rows=5",
     "phone": "A few distinct patterns. Check narrow key wrapping, thin segments and short row names.",
     "look": "Equal-width bars of contrasting engravings.",
-    "source": "src/charts/forms/hatched-stack.tsx"
+    "source": "src/charts/forms/hatched-stack.tsx",
+    "kind": "hatched-stack",
+    "minRows": 1,
+    "maxRows": 16
   },
   {
     "id": "O11",
@@ -1511,7 +1781,10 @@
     "example": "data=7[after before label] periods=2[string]",
     "phone": "Short rows. Tiny changes become two dots. Print exact values when arrowheads cannot fit.",
     "look": "Directional arrows on horizontal rules.",
-    "source": "src/charts/forms/arrow-plot.tsx"
+    "source": "src/charts/forms/arrow-plot.tsx",
+    "kind": "arrow-plot",
+    "minRows": 1,
+    "maxRows": 16
   },
   {
     "id": "O12",
@@ -1526,7 +1799,10 @@
     "example": "data=4[label ranges target unit value]",
     "phone": "One metric per row. Different units need local labels. Compare performance against targets only.",
     "look": "A slim bar over three bands with a target tick.",
-    "source": "src/charts/forms/bullet.tsx"
+    "source": "src/charts/forms/bullet.tsx",
+    "kind": "bullet",
+    "minRows": 1,
+    "maxRows": 16
   },
   {
     "id": "O13",
@@ -1541,7 +1817,10 @@
     "example": "data=6[label left right] sides=2[string]",
     "phone": "Two sides with a shared scale. Reserve the central gutter for the longest band name.",
     "look": "Back-to-back bars either side of the names.",
-    "source": "src/charts/forms/pyramid.tsx"
+    "source": "src/charts/forms/pyramid.tsx",
+    "kind": "pyramid",
+    "minRows": 2,
+    "maxRows": 40
   },
   {
     "id": "F20",
@@ -1559,7 +1838,8 @@
     "example": "data=12[label x y] hero=3[string] labelled=3[string] xDomain=2[number] yDomain=2[number]",
     "phone": "One cloud. Label focal points only. Check coincident marks and cut-off units.",
     "look": "Selected points in ink against a grey field.",
-    "source": "src/charts/basics/plumb-scatter.tsx"
+    "source": "src/charts/basics/plumb-scatter.tsx",
+    "minRows": 1
   },
   {
     "id": "F21",
@@ -1577,7 +1857,8 @@
     "example": "data=12[label x y] hero=3[string] labelled=3[string] xDomain=2[number] yDomain=2[number]",
     "phone": "One cloud. Label focal points only. Check coincident marks and cut-off units.",
     "look": "Named focal points over a faint background.",
-    "source": "src/charts/basics/plumb-scatter.tsx"
+    "source": "src/charts/basics/plumb-scatter.tsx",
+    "minRows": 1
   },
   {
     "id": "G23",
@@ -1593,7 +1874,10 @@
     "example": "links=7[source target value] nodes=8[id value]",
     "phone": "Small hub and satellite graph. Use selected to focus a real node. Verify small neighbours and static reading.",
     "look": "The same force graph opens on one tributary.",
-    "source": "src/charts/glance/force-graph.tsx"
+    "source": "src/charts/glance/force-graph.tsx",
+    "kind": "force-graph",
+    "minRows": 3,
+    "maxRows": 20
   },
   {
     "id": "B4",
@@ -1609,7 +1893,10 @@
     "example": "data=links=105 nodes=57",
     "phone": "A full-width plate. At phone widths focus a node and give its neighbours in text. Check the dense centre.",
     "look": "One neighbourhood stands out from the circular network.",
-    "source": "src/charts/big/circular-graph.tsx"
+    "source": "src/charts/big/circular-graph.tsx",
+    "kind": "circular-bead-graph",
+    "minRows": 2,
+    "maxRows": 300
   },
   {
     "id": "B5",
@@ -1625,7 +1912,10 @@
     "example": "data=links=189 nodes=125",
     "phone": "Large network. Start with a meaningful selected id. Check overlaps, hub labels and tiny hit areas.",
     "look": "One line and its stations are isolated in the mesh.",
-    "source": "src/charts/big/force-galaxy.tsx"
+    "source": "src/charts/big/force-galaxy.tsx",
+    "kind": "force-galaxy",
+    "minRows": 2,
+    "maxRows": 350
   },
   {
     "id": "M2",
@@ -1640,6 +1930,9 @@
     "example": "data=163[code country dx dy value] highlight=5[string] thresholds=4[number]",
     "phone": "World extent. Only the main callout survives at narrow width. Check islands and unmatched country names.",
     "look": "A world map in screened ink with selective leader labels.",
-    "source": "src/charts/maps/world-choropleth.tsx"
+    "source": "src/charts/maps/world-choropleth.tsx",
+    "kind": "world-choropleth",
+    "minRows": 1,
+    "maxRows": 175
   }
 ]

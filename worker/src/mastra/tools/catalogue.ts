@@ -7,6 +7,8 @@ import type { ChartEntry } from "@howells/hairline/schema";
 import { createTool } from "@mastra/core/tools";
 import { z } from "zod";
 
+import { exampleFor } from "../../../../examples";
+import { browse } from "../../../../src/gallery/catalog";
 import { orProblem, pointerOfPath, problem } from "../problem";
 import type { Failed, InvalidField } from "../problem";
 import {
@@ -28,9 +30,11 @@ const chartOf = (kind: string): ChartEntry | Failed =>
     }),
   };
 
+const bounds = z.object({ min: z.number(), max: z.number() });
+
 export const getChartTool = createTool({
   description:
-    "Get one chart's render input schema: the exact JSON Schema render-chart validates `input` against, with every field described. Call it after list-charts, before writing a payload.",
+    "Get a working render-chart call, exact input schema, limits, gallery treatments and phone guidance for one kind. Use the example to learn the structure. Replace its figures with the user's data.",
   execute: async ({ kind }) => {
     const chart = chartOf(kind);
 
@@ -39,7 +43,28 @@ export const getChartTool = createTool({
     }
 
     return {
-      description: `Draw a ${chart.component} chart. Use it for: ${chart.whenToUse} Not for: ${chart.whenNotToUse}`,
+      description: `${chart.whenToUse} ${chart.dataShape} Limits and cautions. ${chart.whenNotToUse}`,
+      example: {
+        kind: chart.kind,
+        input: { payload: exampleFor(chart.kind), width: 720 },
+      },
+      limits: chart.limits,
+      variants: browse({}).flatMap(
+        ({
+          id,
+          title,
+          kind: variant,
+          question,
+          shape,
+          input,
+          values,
+          look,
+          phone,
+        }) =>
+          variant === chart.kind
+            ? [{ id, title, question, shape, input, values, look, phone }]
+            : []
+      ),
       inputSchema: z.toJSONSchema(renderInputSchema(chart), { io: "input" }),
       kind: chart.kind,
       tool: renderToolId(chart),
@@ -53,12 +78,32 @@ export const getChartTool = createTool({
       idempotentHint: true,
       openWorldHint: false,
       readOnlyHint: true,
-      title: "Get a chart's input schema",
+      title: "Get a chart’s schema and example",
     },
   },
   outputSchema: orProblem(
     z.object({
       description: z.string(),
+      example: z.object({
+        kind: z.string(),
+        input: z.object({
+          payload: z.record(z.string(), z.unknown()),
+          width: z.number(),
+        }),
+      }),
+      limits: z.object({ categories: bounds.optional(), series: bounds }),
+      variants: z.array(
+        z.object({
+          id: z.string(),
+          title: z.string(),
+          shape: z.string(),
+          question: z.string(),
+          input: z.string(),
+          values: z.string(),
+          phone: z.string(),
+          look: z.string(),
+        })
+      ),
       inputSchema: z
         .record(z.string(), z.unknown())
         .describe("JSON Schema for render-chart's `input`."),
@@ -74,7 +119,7 @@ export const getChartTool = createTool({
 
 export const renderChart = createTool({
   description:
-    "Draw a selected chart with {kind, input: {payload, width}}. Keep the payload unchanged. For custom input or a field error, check get-chart-tool for this kind. The default response includes a url to share. It encodes the data, so use only public data. Request format 'document' only for standalone HTML.",
+    "Draw any kind returned by list-charts with {kind, input: {payload, width}}. Use get-chart-tool for the exact fields or pass a select-chart result through unchanged. For custom input or a field error, check get-chart-tool for this kind. The default response includes a url to share. It encodes the data, so use only public data. Request format 'document' only for standalone HTML.",
   execute: async ({ input, kind }) => {
     const chart = chartOf(kind);
 

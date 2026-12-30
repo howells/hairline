@@ -7,7 +7,7 @@ sidebar:
 
 “Who overtook Tate?” and “How far did visits change?” use the same table. A crossing answers the first question. The length of each gap answers the second.
 
-## Try a brief
+## Browse the library
 
 Add Hairline to your MCP client as a Streamable HTTP server. No API key is required. Use shareable data only. Anyone with a chart link can read its input.
 
@@ -15,7 +15,17 @@ Add Hairline to your MCP client as a Streamable HTTP server. No API key is requi
 https://hairline-mcp.daniel-0c0.workers.dev/api/mcp/hairline/mcp
 ```
 
-Call `select-chart` with this object. These are three groups from [DCMS Table 1a](https://www.gov.uk/government/statistical-data-sets/museums-and-galleries-monthly-visits), June 2026 release, rounded to two decimal places.
+Use `list-charts` to find every kind the server can draw. The gallery has several treatments of the same kind. For example, some time series use shaded periods and others a reference line.
+
+1. Filter by the evidence. Pass `{"shape":"regions","rows":3}` for regional data or `{"shape":"ohlc"}` for prices with open, high, low and close.
+2. Call `get-chart-tool` with a returned kind, such as `{"kind":"us-choropleth"}`. Check the question, data limits and phone advice under `variants`.
+3. Send its `example` to `render-chart` to try the drawing. Replace the sample data, labels, units and highlight before using it. Use `input.width` to draw at the intended size. Omit `height` to let the drawing size itself.
+
+A gallery ID identifies a treatment. Use the returned `kind` to render. A map needs region identifiers. A network needs real links. If the evidence supports neither the comparison nor its scale, use a sentence or a table.
+
+## Shortcut for a comparison
+
+For common questions about change, ranking, relationships and uncertainty, Hairline can also turn a brief into a validated chart. Call `select-chart` with this object. These are three groups from [DCMS Table 1a](https://www.gov.uk/government/statistical-data-sets/museums-and-galleries-monthly-visits), June 2026 release, rounded to two decimal places.
 
 ```json
 {
@@ -37,18 +47,18 @@ Both groups passed Tate. Hairline offers `slope` first and paired dots as an alt
 
 ## Read the answer
 
-- **chart** gives a `primary` choice and an array of `alternatives`. Each has a `kind`, a validated `payload`, a reason (`why`) and a limitation (`avoid`). To draw one, pass its `kind` and `input: { payload, width }` to `render-chart`. Keep the selected payload unchanged. Share the returned `url`.
+- **chart** gives a `primary` choice and an array of `alternatives`. Each has a `kind`, a validated `payload`, a reason (`why`) and a limitation (`avoid`). To draw one, pass its `kind` and `input: { payload, width }` to `render-chart`. Keep the selected payload unchanged. Share the returned `url` when present. Very large inputs can exceed the link limit.
 - **none** explains which comparison failed or what evidence is missing. It is a successful answer. Correct the source or use text.
 - **compose** is available when the request includes `target: "react"` alongside `brief`. It gives a React author a plan for comparing seasonal peaks and runs or comparing event days with their weekday peers. It cannot be submitted to `render-chart`.
 
 Use [the input schema](https://hairline.danielhowells.com/.well-known/agent-skills/hairline/references/brief.json) for the other questions. `select-chart` runs without a model. For a plain-English question, the optional `suggest-chart` tool uses Workers AI. Give it `point`, `unit` and `rows` as records with the original column names. For example, use columns `group`, `2019` and `2025` for the three groups above. Numeric cells must be numbers. The Worker sends the model your question, units, options and shared column names and types. It keeps the original rows for the selector. For an overtake, name the group that was passed.
 
-Already know the chart you want? Call `list-charts` for the supported kinds, then `get-chart-tool` for one kind’s input schema. If a render fails, check `invalid_fields`, fix those fields and call `render-chart` again.
+If a render fails, check `invalid_fields`, fix those fields and call `render-chart` again.
 
 ## Check the drawing
 
 Render again at each intended width. For a phone, try 342 CSS pixels. Check the numbers, scale, source, units, label collisions and missing values against the original rows. Give the chart a name, description and table. Make the key comparison legible without hovering.
 
-Use the [gallery](https://hairline.danielhowells.com/) to filter by question, shape, row count and how to build it. Rows checks stated maximums only. A React example may need functions or data types that are unavailable over MCP. Use [the kit](https://hairline.danielhowells.com/#/kit) to browse the smaller parts from which a drawing is made.
+Use the [gallery](https://hairline.danielhowells.com/) to filter by question, shape, row count and how to build it. The row filter applies the stated minimum and maximum. The schema checks the actual values. To build a custom React chart, call `list-charts` with `{"kitRole":"mark"}` alone for compatible marks, inputs and constraints. Use [the kit](https://hairline.danielhowells.com/#/kit) to browse the smaller parts from which a drawing is made.
 
 The [Hairline skill](https://hairline.danielhowells.com/.well-known/agent-skills/hairline/SKILL.md) includes the complete five-group example and links to the chart and kit catalogues.

@@ -28,7 +28,7 @@ export const hairlineServer = (tools: ToolsInput) =>
       "Choose and draw an engraved Hairline chart from a question and data.",
     id: "hairline",
     instructions:
-      "Use only shareable data. Chart links contain the input. Start with select-chart({brief}) for a question and source rows. For a chart, pass primary.kind and primary.payload to render-chart as {kind, input: {payload, width}} and share the returned url. For none, explain the reason and stop. A compose plan is for React only. For a known kind, get-chart-tool gives its schema. list-charts is the full renderable set. Only suggest-chart calls a model.",
+      "Use only shareable data. Chart links contain the input. Browse the full library with list-charts filtered by shape, job or rows. Call get-chart-tool({kind}) for the schema, example, variants and phone advice. Replace example figures with the user's observations. For simple comparison, change, trend, relationship or uncertainty briefs, select-chart is a shortcut. Draw with render-chart({kind, input:{payload,width}}). Check labels and values at 720 and 342 pixels. Share url when present. If the evidence does not support a chart, explain why and stop. For custom React work use list-charts({kitRole}). Only suggest-chart calls a model.",
     jsonSchemaValidator: new CfWorkerJsonSchemaValidator(),
     legacy: "stateless",
     name: "Hairline",

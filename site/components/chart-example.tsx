@@ -11,7 +11,7 @@ import "@howells/hairline/hairline.css";
 import { drawers } from "@howells/hairline/draw";
 import type { ChartKind } from "@howells/hairline/schema";
 
-import { exampleFor } from "../src/examples";
+import { exampleFor } from "../../examples";
 
 /** The prose column at 1440, so the first render is the settled one there. */
 const WIDTH = 672;

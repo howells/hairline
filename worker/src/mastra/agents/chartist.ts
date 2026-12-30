@@ -36,7 +36,7 @@ Only set subject when the point identifies a particular label or date. The rows 
 // Mastra's built-in agent tool uses Ajv, which cannot run on Workers.
 export const suggestChart = createTool({
   description:
-    "Optional model call. Interpret a plain-English point and map source columns, then run select-chart using the original rows. Use select-chart directly when the question and fields are known.",
+    "Optional model call for the question types in select-chart. Map a brief to source columns, then check the original rows. Browse the complete catalogue with list-charts. Use select-chart directly when the question and fields are known.",
   execute: async (source) => {
     let mapping: Mapping | undefined;
 

@@ -1,13 +1,14 @@
 import { format as d3format } from "d3-format";
 import { scaleSqrt } from "d3-scale";
 import type { ScalePower } from "d3-scale";
-import { useState } from "react";
+import { useContext, useState } from "react";
 
 import type { NoteProps } from "../../schema/options";
 import { crisp } from "../axes";
 import { Plot, Tooltip } from "../core";
 import { DimGroup, TipText } from "../hover";
 import { FootNote } from "../plot-note";
+import { PrintWidth } from "../print";
 import { HRule } from "../rules";
 import { ChartSvg } from "../svg";
 import { Label } from "../text";
@@ -158,6 +159,7 @@ const describe = (
  * overlap cleanly.
  */
 export const SingleAxis = (props: SingleAxisProps) => {
+  const print = useContext(PrintWidth) !== undefined;
   const { data } = props;
   const height = props.height ?? 400;
   const n = data[0]?.values.length ?? 24;
@@ -212,17 +214,16 @@ export const SingleAxis = (props: SingleAxisProps) => {
 
         const svgH = Math.round(m.top + pitch * data.length + m.bottom);
 
+        // On paper no hover can separate overlapping circles.
+        const reach = width < 460 ? 0.65 : 0.95;
+
         const grid: Grid = {
           cx: (c) => m.left + step * (c + 0.5),
           cy: (i) => m.top + pitch * (i + 0.5),
           pitch,
           rad: scaleSqrt()
             .domain([0, max])
-            // On a phone neighbours only touch, so each size reads alone.
-            .range([
-              0,
-              Math.min(pitch * 0.46, step * (width < 460 ? 0.65 : 0.95)),
-            ]),
+            .range([0, Math.min(pitch * 0.46, step * (print ? 0.46 : reach))]),
           step,
         };
 

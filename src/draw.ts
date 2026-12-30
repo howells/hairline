@@ -13,6 +13,10 @@ import { PlumbScatter } from "./charts/basics/plumb-scatter";
 import { RangeDots } from "./charts/basics/range-dots";
 import { RungBars } from "./charts/basics/rung-bars";
 import { Slope } from "./charts/board/slope";
+import { Drawing } from "./draw/catalogue";
+import type { Frame } from "./draw/catalogue";
+import { catalogue, galleryKinds } from "./schema/catalogue";
+import type { GalleryKind } from "./schema/catalogue";
 import { charts } from "./schema/registry";
 import type { ChartEntry, ChartKind } from "./schema/registry";
 import type { Issue, Payload } from "./schema/validate";
@@ -50,6 +54,41 @@ const drawer = <T extends object, K extends string>(
     return createElement(Component, { ...checked.value, ...extra });
   };
 
+type Draw = (payload: Payload, extra?: Frame) => ReactElement;
+
+const coversGallery = (
+  draws: Record<string, Draw>
+): draws is Record<GalleryKind, Draw> =>
+  galleryKinds.every((kind) => Object.hasOwn(draws, kind));
+
+const bindCatalogue = () => {
+  const entries = galleryKinds.map((kind) => {
+    const draw: Draw = (payload, extra = {}) => {
+      const checked = catalogue[kind].validate(payload);
+
+      if (!checked.ok) {
+        throw new ChartValidationError(kind, checked.issues);
+      }
+
+      return createElement(Drawing, {
+        kind,
+        props: { ...checked.value, ...extra },
+        initialWidth: extra.initialWidth,
+      });
+    };
+
+    return [kind, draw] as const;
+  });
+
+  const draws = Object.fromEntries(entries);
+
+  if (!coversGallery(draws)) {
+    throw new Error("Each registered chart needs a drawing.");
+  }
+
+  return draws;
+};
+
 /**
  * Every chart by kind: `drawers.slope(payload)` validates the payload and
  * returns the element, or throws a ChartValidationError with the issues. The second argument is
@@ -63,4 +102,5 @@ export const drawers = {
   "range-dots": drawer(charts["range-dots"], RangeDots),
   "rung-bars": drawer(charts["rung-bars"], RungBars),
   slope: drawer(charts.slope, Slope),
+  ...bindCatalogue(),
 } satisfies Record<ChartKind, (payload: Payload) => ReactElement>;

@@ -44,10 +44,10 @@ export const shapes = {
 };
 
 export const routes = {
-  internal: "Gallery only",
+  drawer: "JSON drawer",
   "kit-composition": "Kit composition",
   react: "React component",
-  registry: "Registered type",
+  registry: "Standalone import",
 };
 
 export const roles = [
@@ -66,8 +66,7 @@ export type Field = "job" | "shape" | "route";
 
 export type Filters = Partial<Record<Field, string>> & { rows?: number };
 
-// Maps and wrapper examples require a React author even when the same
-// underlying marks also appear in a registered drawing.
+// The filter distinguishes React imports. Every example also accepts JSON.
 export const buildRoute = (entry: (typeof catalog)[number]) =>
   entry.route === "maps" || entry.route === "registry-wrapper"
     ? "react"
@@ -80,9 +79,7 @@ export const browse = (filter: Filters) =>
       (filter.shape === undefined || entry.shape === filter.shape) &&
       (filter.route === undefined || buildRoute(entry) === filter.route) &&
       (filter.rows === undefined ||
-        (entry.maxRows !== undefined &&
-          filter.rows >= 1 &&
-          filter.rows <= entry.maxRows))
+        (filter.rows >= entry.minRows && filter.rows <= entry.maxRows))
   );
 
 export const partsFor = (role: string) =>

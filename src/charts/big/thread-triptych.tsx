@@ -161,18 +161,24 @@ const layoutTriptych = (
     ? width - widest(data.columns[last] ?? []) - LABEL_INSET + 1.5
     : width - 6;
 
-  const xs = wide
-    ? data.columns.map((_, c) => sx + ((dx - sx) * c) / last)
-    : narrowColumns(data.columns, sx, dx);
+  const xs =
+    wide || n === 3
+      ? data.columns.map((_, c) => sx + ((dx - sx) * c) / last)
+      : narrowColumns(data.columns, sx, dx);
 
   const ys: Map<string, number>[] = [];
 
   for (const [c, names] of data.columns.entries()) {
-    ys.push(
+    const stops =
       c === 0
         ? spread(names, TOP, floor)
-        : parentYs(names, data.paths, c, ys[c - 1] ?? new Map())
-    );
+        : parentYs(names, data.paths, c, ys[c - 1] ?? new Map());
+
+    // Crossed paths can give two stops exactly the same centre. Space
+    // those columns in the author's order so neither label is obscured.
+    const pitch = pitchOf([...stops.values()].toSorted((a, b) => a - b));
+
+    ys.push(pitch < LABEL_GAP ? spread(names, TOP, floor) : stops);
   }
 
   const stops = ys.flatMap((column, c) =>

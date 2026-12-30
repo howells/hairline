@@ -139,7 +139,7 @@ const Axes = (props: { frame: Frame }) => {
 
   return (
     <>
-      <Label anchor="end" voice="axis" x={width - m.right} y={m.top - 12}>
+      <Label anchor="end" voice="axis" x={width - m.right} y={m.top - 8}>
         {axis.yTitle}
       </Label>
       {axis.yTicks.map((t) => (
@@ -203,7 +203,7 @@ const LimitRule = (props: { frame: Frame; zone: string; limit: number }) => {
         x={left + 0.5}
         y={top + 0.5}
         width={zoneW - 1}
-        height={zoneH - 1}
+        height={Math.max(0, zoneH - 1)}
       />
       <ReferenceOverlay
         along="y"

@@ -1,3 +1,4 @@
+import { useContext } from "react";
 import type { ReactNode } from "react";
 
 import { VALUE_AXIS_LEFT } from "./axes";
@@ -10,6 +11,7 @@ import {
 } from "./facet-layout";
 import type { FacetCell, FacetPanel } from "./facet-layout";
 import { useMeasure } from "./hooks";
+import { PrintWidth } from "./print";
 
 interface FacetsProps {
   /** Print the shared scale's values once, in a margin left of the first column, so every plot is the same width. */
@@ -68,12 +70,15 @@ const Header = (props: {
  * emphasis. Not a typed JSON chart: a render function cannot be a payload.
  */
 export const Facets = (props: FacetsProps) => {
+  const print = useContext(PrintWidth);
+  const target = props.width ?? print;
+
   const [ref, measured] = useMeasure<HTMLDivElement>(
-    props.width ?? 0,
-    props.width === undefined
+    target ?? 0,
+    target === undefined
   );
 
-  const width = props.width ?? measured;
+  const width = target ?? measured;
   const gap = props.gap ?? FACET_GAP;
   const scale = props.scale ?? "shared";
   const { panels } = props;
@@ -107,14 +112,18 @@ export const Facets = (props: FacetsProps) => {
                   panel={panel}
                   right={inset}
                 />
-                {props.children({
-                  axis: first && gutter > 0 ? "left" : "none",
-                  domain: domains[index],
-                  hero: panel.key === hero,
-                  index,
-                  panel,
-                  width: plot + room,
-                })}
+                <PrintWidth.Provider
+                  value={print === undefined ? undefined : plot + room}
+                >
+                  {props.children({
+                    axis: first && gutter > 0 ? "left" : "none",
+                    domain: domains[index],
+                    hero: panel.key === hero,
+                    index,
+                    panel,
+                    width: plot + room,
+                  })}
+                </PrintWidth.Provider>
               </div>
             );
           })}

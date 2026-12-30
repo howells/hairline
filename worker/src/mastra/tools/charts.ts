@@ -6,6 +6,12 @@ import type { ChartEntry } from "@howells/hairline/schema";
 import { createTool } from "@mastra/core/tools";
 import { z } from "zod";
 
+import {
+  browse,
+  partsFor,
+  roles,
+  shapes,
+} from "../../../../src/gallery/catalog";
 import { publicOrigin } from "../origin";
 import { render, renderDocument, THEMES } from "../render";
 import { viewUrl } from "../view-link";
@@ -29,40 +35,86 @@ export const kindSchema = z
   .enum(registry.map((chart) => chart.kind))
   .describe("A chart kind from list-charts.");
 
-const limitsSchema = z.object({
-  categories: z.object({ max: z.number(), min: z.number() }).optional(),
-  series: z.object({ max: z.number(), min: z.number() }),
+const partGroup = z.object({
+  role: z.string(),
+  parts: z.array(z.string()),
+  semantics: z.string(),
+  input: z.string(),
+  constraint: z.string(),
 });
 
 export const listCharts = createTool({
   description:
-    "List Hairline's charts: each one's kind, the jobs it does (FT Visual Vocabulary), when to use it and when not to, and how much data it takes. Filter by job to narrow the list. Then call get-chart-tool with a kind for its exact input schema, and render-chart to draw it.",
-  execute: async ({ job }) => ({
-    charts: registry.flatMap((chart) =>
-      job === undefined || chart.jobs.includes(job)
-        ? [
-            {
-              jobs: [...chart.jobs],
-              kind: chart.kind,
-              limits: chart.limits,
-              whenNotToUse: chart.whenNotToUse,
-              whenToUse: chart.whenToUse,
-            },
-          ]
-        : []
-    ),
-  }),
+    "Browse every drawing by question (job), data shape and row count. Narrow the list before choosing. Get a schema and working example with get-chart-tool. For a custom React composition, pass kitRole alone to inspect the kit's parts and constraints.",
+  execute: async ({ job, shape, rows, kitRole }) => {
+    if (kitRole !== undefined) {
+      return { charts: [], parts: partsFor(kitRole) };
+    }
+
+    const matches = browse({ shape, rows });
+
+    const charts = registry.flatMap((chart) => {
+      if (job !== undefined && !chart.jobs.includes(job)) {
+        return [];
+      }
+
+      const examples = matches.filter((row) => row.kind === chart.kind);
+
+      if (examples.length === 0) {
+        return [];
+      }
+
+      return [
+        {
+          kind: chart.kind,
+          shapes: [...new Set(examples.map((row) => row.shape))],
+          jobs: [...chart.jobs],
+          whenToUse:
+            examples.length === 1 ? examples[0].question : chart.whenToUse,
+        },
+      ];
+    });
+
+    return { charts };
+  },
   id: "list-charts",
-  inputSchema: z.object({
-    job: z.enum(JOBS).optional().describe("Only charts that do this job."),
-  }),
+  inputSchema: z
+    .strictObject({
+      job: z.enum(JOBS).optional().describe("Only charts that do this job."),
+      shape: z
+        .enum(Object.keys(shapes))
+        .optional()
+        .describe(
+          "The arrangement of the observations. Use regions for maps, ohlc for price candles, or network for nodes with links."
+        ),
+      rows: z
+        .number()
+        .int()
+        .positive()
+        .optional()
+        .describe(
+          "Number of observations, before aggregation. Check series limits with get-chart-tool."
+        ),
+      kitRole: z
+        .enum(roles)
+        .optional()
+        .describe(
+          "Use alone to list React kit parts in this role instead of charts."
+        ),
+    })
+    .refine(
+      (p) =>
+        p.kitRole === undefined ||
+        (p.job === undefined && p.shape === undefined && p.rows === undefined),
+      "Use kitRole alone to inspect the React kit."
+    ),
   mcp: {
     annotations: {
       destructiveHint: false,
       idempotentHint: true,
       openWorldHint: false,
       readOnlyHint: true,
-      title: "List charts",
+      title: "Browse charts or React parts",
     },
   },
   outputSchema: z.object({
@@ -70,11 +122,11 @@ export const listCharts = createTool({
       z.object({
         jobs: z.array(z.enum(JOBS)),
         kind: z.string(),
-        limits: limitsSchema,
-        whenNotToUse: z.string(),
+        shapes: z.array(z.string()),
         whenToUse: z.string(),
       })
     ),
+    parts: z.array(partGroup).optional(),
   }),
 });
 
@@ -92,8 +144,10 @@ const renderOptions = {
     .int()
     .min(120)
     .max(2000)
-    .default(400)
-    .describe("Height in CSS pixels, 120 to 2000. Default 400."),
+    .optional()
+    .describe(
+      "Optional height in CSS pixels, 120 to 2000. Omit to fit the chart to its data."
+    ),
   theme: z
     .union([
       z.enum(["light", "dark"]),
@@ -137,7 +191,7 @@ const renderOptions = {
 
 /** What a render tool takes: the chart's own payload schema, and how to draw it. */
 export const renderInputSchema = (chart: ChartEntry) =>
-  z.object({
+  z.strictObject({
     payload: chart.schema.describe(
       `The ${chart.component} chart's data and options. ${chart.dataShape}`
     ),
@@ -225,7 +279,7 @@ export const drawChart = async (chart: ChartEntry, input: RenderInput) => {
 
 const renderTool = (chart: ChartEntry) =>
   createTool({
-    description: `Draw a ${chart.component} chart. Use it for: ${chart.whenToUse} Not for: ${chart.whenNotToUse} For other data, call list-charts to find a better chart.`,
+    description: `Draw a ${chart.component} chart. ${chart.whenToUse} Limits and cautions. ${chart.whenNotToUse} For other data, call list-charts to find a better chart.`,
     execute: async (input) => await drawChart(chart, input),
     id: renderToolId(chart),
     inputSchema: renderInputSchema(chart),

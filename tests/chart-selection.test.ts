@@ -76,8 +76,9 @@ describe("catalogue boundaries", () => {
         (item) => item.component === row.component
       );
 
-      expect([row.kind, row.maxRows]).toStrictEqual([
+      expect([row.kind, row.minRows, row.maxRows]).toStrictEqual([
         contract?.kind,
+        contract?.limits.categories?.min,
         contract?.limits.categories?.max,
       ]);
     }
@@ -143,10 +144,15 @@ describe("catalogue boundaries", () => {
 
     expect(browse({ route: "react" })).toHaveLength(73);
     expect(browse({ route: "registry" })).toHaveLength(13);
-    expect(browse({ job: "change", rows: 12 })).toHaveLength(4);
+    expect(browse({ job: "change", rows: 12 })).toStrictEqual(
+      catalog.filter(
+        (c) => c.job === "change" && c.minRows <= 12 && c.maxRows >= 12
+      )
+    );
+    expect(browse({ route: "drawer" })).toHaveLength(19);
 
     for (const option of optionsFor("route", {
-      route: "internal",
+      route: "drawer",
       shape: "coordinates",
     })) {
       expect(option.count).toBe(
@@ -165,7 +171,7 @@ describe("catalogue boundaries", () => {
       browse({ route: "registry", rows: 22, shape: "coordinates" })
     ).toStrictEqual([]);
     expect(
-      browse({ route: "internal", shape: "coordinates" }).map((e) => e.id)
+      browse({ route: "drawer", shape: "coordinates" }).map((e) => e.id)
     ).toContain("D8");
     expect(partsFor("mark").flatMap((g) => g.parts)).toContain("Stem");
   });
@@ -220,7 +226,7 @@ const cellsOf = (row: Observation) => {
 };
 
 describe("an explicit question about observed rows", () => {
-  it("generates all seven valid kinds without replacing the observations", () => {
+  it("generates every supported brief choice without replacing the observations", () => {
     const kinds = new Set<string>();
 
     for (const input of Object.values(stories)) {
@@ -260,7 +266,11 @@ describe("an explicit question about observed rows", () => {
       }
     }
 
-    expect([...kinds].toSorted()).toStrictEqual(Object.keys(charts).toSorted());
+    expect([...kinds].toSorted()).toStrictEqual(
+      registry
+        .flatMap((entry) => (entry.standalone === true ? [entry.kind] : []))
+        .toSorted()
+    );
   });
 
   it("returns plain JSON with no undefined fields", () => {

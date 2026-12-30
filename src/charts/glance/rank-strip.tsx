@@ -284,13 +284,14 @@ export const RankStrip = (props: RankStripProps) => {
         const extra = (Math.max(...heads.map((l) => l.length)) - 1) * HEAD_LINE;
         const top = (hasYears ? 46 : 28) + extra;
 
-        const height =
-          props.height ??
+        const height = Math.max(
+          props.height ?? 0,
           top +
             nS * cell +
             rowGap * (nS - 1) +
             10 +
-            noteSpace(props.unitNote, width - 16, 34);
+            noteSpace(props.unitNote, width - 16, 34)
+        );
 
         return (
           <ChartSvg

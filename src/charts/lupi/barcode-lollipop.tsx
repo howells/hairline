@@ -342,7 +342,7 @@ export const BarcodeLollipop = (props: BarcodeLollipopProps) => {
 
         const labelX = spreadLabels(
           [...top].map((i) => topLabel(i, data[i], format, x, y)),
-          m.left - step / 2,
+          Math.max(2, m.left - step / 2),
           width - 2
         );
 

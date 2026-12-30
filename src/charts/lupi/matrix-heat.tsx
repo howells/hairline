@@ -582,6 +582,14 @@ export const MatrixHeat = (props: MatrixHeatProps) => {
 
         const { cell, size, x0 } = g;
         const legendY = g.top + cell * (drawnRow(rows.length - 1) + 1) + 34;
+
+        const legendSpan = narrow
+          ? Math.min(
+              width - 16,
+              Math.max(left + right, rowWidth(legend.slice(0, 3)))
+            )
+          : cell * cols.length;
+
         const height = props.height ?? legendY + (narrow ? 32 : 14);
 
         const tipV =
@@ -629,9 +637,9 @@ export const MatrixHeat = (props: MatrixHeatProps) => {
               <ShadeLegend
                 labels={legend}
                 screens={fills.screens}
-                x={narrow ? x0 - left : x0}
+                x={narrow ? (width - legendSpan) / 2 : x0}
                 y={legendY}
-                span={narrow ? left + right : cell * cols.length}
+                span={legendSpan}
                 wide={!narrow}
               />
             </ChartSvg>

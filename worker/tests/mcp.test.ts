@@ -2,9 +2,11 @@
 import { createServer } from "node:http";
 import type { Server } from "node:net";
 
+import { registry } from "@howells/hairline/schema";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { z } from "zod";
 
+import gallery from "../../src/gallery/charts.json";
 import { suggestChart } from "../src/mastra/agents/chartist";
 import { catalogueTools, hairlineServer } from "../src/mastra/mcp";
 import { env } from "./cloudflare-workers";
@@ -169,8 +171,111 @@ describe("hairline MCP server", () => {
     const result = await call("list-charts", {});
     const { charts } = chartsSchema.parse(result.structuredContent);
 
-    expect(charts.map((c) => c.kind)).toContain("rung-bars");
+    expect(charts.map((c) => c.kind)).toStrictEqual(
+      registry.map((chart) => chart.kind)
+    );
     expect(result.isError).toBeFalsy();
+  });
+
+  it("finds maps by shape, job and observation count without calling a model", async () => {
+    const result = await call("list-charts", {
+      shape: "regions",
+      job: "spatial",
+      rows: 6,
+    });
+
+    const { charts } = chartsSchema.parse(result.structuredContent);
+
+    expect(charts.map((c) => c.kind)).toStrictEqual([
+      "us-choropleth",
+      "world-choropleth",
+    ]);
+
+    const none = await call("list-charts", { shape: "regions", rows: 300 });
+
+    expect(none.structuredContent).toMatchObject({ charts: [] });
+  });
+
+  it("distinguishes a React part from a renderable kind", async () => {
+    const result = await call("list-charts", { kitRole: "mark" });
+
+    expect(result.structuredContent).toMatchObject({
+      charts: [],
+      parts: expect.arrayContaining([
+        expect.objectContaining({
+          parts: expect.arrayContaining(["Stem"]),
+          input: expect.any(String),
+          constraint: expect.any(String),
+        }),
+      ]),
+    });
+
+    const wrong = await call("list-charts", {
+      kitRole: "mark",
+      job: "magnitude",
+    });
+
+    expect(wrong.isError).toBe(true);
+  });
+
+  const exampleSchema = z.object({
+    example: z.object({
+      kind: z.string(),
+      input: z.object({
+        payload: z.record(z.string(), json),
+        width: z.number(),
+      }),
+    }),
+    variants: z.array(
+      z.object({
+        id: z.string(),
+        input: z.string().min(1),
+        values: z.string().min(1),
+      })
+    ),
+  });
+
+  it.each(registry.map((chart) => chart.kind))(
+    "replays the %s example across the MCP boundary",
+    async (kind) => {
+      const lookup = await call("get-chart-tool", { kind });
+
+      const { example, variants } = exampleSchema.parse(
+        lookup.structuredContent
+      );
+
+      expect(example.kind).toBe(kind);
+      expect(variants.map((v) => v.id)).toStrictEqual(
+        gallery.flatMap((v) => (v.kind === kind ? [v.id] : []))
+      );
+
+      const result = await call("render-chart", example);
+
+      expect(result.isError).toBeFalsy();
+
+      const { html } = htmlResultSchema.parse(result.structuredContent);
+
+      expect(html).toContain("<svg");
+      expect(html).toContain("<table");
+    }
+  );
+
+  it("gives a usable React import for a map with no individual subpath", async () => {
+    const lookup = await call("get-chart-tool", { kind: "us-choropleth" });
+    const { example } = exampleSchema.parse(lookup.structuredContent);
+
+    const result = await call("render-chart", {
+      ...example,
+      input: { ...example.input, format: "react" },
+    });
+
+    const { code } = z
+      .object({ code: z.string() })
+      .parse(result.structuredContent);
+
+    expect(code).toContain('import { drawers } from "@howells/hairline/draw"');
+    expect(code).toContain('drawers["us-choropleth"](payload)');
+    expect(code).toContain('"state": "CA"');
   });
 
   const brief = {

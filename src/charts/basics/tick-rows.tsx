@@ -15,6 +15,7 @@ import type { CountDatum } from "./tick-rows.data";
 import { inkWidth, maxIndex } from "./util-b";
 
 interface TickRowsProps extends NoteProps, ScaleOptions {
+  table?: boolean;
   data: CountDatum[];
   /** Units per tick. */
   unit?: number;
@@ -190,6 +191,7 @@ export const TickRows = (props: TickRowsProps) => {
       width={props.width}
       table={
         <DataTable
+          visible={props.table}
           caption={props.unitNote ?? "Counts"}
           columns={["Name", "Count"]}
           rows={data.map((d) => [d.label, format(d.value)])}

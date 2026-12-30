@@ -275,7 +275,7 @@ export const StackedRungs = (props: StackedRungsProps) => {
 
         const band = x.bandwidth();
         const labelRoom = width < 440 ? 18 : 26;
-        const bw = Math.round(Math.min(56, band - labelRoom - 6));
+        const bw = Math.max(4, Math.round(Math.min(56, band - labelRoom - 6)));
         const notes = noteLines(props.unitNote, width - 24);
 
         const floor = Math.round(

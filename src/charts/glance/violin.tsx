@@ -135,7 +135,8 @@ const fitViolins = (p: FitInput) => {
           centreOf(bw, p.narrow) +
           medianHalf(p.stats[i], halfOf(bw, p.narrow)) +
           9 +
-          labelRoom([p.format(p.stats[i].med)], "t-value") -
+          labelRoom([p.format(p.stats[i].med)], "t-value") +
+          5 -
           p.width
       )
     );

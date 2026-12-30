@@ -18,6 +18,7 @@ import { clamp, noteSpace, sansWidth, stagger } from "../util";
 import { mainCentroid } from "./geo";
 import type { ChoroplethDatum, Region } from "./geo";
 import { Legend } from "./legend";
+import { legendRows } from "./legend-rows";
 import { stepFill } from "./step-fill";
 import type { StepFill } from "./step-fill";
 
@@ -459,9 +460,13 @@ const MapSvg = (
   );
 
   const unitH = props.unit === undefined ? 0 : UNIT_H;
+  const keys = legendRows(props);
 
   const height =
-    mapH + unitH + LEGEND_H + noteSpace(props.note, width - 16, 18);
+    mapH +
+    unitH +
+    keys.length * LEGEND_H +
+    noteSpace(props.note, width - 16, 18);
 
   const { project, regions, thresholds } = props;
   const pid = useTextureIds("map")("screen");
@@ -565,19 +570,20 @@ const MapSvg = (
           {props.unit.charAt(0).toUpperCase() + props.unit.slice(1)}
         </Label>
       )}
-      <Legend
-        active={focusBin}
-        emptyLabel={props.emptyLabel}
-        onStep={(bin) => {
-          hover.clear();
-          onFocus(bin === null ? null : { bin, kind: "bin" });
-        }}
-        pid={pid}
-        short={props.short}
-        thresholds={thresholds}
-        width={width}
-        y={mapH + unitH + LEGEND_Y}
-      />
+      {keys.map((row, i) => (
+        <Legend
+          key={row[0].bin}
+          keys={row}
+          active={focusBin}
+          onStep={(bin) => {
+            hover.clear();
+            onFocus(bin === null ? null : { bin, kind: "bin" });
+          }}
+          pid={pid}
+          width={width}
+          y={mapH + unitH + LEGEND_Y + i * LEGEND_H}
+        />
+      ))}
       <FootNote height={height} text={props.note} width={width} />
     </ChartSvg>
   );

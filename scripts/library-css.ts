@@ -45,6 +45,7 @@ const compiled = async () => {
   const scanner = new Scanner({
     sources: [
       { base: here("../lib/charts"), negated: false, pattern: "**/*.js" },
+      { base: here("../lib/draw"), negated: false, pattern: "**/*.js" },
     ],
   });
 
@@ -146,7 +147,10 @@ const namespaced = (css: string) => {
 
 out("tokens.css", source("tokens.css"));
 
-out("theme.css", `@source "./charts";\n\n${source("hairline.css")}`);
+out(
+  "theme.css",
+  `@source "./charts";\n@source "./draw";\n\n${source("hairline.css")}`
+);
 
 out(
   "hairline.css",

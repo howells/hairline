@@ -2,11 +2,12 @@ import { geoEqualEarth } from "d3-geo";
 import type { FeatureCollection } from "geojson";
 import { useMemo } from "react";
 
+import { fifths } from "../../schema/catalogue/map-breaks";
 import type { NoteProps } from "../../schema/options";
 import { plain } from "../glance/util-a";
 import { Choropleth } from "./choropleth";
 import { withoutRemoteIslets, withoutWrappedParts } from "./geo";
-import { compact, fifths } from "./scale";
+import { compact } from "./scale";
 import { worldCountries } from "./world-choropleth.data";
 import type { CountryDatum } from "./world-choropleth.data";
 

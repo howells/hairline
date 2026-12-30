@@ -162,7 +162,11 @@ const Axes = (props: {
           anchor="middle"
           key={props.data[i].week.toISOString()}
           voice="axis"
-          x={frame.x(i)}
+          x={clamp(
+            frame.x(i),
+            sansWidth(labels[k], 12) / 2 + 2,
+            props.width - sansWidth(labels[k], 12) / 2 - 2
+          )}
           y={frame.bottom + 22}
         >
           {labels[k]}

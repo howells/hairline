@@ -9,7 +9,7 @@ A chart takes one plain object. A zod schema in the package is the source of tru
 
 ## Data is required
 
-`data` (or `rows`, for Slope) is required, and the package never fills in missing data. In TypeScript a payload the schema rejects is a type error. At runtime `validate` returns the issues, each with the path to the bad value:
+Each chart requires its own observations. These can be `data`, `rows`, a set of `series`, or nodes and links. Hairline never substitutes example values. At runtime `validate` checks the payload, including rules such as increasing dates and matching series lengths, and returns the path to each problem.
 
 ```ts
 import { getChart } from "@howells/hairline/schema";
@@ -24,10 +24,10 @@ Unknown keys are errors too, so a misspelt option is reported.
 ## Plain JSON
 
 - **Dates** are ISO strings: a day (`"2025-12-08"`) or an instant (`"2025-12-08T09:00:00Z"`), never a `Date`.
-- **Gaps** in a daily series are `null` (or `NaN` from TypeScript). The chart leaves a gap there, not a zero.
+- **Gaps** are `null` where the selected schema allows them. Preserve missing observations. Never turn an unknown measurement into zero.
 - **Formats** are descriptors: `"integer"`, `"decimal"`, `"compact"`, `"percent"` (a fraction, so `0.12` prints as 12%), or Intl number-format options with an optional `locale`. They print in en-US unless the descriptor says otherwise, so the server and the browser agree. A function also works from TypeScript, but it cannot cross from a server component to the client.
-- **Keys.** A datum is addressed by its `id`, else its label (`name` in Slope, `date` in the daily charts). `emphasis` and `labelled` name data by key, never by index, so sorting or filtering never moves the highlight. Give an `id` when labels repeat.
-- **Limits** are enforced by the schema and listed in the registry under `limits`. A chart that takes twelve rows says so, and a thirteenth is an issue.
+- **Keys** depend on the chart. Check how its schema identifies a point before setting a highlight. Use the same identifiers on a network’s nodes and links.
+- **Limits** give a first check on row and series counts. Each chart’s schema checks its exact fields, sizes, units and references.
 
 ## Choosing a chart
 

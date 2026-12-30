@@ -109,7 +109,7 @@ const scatterLayout = (c: Ctx): Layout => {
     bottom: 34,
     left: labelRoom(yLabels, "t-axis") + 8,
     right: 0,
-    top: 14,
+    top: 18,
   };
 
   const xs = scaleLinear()

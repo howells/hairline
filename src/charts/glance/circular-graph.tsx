@@ -322,7 +322,6 @@ export const CircularGraph = (props: CircularGraphProps) => {
           <div className="relative">
             <ChartSvg
               className={`touch-pan-y ${FOCUS_RING}`}
-              desc="Arrow keys step through the nodes; Escape clears."
               height={svgH}
               label={label}
               leave={bound.leave}

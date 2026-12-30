@@ -15,6 +15,7 @@ import { sansWidth, stagger } from "../util";
 import type { PyramidDatum } from "./pyramid.data";
 
 interface PyramidProps {
+  table?: boolean;
   /** One band each, from the top down. */
   data: PyramidDatum[];
   /** How a value prints; a grouped number by default. */
@@ -138,6 +139,7 @@ export const Pyramid = (props: PyramidProps) => {
       width={props.width}
       table={
         <DataTable
+          visible={props.table}
           caption={`${sides[0]} and ${sides[1]} by band`}
           columns={["Band", sides[0], sides[1]]}
           rows={data.map((d) => [d.label, format(d.left), format(d.right)])}

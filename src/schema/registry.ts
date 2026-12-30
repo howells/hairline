@@ -3,6 +3,7 @@
 // checks it with `validate`. Add one entry per chart, in kind order.
 import type { ZodType } from "zod";
 
+import { catalogue } from "./catalogue";
 import { dumbbellQueueSchema } from "./dumbbell-queue";
 import { hairlineAreaSchema } from "./hairline-area";
 import { hairlineLineSchema } from "./hairline-line";
@@ -26,6 +27,8 @@ export type Job =
   | "spatial";
 
 export interface ChartEntry<T = unknown, K extends string = ChartKind> {
+  /** A dedicated React subpath accepts this JSON payload directly. */
+  standalone?: boolean;
   /** The chart's name in the package, e.g. "RungBars". */
   component: string;
   /** Plain-words shape of `data`, for a prompt. */
@@ -50,6 +53,7 @@ const entry = <T, K extends string>(
   details: Omit<ChartEntry<T, K>, "validate">
 ): ChartEntry<T, K> => ({
   ...details,
+  standalone: true,
   validate: (input) => validate(details.schema, input),
 });
 
@@ -145,6 +149,7 @@ export const charts = {
     whenToUse:
       "The change between two points for a handful of rows: before and after, this year against last, where the reader should see which rose and which fell.",
   }),
+  ...catalogue,
 };
 
 export type ChartKind = keyof typeof charts;

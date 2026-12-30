@@ -13,6 +13,7 @@ import { sansWidth, stagger } from "../util";
 import type { BulletDatum } from "./bullet.data";
 
 interface BulletProps {
+  table?: boolean;
   data: BulletDatum[];
   /** How a value prints; a grouped number by default. */
   format?: (v: number) => string;
@@ -180,6 +181,7 @@ export const Bullet = (props: BulletProps) => {
       }
       table={
         <DataTable
+          visible={props.table}
           caption="Measures against targets"
           columns={["Label", "Value", "Target", "Ranges, to"]}
           rows={data.map((d) => [

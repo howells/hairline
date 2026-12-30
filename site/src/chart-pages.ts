@@ -74,9 +74,14 @@ export const chartBody = (chart: ChartEntry) =>
   [
     `<ChartExample kind="${chart.kind}" />`,
     "## Code",
-    fence("tsx", exampleCode(chart.component, chart.kind)),
-    "The figures are rounded, for illustration.",
-    "## When not to use it",
+    ...(chart.standalone === true
+      ? []
+      : [
+          `Check that your installed \`@howells/hairline/json-schema/index.json\` includes \`${chart.kind}\`. If it is missing, use the [hosted renderer](/docs/choosing) with shareable data.`,
+        ]),
+    fence("tsx", exampleCode(chart)),
+    "These numbers illustrate the required fields. Replace them with your data.",
+    chart.standalone === true ? "## When not to use it" : "## Requirements",
     prose(chart.whenNotToUse),
     "## Data",
     prose(chart.dataShape),
@@ -118,7 +123,7 @@ const page = (chart: ChartEntry, order: number): SourceEntry => {
   };
 };
 
-/** The source: the six charts in the registry's order, under /charts. */
+/** The source: the charts in the registry's order, under /charts. */
 export const chartPages: ContentSource = {
   load: async () => ({
     diagnostics: [],

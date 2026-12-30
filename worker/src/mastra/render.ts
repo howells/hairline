@@ -19,7 +19,7 @@ export type Format = "document" | "fragment" | "react";
 export interface RenderRequest {
   chart: ChartEntry;
   format: Format;
-  height: number;
+  height?: number;
   /** Already validated against the chart's schema. */
   payload: Payload;
   theme: ThemeInput;
@@ -44,10 +44,16 @@ const escapeHtml = (text: string) =>
 const markup = (request: RenderRequest) => {
   // fit: the chart shrinks with a narrow container instead of being cut off;
   // maxWidth: it never grows past the width asked for.
+  const frame: Pick<RenderRequest, "height"> = {};
+
+  if (request.height !== undefined) {
+    frame.height = request.height;
+  }
+
   const chart = drawers[request.chart.kind](request.payload, {
     animate: "off",
     fit: true,
-    height: request.height,
+    ...frame,
     idPrefix: "hl",
     width: request.width,
   });
@@ -84,11 +90,21 @@ ${body}
 `;
 
 const react = (request: RenderRequest) => {
-  const { component } = request.chart;
+  const { component, kind, standalone } = request.chart;
   const props = JSON.stringify(request.payload, null, 2);
   const theme = JSON.stringify(request.theme, null, 2);
 
-  return `import { ${component} } from "@howells/hairline";
+  const draw =
+    standalone === true
+      ? `<${component} {...payload} />`
+      : `{drawers["${kind}"](payload)}`;
+
+  const source =
+    standalone === true
+      ? `import { ${component} } from "@howells/hairline";`
+      : 'import { drawers } from "@howells/hairline/draw";';
+
+  return `${source}
 import { deriveTheme } from "@howells/hairline/theme";
 import "@howells/hairline/hairline.css";
 
@@ -97,7 +113,7 @@ const payload = ${props};
 export function Chart() {
   return (
     <div className="hl-root" style={deriveTheme(${theme})}>
-      <${component} {...payload} />
+      ${draw}
     </div>
   );
 }
@@ -115,7 +131,14 @@ export const renderDocument = (request: Omit<RenderRequest, "format">) =>
 
 export const render = (request: RenderRequest, origin: string): Rendered => {
   if (request.format === "react") {
-    return { code: react(request), format: "react", install: INSTALL };
+    return {
+      code: react(request),
+      format: "react",
+      install:
+        request.chart.standalone === true
+          ? INSTALL
+          : `Use a build of @howells/hairline that includes "${request.chart.kind}" in its JSON schema index. If your version lacks it, use the hosted document or fragment. ${INSTALL}`,
+    };
   }
 
   const body = markup(request);

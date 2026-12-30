@@ -47,9 +47,9 @@ Connect an MCP client over Streamable HTTP without an API key. Use only shareabl
 https://hairline-mcp.daniel-0c0.workers.dev/api/mcp/hairline/mcp
 ```
 
-The [first-party skill](skills/hairline/SKILL.md) starts with a question and the original observations. Call `select-chart` with a brief. For a chart, pass the selected `kind` and `input: {payload, width}` to `render-chart` and share its `url`. For `none`, explain why and stop. A React author can also request a plan for a supported custom composition. [Worked example and tool inputs](site/docs/choosing.mdx).
+The [first-party skill](skills/hairline/SKILL.md) starts with a question and the original observations. Use `list-charts` to filter the full library by `job`, `shape` and `rows`. Call `get-chart-tool` with a returned `kind` for its schema, limits, treatments and working example. Replace the example figures with your observations and pass `{kind, input: {payload, width}}` to `render-chart`. Share its `url` when present. See the [worked examples](site/docs/choosing.mdx).
 
-In this checkout `selectChart(brief, target)` and `chartBriefSchema` live in `@howells/hairline/schema`. The standalone selector uses no model, browser or React runtime. The [gallery catalogue](src/gallery/charts.json) includes examples that require React or are internal. Only registry kinds have public JSON payloads. The [kit catalogue](src/gallery/kit.json) describes each exported part and its constraints.
+Each [gallery entry](src/gallery/charts.json) names its renderable kind. Several entries can use the same drawing. The `select-chart` shortcut checks common comparison briefs without a model. A `none` result explains why to stop. Only `suggest-chart` calls a model. For a custom React chart, use `list-charts` with `kitRole` alone to inspect the [kit](src/gallery/kit.json).
 
 `pnpm build` writes both discovery indexes and the skill with its references under `dist/.well-known`. The brief schema comes from the built library. [Research checks](research_notes/chart-selection/README.md) cover number fidelity and narrow layouts.
 
@@ -61,7 +61,7 @@ In this checkout `selectChart(brief, target)` and `chartBriefSchema` live in `@h
 npm install @howells/hairline
 ```
 
-Every packaged chart is also its own subpath (`@howells/hairline/rung-bars`, `/hairline-line`, `/hairline-area`, `/dumbbell-queue`, `/plumb-scatter`, `/range-dots`, `/slope`), so a bundle takes only what it draws. The map charts are behind `@howells/hairline/maps`.
+For one chart, prefer a dedicated subpath where available (`@howells/hairline/rung-bars`, `/hairline-line`, `/hairline-area`, `/dumbbell-queue`, `/plumb-scatter`, `/range-dots`, `/slope`). The map components live in `@howells/hairline/maps`. For dynamic JSON inputs, import the complete set of `drawers` from `@howells/hairline/draw` and call the function for the chosen kind. Check your installed schema index for a kind before using it. The hosted catalogue can be ahead of npm.
 
 ```tsx
 import "@howells/hairline/hairline.css";
@@ -98,7 +98,7 @@ import { RungBars } from "@howells/hairline/rung-bars";
   </div>;
   ```
 
-- **Data is required.** The package never falls back to demo data. The seven charts with schemas take a `data` (or, for `Slope`, `rows`) prop that a zod 4 schema validates; see the chart's page on the docs site.
+- **Data is required.** Every drawing has a strict JSON contract. A missing observation stays missing. See the chart’s docs page for its fields and an example.
 - **The schema contract.** `@howells/hairline/schema` is React-free: one schema per chart, the types inferred from it, `validate` returning path-specific issues, formatter descriptors (`"percent"`, or Intl number-format options; functions still work from TypeScript), and a `registry` of each chart's `kind`, Visual Vocabulary job, data shape, limits and guidance. The JSON Schemas are emitted at build to `lib/json-schema/<kind>.json` (`@howells/hairline/json-schema/<kind>.json`), with an `index.json`.
 - **Server mode.** Pass `width` and `height` for a fixed-size chart that is complete in the server's first HTML (`renderToString` returns the drawn chart), and it is drawn and ready (`data-hl-ready="true"`) with no client: a fixed-size chart defaults to `animate="off"`, while `animate="scroll"` or `"mount"` asks for the entry animation (then it starts hidden). The responsive chart defaults to `"scroll"`. Omit `width` for the measured, responsive chart, and give it `initialWidth` so its first render is real. A summary and a data table are in the markup for screen readers; `table` shows the table to everyone. Every module starts with `"use client"`, so a server component can render a chart whose props are plain data. A formatter function cannot cross that boundary, so use a descriptor, or wrap the chart in a client component of your own.
 - **Export mode.** For slides and rendered images, draw at the logical `width` and set `scale` to show the whole composition larger through the viewBox, type and textures with it. `fit` fills the container at the chart's aspect ratio. A scaled chart (`scale` or `fit`) keeps every stroke at one device pixel however large it is shown: `strokes="device"` is its default, and `strokes="proportional"` lets strokes grow with the composition. An unscaled chart is unchanged. The policy acts on stroked geometry only (rules, lines, rings, outlines); filled marks such as RungBars' bars scale with the composition either way, so there it changes just the baseline rule. `animate="off"` and `onReady` tell a renderer when the chart has settled.
@@ -152,7 +152,7 @@ reports/ and research_notes/   research on broadsheet chart craft, with public-d
 1. Create `src/charts/<family>/<name>.tsx`. Render only the plot, inside `<Plot>`; the grid supplies the frame and the name.
 2. Take data through props, required; never default to demo data. Use the text roles, the rule ladder, the shared textures and theme colours only.
 3. Register it as a `GalleryEntry` with a plain, sentence-case name, and add its numbers to `src/gallery/sources.json` and `about.json`. Pick every fill from the Fills sheet; if a chart needs one that isn't there, add it to `fills.ts` so the sheet shows it.
-4. To package it, add `src/schema/<kind>.ts` following `rung-bars.ts`, an entry in `src/schema/registry.ts`, and an example in `site/src/examples.ts`. The chart's docs page, its JSON Schema and its line in the site's `llms.txt` follow from those.
+4. Add the JSON contract in `src/schema/catalogue/`, a matching drawer in `src/draw/` and a working payload in `examples/`. Give the gallery entry a kind and row limits. The docs page, JSON Schema, MCP tools and agent index follow from the shared registry.
 5. `pnpm typecheck`, `pnpm lint` and `pnpm test` must be clean, and the chart must be looked at in the browser at 1440 and 390.
 
 ## Provenance

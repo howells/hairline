@@ -11,7 +11,7 @@ sidebar:
 npm install @howells/hairline
 ```
 
-The host needs React 19.
+The host needs React 19. The [hosted MCP server](/docs/choosing) can draw every chart in the gallery. For a local integration, check the kind in your installed `@howells/hairline/json-schema/index.json`. If the hosted catalogue is ahead of your installed version, use the hosted HTML or build the current library from source.
 
 ## Draw a chart
 
@@ -99,7 +99,7 @@ A scaled chart (`scale` or `fit`) keeps every stroke at one device pixel however
 
 ## Imports
 
-Each chart is its own subpath, so a bundle takes only what it draws:
+Use a dedicated subpath for a single chart where one is available. For JSON, `drawers[kind](payload)` loads the whole drawing library, including maps.
 
 | Import | What it holds |
 | --- | --- |

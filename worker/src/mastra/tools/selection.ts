@@ -33,7 +33,7 @@ export const selectionSchema = z.discriminatedUnion("result", [
 
 export const selectChartTool = createTool({
   description:
-    "Choose from the actual rows and question, without a model. Use change for gaps and overtake for crossings (subject is the one overtaken). Use trajectory for daily movement, volume only with a meaningful zero. Return primary and alternatives with reasons, or none. Pass a chart to render-chart as {kind, input: {payload}}. Check the drawing at its final sizes. A React composition is an authoring plan only.",
+    "Shortcut for the question types below, using the actual rows. For the full library, start with list-charts and get-chart-tool. Use change for gaps and overtake for crossings (subject is the one overtaken). Use trajectory for daily movement, volume only with a meaningful zero. Return primary and alternatives with reasons, or none. Pass a chart to render-chart as {kind, input: {payload}}. Check the drawing at its final sizes. A React composition is an authoring plan only.",
   execute: async ({ brief, target }) => selectChart(brief, target),
   id: "select-chart",
   inputSchema: z.strictObject({

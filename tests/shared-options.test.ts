@@ -25,7 +25,11 @@ import type {
 } from "@howells/hairline";
 import { Plot, Tooltip } from "@howells/hairline/kit";
 import { charts } from "@howells/hairline/schema";
-import type { ChartKind, Payload, sharedShape } from "@howells/hairline/schema";
+import type {
+  ChartKind as RegistryKind,
+  Payload,
+  sharedShape,
+} from "@howells/hairline/schema";
 import { act, createElement } from "react";
 import type { ComponentProps, ReactElement } from "react";
 import { createRoot } from "react-dom/client";
@@ -106,6 +110,8 @@ const payloads = {
 };
 
 /** What each chart's data table must list: a name from its data, as printed. */
+type ChartKind = keyof typeof payloads;
+
 const named = {
   "dumbbell-queue": "Oak",
   "hairline-area": "5 Mar",
@@ -124,7 +130,7 @@ const kinds = [
   "range-dots",
   "rung-bars",
   "slope",
-] as const satisfies readonly ChartKind[];
+] as const satisfies readonly RegistryKind[];
 
 /** The five with an in-plot footnote; Slope has none. */
 const noted = kinds.filter((kind) => kind !== "slope");

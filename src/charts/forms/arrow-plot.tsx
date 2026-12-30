@@ -14,6 +14,7 @@ import { Label } from "../text";
 import { sansWidth, stagger } from "../util";
 
 interface ArrowPlotProps {
+  table?: boolean;
   /** One row each: its name, the value before and the value after. */
   data: DumbbellDatum[];
   /** Fixed height in px. Without it the chart is as tall as its rows need. */
@@ -248,6 +249,7 @@ export const ArrowPlot = (props: ArrowPlotProps) => {
       }
       table={
         <DataTable
+          visible={props.table}
           caption="Before and after"
           columns={["Label", ...periods]}
           rows={data.map((d) => [d.label, format(d.before), format(d.after)])}

@@ -2,10 +2,11 @@ import { geoAlbersUsa } from "d3-geo";
 import type { FeatureCollection } from "geojson";
 import { useMemo } from "react";
 
+import { fifths } from "../../schema/catalogue/map-breaks";
 import type { NoteProps } from "../../schema/options";
 import { plain } from "../glance/util-a";
 import { Choropleth } from "./choropleth";
-import { compact, fifths } from "./scale";
+import { compact } from "./scale";
 import { usStates } from "./us-choropleth.data";
 import type { StateDatum } from "./us-choropleth.data";
 

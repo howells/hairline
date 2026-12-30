@@ -11,7 +11,7 @@ import type {
   SimulationLinkDatum,
   SimulationNodeDatum,
 } from "d3-force";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useContext, useEffect, useMemo, useRef, useState } from "react";
 import type { PointerEvent, RefObject } from "react";
 
 import type { NoteProps } from "../../schema/options";
@@ -34,6 +34,7 @@ import {
 } from "../network-steps";
 import type { Step } from "../network-steps";
 import { FootNote } from "../plot-note";
+import { PrintWidth } from "../print";
 import { ChartSvg } from "../svg";
 import { Label } from "../text";
 import { clamp, noteSpace } from "../util";
@@ -396,14 +397,18 @@ const centring = (
 };
 
 /** The chart's accessible name: the hub and every satellite with its flow. */
-const describe = (graph: Graph, format: (v: number) => string) => {
+const describe = (
+  graph: Graph,
+  format: (v: number) => string,
+  print: boolean
+) => {
   const hub = graph.nodes.find((n) => n.hub);
 
   const rest = graph.nodes.flatMap((n) =>
     n.hub ? [] : [`${n.datum.id} ${format(n.datum.value)}`]
   );
 
-  return `${hub?.datum.id ?? "Hub"} linked to ${graph.nodes.length - 1} nodes: ${rest.join(", ")}. Drag a node to move it.`;
+  return `${hub?.datum.id ?? "Hub"} linked to ${graph.nodes.length - 1} nodes: ${rest.join(", ")}.${print ? "" : " Drag a node to move it."}`;
 };
 
 /** The node under a point, or within `within` px of its edge, as the graph is drawn. */
@@ -577,10 +582,18 @@ const ForceField = (props: FieldProps) => {
   // A wide plot spreads the spokes to use its room.
   const scale = narrow ? 0.78 : clamp(1, width / 480, 1.3);
 
-  const graph = useMemo(
-    () => buildGraph(props.nodes, props.links),
-    [props.nodes, props.links]
-  );
+  const print = useContext(PrintWidth) !== undefined;
+
+  const graph = useMemo(() => {
+    const layout = buildGraph(props.nodes, props.links);
+
+    if (print) {
+      // Reuse the reduced-motion layout. No effects run on a printed page.
+      makeSimulation(layout, scale).tick(320);
+    }
+
+    return layout;
+  }, [props.nodes, props.links, print, scale]);
 
   const { redraw, simRef } = useForce(graph, scale, shown, reduced);
   const cx = width / 2;
@@ -645,9 +658,8 @@ const ForceField = (props: FieldProps) => {
     <div ref={wrap} className="relative">
       <ChartSvg
         className={`fade touch-none ${FOCUS_RING}`}
-        desc="Arrow keys step through the nodes; Escape clears."
         height={height + block}
-        label={describe(graph, props.format)}
+        label={describe(graph, props.format, print)}
         leave={bound.leave}
         width={width}
         {...bound.svg}

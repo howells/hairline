@@ -7,10 +7,13 @@ import path from "node:path";
 import { RungBars } from "@howells/hairline";
 import { Frame } from "@howells/hairline/frame";
 import type { FrameProps } from "@howells/hairline/frame";
-import { getChart } from "@howells/hairline/schema";
+import { getChart, registry } from "@howells/hairline/schema";
 import { createElement } from "react";
 import { renderToString } from "react-dom/server";
+import { parseSync } from "vite";
 import { describe, expect, it } from "vitest";
+
+import { EXAMPLES } from "../examples";
 
 const read = (root: string, f: string) =>
   readFileSync(path.join(root, f), "utf-8");
@@ -126,16 +129,19 @@ describe("the in-plot note is unitNote", () => {
 });
 
 describe("no chart takes a source, and a title is only ever the accessible name", () => {
-  it("the schema rejects a source", () => {
-    const checked = getChart("rung-bars").validate({
-      data: bars,
-      source: "x",
-    });
+  it.each(registry.map((entry) => entry.kind))(
+    "%s rejects a source on the chart itself",
+    (kind) => {
+      const checked = getChart(kind).validate({
+        ...EXAMPLES[kind],
+        source: "x",
+      });
 
-    expect(
-      checked.ok ? [] : checked.issues.map((i) => i.pointer)
-    ).toStrictEqual([""]);
-  });
+      expect(
+        checked.ok ? [] : checked.issues.map((i) => i.pointer)
+      ).toStrictEqual([""]);
+    }
+  );
 
   it("no chart's props declare a source, or a title that is not the accessible one", () => {
     const root = new URL("../lib/types/charts/", import.meta.url).pathname;
@@ -146,13 +152,37 @@ describe("no chart takes a source, and a title is only ever the accessible name"
 
     const offenders = files.filter((f) => {
       const text = read(root, f);
+      const { program, errors } = parseSync(f, text);
 
-      return (
-        /^\s*source\??:/mu.test(text) ||
-        /^\s*title\??:/mu.test(
-          text.replaceAll(/\/\*\* [^*]*accessible[^*]*\*\/\s*title\??:/gu, "")
-        )
-      );
+      expect(errors).toStrictEqual([]);
+
+      // A Sankey link has a source and an axis may have a title. Inspect
+      // prop types and inline components, separately from their data types.
+      return program.body.some((statement) => {
+        const declaration =
+          statement.type === "ExportNamedDeclaration"
+            ? statement.declaration
+            : statement;
+
+        if (
+          declaration?.type === "TSInterfaceDeclaration" &&
+          !declaration.id.name.endsWith("Props")
+        ) {
+          return false;
+        }
+
+        const props = text.slice(statement.start, statement.end);
+
+        return (
+          /^\s*source\??:/mu.test(props) ||
+          /^\s*title\??:/mu.test(
+            props.replaceAll(
+              /\/\*\* [^*]*accessible[^*]*\*\/\s*title\??:/gu,
+              ""
+            )
+          )
+        );
+      });
     });
 
     expect(offenders).toStrictEqual([]);

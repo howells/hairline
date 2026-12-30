@@ -14,9 +14,9 @@ import { renderToString } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { z } from "zod";
 
+import { EXAMPLES } from "../examples";
 import { agentDetails, markdownComponents } from "../site/src/agents";
 import { chartBody, chartPages, prose } from "../site/src/chart-pages";
-import { EXAMPLES } from "../site/src/examples";
 import { propsOf } from "../site/src/props";
 import { stylesheet } from "../site/src/theme";
 import { ALL_ENTRIES } from "../src/gallery/registry";
@@ -140,8 +140,10 @@ describe("every example is a valid payload", () => {
 });
 
 /** The chart pages the site's content source writes. */
+const pages = chartPages.load();
+
 const load = async () => {
-  const result = await chartPages.load();
+  const result = await pages;
 
   return result.entries;
 };
@@ -181,8 +183,11 @@ describe("the docs site has a page for every chart", () => {
 
     expect(body).toContain(`<ChartExample kind="${kind}" />`);
     expect(body).toContain(
-      `import { ${chart.component} } from "@howells/hairline/${kind}";`
+      chart.standalone === true
+        ? `import { ${chart.component} } from "@howells/hairline/${kind}";`
+        : 'import { drawers } from "@howells/hairline/draw";'
     );
+
     expect(body).toContain(`getChart("${kind}").validate(payload)`);
     // The props: every declared property, from the generated rows.
 
@@ -199,6 +204,17 @@ describe("the docs site has a page for every chart", () => {
     expect(body).toContain(read(`lib/json-schema/${kind}.json`).trim());
   });
 
+  it.each(kinds)("%s: calls its published entry point", (kind) => {
+    const chart = chartFor(kind);
+
+    const drawing =
+      chart.standalone === true
+        ? `<${chart.component}`
+        : `drawers["${kind}"](payload)`;
+
+    expect(chartBody(chart)).toContain(drawing);
+  });
+
   it("escapes registry prose for MDX, but not inside code", () => {
     expect(prose("data: { a: number }[], or `{ b }`")).toBe(
       String.raw`data: \{ a: number \}[], or ${"`{ b }`"}`
@@ -211,12 +227,18 @@ describe("what agents read", () => {
   const details = agentDetails(registry);
 
   it("llms.txt's details list every registry kind with its JSON Schema", () => {
+    const lines = details.split("\n");
+
     for (const chart of registry) {
       expect(details).toContain(`\`${chart.kind}\` (${chart.component})`);
       expect(details).toContain(
         `@howells/hairline/json-schema/${chart.kind}.json`
       );
-      expect(details).toContain(`@howells/hairline/${chart.kind}`);
+
+      const line = lines.find((row) => row.startsWith(`- \`${chart.kind}\` `));
+      const entry = chart.standalone === true ? chart.kind : "draw";
+
+      expect(line).toContain(`\`@howells/hairline/${entry}\``);
     }
 
     expect(details).toContain("json-schema/index.json");
@@ -338,15 +360,17 @@ describe("the README is accurate where that can be checked", () => {
     }
   });
 
-  it("names only package subpaths that are exported", () => {
+  it("names only exported package subpaths in the README and agent index", () => {
     const { exports } = z
       .object({ exports: z.record(z.string(), z.unknown()) })
       .parse(JSON.parse(read("package.json")));
 
     const used = new Set(
-      [...readme.matchAll(/@howells\/hairline\/(?<sub>[\w./*-]+)/gu)].map(
-        (m) => `./${(m.groups?.sub ?? "").replace(/\/$/u, "")}`
-      )
+      [
+        ...[readme, agentDetails(registry)]
+          .join("\n")
+          .matchAll(/@howells\/hairline\/(?<sub>[\w./*-]+)/gu),
+      ].map((m) => `./${(m.groups?.sub ?? "").replace(/\/$/u, "")}`)
     );
 
     for (const sub of used) {

@@ -643,7 +643,6 @@ const RingSvg = (props: {
       <ChartSvg
         className={`group/ring cursor-pointer ${FOCUS_RING}`}
         data-focus={steps !== null}
-        desc="Arrow keys step through the nodes; Escape clears."
         height={height}
         label={label}
         leave={bound.leave}

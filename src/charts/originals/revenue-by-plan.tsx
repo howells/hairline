@@ -166,7 +166,12 @@ const GrowthColumn = ({
   const rise = fmtSignedPct(seg.growth * 100);
   const flip = left + sansWidth(rise, 13) > width;
   const top = lay.base + COL_TOP + head;
-  const h = Math.max(4, Math.round(((lay.floor - top) * seg.growth) / gMax));
+
+  const h =
+    seg.growth > 0
+      ? Math.max(1, Math.round(((lay.floor - top) * seg.growth) / gMax))
+      : 0;
+
   const y = lay.floor - h;
 
   return (
@@ -189,18 +194,20 @@ const GrowthColumn = ({
       >
         {rise}
       </Label>
-      <EngravedRect
-        className={`grow-y ${outline}`}
-        fill={fill}
-        height={h + 1}
-        style={stagger(seg.k + 4, "series")}
-        whole={
-          seg.k >= 3 ? { clear: 1, pitch: TEXTURE_PITCH.screen } : undefined
-        }
-        width={COL_W}
-        x={left}
-        y={y}
-      />
+      {h > 0 && (
+        <EngravedRect
+          className={`grow-y ${outline}`}
+          fill={fill}
+          height={h + 1}
+          style={stagger(seg.k + 4, "series")}
+          whole={
+            seg.k >= 3 ? { clear: 1, pitch: TEXTURE_PITCH.screen } : undefined
+          }
+          width={COL_W}
+          x={left}
+          y={y}
+        />
+      )}
     </>
   );
 };
