@@ -2,19 +2,21 @@
 // JSON payload against the registry, theme a slide with deriveTheme, and draw
 // the chart at its logical size, shown 2.5 times larger by `scale`. No JSX and
 // no Tailwind: the same module renders on the server and hydrates in the page.
+import { ScatterMorph } from "@howells/hairline";
 import { drawers } from "@howells/hairline/draw";
 import { deriveTheme } from "@howells/hairline/theme";
 import type { ThemeInput } from "@howells/hairline/theme";
 import { createElement } from "react";
 import { z } from "zod";
 
+import { scatterMorphDemo } from "../../src/charts/glance/scatter-morph.data.ts";
 import { KIND_ORDER, PAYLOADS } from "./payloads.ts";
 import type { Kind } from "./payloads.ts";
 
 export const deckConfigSchema = z.strictObject({
   animate: z.enum(["mount", "off", "scroll"]),
   /** "compare": one light row per chart, proportional strokes beside device strokes, at 2x. */
-  layout: z.enum(["compare", "slides"]),
+  layout: z.enum(["compare", "ring", "slides"]),
 });
 
 export type DeckConfig = z.infer<typeof deckConfigSchema>;
@@ -97,8 +99,19 @@ const compareRow = (kind: Kind, animate: Animate) =>
     )
   );
 
-export const Deck = ({ animate, layout }: DeckConfig) =>
-  createElement(
+export const Deck = ({ animate, layout }: DeckConfig) => {
+  if (layout === "ring") {
+    return createElement(
+      "main",
+      {
+        className: "hl-root",
+        style: { ...themed("light"), paddingInline: 24 },
+      },
+      createElement(ScatterMorph, { data: scatterMorphDemo })
+    );
+  }
+
+  return createElement(
     "main",
     null,
     layout === "slides"
@@ -107,3 +120,4 @@ export const Deck = ({ animate, layout }: DeckConfig) =>
         )
       : KIND_ORDER.map((kind) => compareRow(kind, animate))
   );
+};

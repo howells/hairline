@@ -15,7 +15,7 @@ import { ChartSvg } from "../svg";
 import { Label } from "../text";
 import { Hatch } from "../texture";
 import { paint, useTextureIds } from "../texture-ids";
-import { noteSpace, sansWidth, stagger } from "../util";
+import { clamp, noteSpace, sansWidth, stagger } from "../util";
 import { ControlSlot } from "./control-slot";
 import { Buried } from "./scatter-buried";
 import { placeNames, relax } from "./scatter-labels";
@@ -232,10 +232,7 @@ const barsLayout = (c: Ctx): Layout => {
 };
 
 const ringLayout = (c: Ctx): Layout => {
-  const cx = c.width / 2;
   const cy = c.h / 2;
-  const r1 = Math.min(c.h / 2 - 26, c.width / 2 - (c.narrow ? 70 : 110));
-  const r0 = r1 * 0.42;
   const total = c.data.reduce((a, d) => a + d.value, 0);
   const angles = new Map<number, { a0: number; a1: number }>();
   let acc = 0;
@@ -248,23 +245,44 @@ const ringLayout = (c: Ctx): Layout => {
 
   const span = (i: number) => angles.get(i) ?? { a0: 0, a1: 0 };
   const mid = (i: number) => (span(i).a0 + span(i).a1) / 2;
+  const onRight = (i: number) => Math.sin(mid(i)) >= 0;
+  const offset = 16;
   const run = c.narrow ? 14 : 34;
+  const gap = 6;
 
-  // On narrow plots the thinnest slices go unlabelled (the tooltip still names them).
-  const named = c.data.flatMap((_, i) =>
-    c.narrow && span(i).a1 - span(i).a0 < 0.25 ? [] : [i]
-  );
+  // Reserve room on each side for the longest name and its leader. Keep
+  // at least 48px for the ring. Names that cannot fit stay in the tooltip.
+  const budget = Math.max(0, c.width - 48);
+  const inset = Math.min(c.narrow ? 70 : 110, budget / 2);
+  const room = { left: inset, right: inset };
+  const named: number[] = [];
+
+  for (const i of c.order) {
+    const edge = onRight(i) ? "right" : "left";
+    const opposite = edge === "right" ? room.left : room.right;
+    const needed = offset + run + gap + Math.ceil(sansWidth(c.data[i].label));
+    const thin = c.narrow && span(i).a1 - span(i).a0 < 0.25;
+
+    if (!thin && needed + opposite <= budget) {
+      room[edge] = Math.max(room[edge], needed);
+      named.push(i);
+    }
+  }
+
+  const r1 = Math.min(cy - 26, (c.width - room.left - room.right) / 2);
+  const r0 = r1 * 0.42;
+  const cx = clamp(c.width / 2, room.left + r1, c.width - room.right - r1);
 
   const elbow = (i: number): Pt => [
-    cx + (r1 + 16) * Math.sin(mid(i)),
-    cy - (r1 + 16) * Math.cos(mid(i)),
+    cx + (r1 + offset) * Math.sin(mid(i)),
+    cy - (r1 + offset) * Math.cos(mid(i)),
   ];
 
   // Each side's labels relaxed to a 14px pitch so thin neighbours never overprint.
   const side = (right: boolean) =>
     named
       .flatMap((i): Seat[] =>
-        Math.sin(mid(i)) >= 0 === right ? [{ i, y: elbow(i)[1] }] : []
+        onRight(i) === right ? [{ i, y: elbow(i)[1] }] : []
       )
       .toSorted((a, b) => a.y - b.y);
 
@@ -278,7 +296,7 @@ const ringLayout = (c: Ctx): Layout => {
     labels: named.map((i): MarkLabel => {
       const sx = Math.sin(mid(i));
       const sy = -Math.cos(mid(i));
-      const right = sx >= 0;
+      const right = onRight(i);
       const [ex] = elbow(i);
       const ly = seatY.get(i) ?? elbow(i)[1];
       const end = ex + (right ? run : -run);
@@ -290,7 +308,7 @@ const ringLayout = (c: Ctx): Layout => {
         // Out from the ring to the label's own height, then level to the name.
         leader: `M${cx + (r1 + 4) * sx},${cy + (r1 + 4) * sy}L${ex},${ly}L${end},${ly}`,
         text: c.data[i].label,
-        x: end + (right ? 6 : -6),
+        x: end + (right ? gap : -gap),
         y: ly,
       };
     }),

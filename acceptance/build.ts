@@ -21,6 +21,7 @@ const PAGES = {
   compare: { animate: "off", layout: "compare" },
   mount: { animate: "mount", layout: "slides" },
   off: { animate: "off", layout: "slides" },
+  ring: { animate: "off", layout: "ring" },
   scroll: { animate: "scroll", layout: "slides" },
 } satisfies Record<string, DeckConfig>;
 
