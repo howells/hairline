@@ -218,16 +218,9 @@ export const DivergingBar = (props: DivergingBarProps) => {
         const narrow = width < 460;
 
         // Names flush left of the plot; the longest gain's value ends flush right.
-        const labelW =
-          labelRoom(
-            data.map((d) => d.label),
-            "t-label"
-          ) + 4;
+        const labelW = labelRoom(data.map((d) => d.label)) + 4;
 
-        const valueW = labelRoom(
-          data.map((d) => format(d.value)),
-          "t-value"
-        );
+        const valueW = labelRoom(data.map((d) => format(d.value)));
 
         const m = {
           bottom: 4 + noteSpace(props.unitNote, width - 16, 24),

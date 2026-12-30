@@ -62,11 +62,15 @@ describe("the facet grid takes its columns from the width", () => {
     expect(facetWidth(358, 1, 24, 40)).toBe(318);
   });
 
-  it.each([
-    [358, 1],
-    [800, 3],
-  ])("lays the panels out at %ipx in %i grid columns", (width, columns) => {
-    expect(grid(width)).toContain(`px repeat(${columns - 1}, `);
+  it("uses one valid track on a phone so a wider layout can collapse", () => {
+    expect(grid(358)).toContain("grid-template-columns:358px;");
+    expect(grid(358)).not.toContain("repeat(0,");
+  });
+
+  it("gives the other panels the same track width on a desktop", () => {
+    expect(grid(800)).toContain(
+      "grid-template-columns:250px repeat(2, 250px);"
+    );
   });
 
   it("renders empty panels without throwing and returns empty domains", () => {

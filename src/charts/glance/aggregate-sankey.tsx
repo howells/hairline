@@ -12,9 +12,9 @@ import { flowClass } from "../roles";
 import { ChartSvg } from "../svg";
 import { Label } from "../text";
 import { paint } from "../texture-ids";
-import { noteSpace, ranks, stagger, wrapWords } from "../util";
+import { noteSpace, ranks, stagger, wrapWords, sansWidth } from "../util";
 import type { AggregateSankeyData, SankeyFlow } from "./aggregate-sankey.data";
-import { plain, textWidth } from "./util-a";
+import { plain } from "./util-a";
 
 interface AggregateSankeyProps extends NoteProps {
   data: AggregateSankeyData;
@@ -70,9 +70,6 @@ const LABEL_GAP = 12;
 const LABEL_EDGE = 4;
 const LABEL_LINE = 13;
 
-/** Width of a node label in the label role, measured. */
-const labelWidth = (text: string) => textWidth(text, "t-label");
-
 interface Margins {
   left: number;
   right: number;
@@ -106,10 +103,10 @@ const labelMargins = (
       const full = value === "" ? name : `${name} · ${value}`;
 
       const lines =
-        labelWidth(full) <= room
+        sansWidth(full) <= room
           ? [full]
           : [
-              ...wrapWords(name, room, labelWidth),
+              ...wrapWords(name, room, sansWidth),
               ...(value === "" ? [] : [value]),
             ];
 
@@ -119,14 +116,14 @@ const labelMargins = (
 
   const widest = Math.max(
     0,
-    ...[...sourceLines.values()].flat().map((l) => labelWidth(l))
+    ...[...sourceLines.values()].flat().map((l) => sansWidth(l))
   );
 
   // Target labels carry their total inline: "Free 55".
   const widestTarget = Math.max(
     0,
     ...data.targets.map(
-      (t) => labelWidth(valueOf(t) === "" ? t : `${t} ${valueOf(t)}`) + 6
+      (t) => sansWidth(valueOf(t) === "" ? t : `${t} ${valueOf(t)}`) + 6
     )
   );
 

@@ -173,8 +173,8 @@ export const TreeLR = (props: TreeLRProps) => {
         const m = {
           bottom: 10 + noteSpace(props.unitNote, width - 16, 20),
           // The root's name hangs left of its dot, the leaf names right of theirs.
-          left: labelRoom([data.name], "t-label") + 10,
-          right: labelRoom(leafNames(data), "t-label") + 6,
+          left: labelRoom([data.name]) + 10,
+          right: labelRoom(leafNames(data)) + 6,
           top: 10,
         };
 

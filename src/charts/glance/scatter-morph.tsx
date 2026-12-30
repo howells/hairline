@@ -107,7 +107,7 @@ const scatterLayout = (c: Ctx): Layout => {
   // Names of the scale flush left; the axis note and the plot end flush right.
   const m = {
     bottom: 34,
-    left: labelRoom(yLabels, "t-axis") + 8,
+    left: labelRoom(yLabels) + 8,
     right: 0,
     top: 18,
   };

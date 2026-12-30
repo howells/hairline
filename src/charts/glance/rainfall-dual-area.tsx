@@ -17,9 +17,9 @@ import { ChartSvg } from "../svg";
 import { Label } from "../text";
 import { Hatch, Rules } from "../texture";
 import { paint, useTextureIds } from "../texture-ids";
-import { noteSpace, stagger } from "../util";
+import { noteSpace, stagger, sansWidth } from "../util";
 import type { RainfallDatum } from "./rainfall-dual-area.data";
-import { labelRoom, plain, textWidth } from "./util-a";
+import { labelRoom, plain } from "./util-a";
 
 interface RainfallDualAreaProps extends NoteProps {
   data: RainfallDatum[];
@@ -152,7 +152,7 @@ const Flow = ({
 
   // A dated first tick is long: the next one gives way if it would touch it.
   const firstEnd =
-    f.cx(0) - f.x.bandwidth() / 2 + textWidth(tickLabels[0] ?? "", "t-axis");
+    f.cx(0) - f.x.bandwidth() / 2 + sansWidth(tickLabels[0] ?? "");
 
   return (
     <g>
@@ -261,7 +261,7 @@ export const RainfallDualArea = (props: RainfallDualAreaProps) => {
 
         const m = {
           bottom: 24 + noteSpace(props.unitNote, width - 16, 20),
-          left: labelRoom([inText(inTop ?? 0), outText(outTop)], "t-axis") + 12,
+          left: labelRoom([inText(inTop ?? 0), outText(outTop)]) + 12,
           right: 0,
           top: 6,
         };

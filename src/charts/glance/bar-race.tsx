@@ -20,7 +20,7 @@ import { cx, noteSpace, sansWidth } from "../util";
 import type { RaceData, RaceSeries } from "./bar-race.data";
 import { ControlSlot } from "./control-slot";
 import { flowing, useLeap, useSettle } from "./race-motion";
-import { labelRoom, plain, textWidth } from "./util-a";
+import { labelRoom, plain } from "./util-a";
 import { CONTROL_SLOT_H } from "./util-b";
 
 interface BarRaceProps extends NoteProps {
@@ -371,18 +371,11 @@ const margins = (data: RaceData, format: (v: number) => string) => ({
   bottom: 44,
   // The longest name, or half the first stop's label if that is wider.
   left: Math.max(
-    labelRoom(
-      data.series.map((s) => s.label),
-      "t-label"
-    ) + 10,
-    Math.ceil(textWidth(data.periods[0], "t-axis") / 2)
+    labelRoom(data.series.map((s) => s.label)) + 10,
+    Math.ceil(sansWidth(data.periods[0]) / 2)
   ),
   right:
-    8 +
-    labelRoom(
-      data.series.flatMap((s) => s.values.map((v) => format(v))),
-      "t-value"
-    ),
+    8 + labelRoom(data.series.flatMap((s) => s.values.map((v) => format(v)))),
   top: 4,
 });
 

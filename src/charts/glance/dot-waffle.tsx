@@ -103,15 +103,9 @@ const entryWidth = (data: WaffleDatum[], format: (v: number) => string) =>
     130,
     SWATCH +
       KEY.gap +
-      labelRoom(
-        data.map((d) => d.label),
-        "t-label"
-      ) +
+      labelRoom(data.map((d) => d.label)) +
       16 +
-      labelRoom(
-        data.map((d) => format(d.value)),
-        "t-value"
-      ) +
+      labelRoom(data.map((d) => format(d.value))) +
       8
   );
 

@@ -4,10 +4,13 @@
 // jsdom stands in for the browser; it lacks the two observers and matchMedia,
 // so those get inert versions, as any non-layout environment must.
 import { RungBars } from "@howells/hairline";
+import { drawers } from "@howells/hairline/draw";
 import { act, createElement } from "react";
 import { hydrateRoot } from "react-dom/client";
 import { renderToString } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
+
+import { EXAMPLES } from "../examples";
 
 const nothing = () => {
   /* inert */
@@ -32,6 +35,33 @@ vi.stubGlobal("matchMedia", (media: string) => ({
 }));
 
 describe("hydration", () => {
+  it.each(["rank-strip", "stagger-wave"] as const)(
+    "%s lays out labels without reading the browser font",
+    async (kind) => {
+      const draw = () =>
+        drawers[kind](EXAMPLES[kind], { width: 672, animate: "off" });
+
+      const host = document.createElement("div");
+      const errors: unknown[] = [];
+
+      host.innerHTML = renderToString(draw());
+
+      const labels = host.textContent;
+
+      await act(async () => {
+        hydrateRoot(host, draw(), {
+          onRecoverableError: (error) => {
+            errors.push(error);
+          },
+        });
+        await Promise.resolve();
+      });
+
+      expect(errors).toStrictEqual([]);
+      expect(host.textContent).toBe(labels);
+    }
+  );
+
   it("fixed-size server HTML hydrates without a warning and without changing", async () => {
     const props = {
       data: [

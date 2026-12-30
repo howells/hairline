@@ -16,9 +16,9 @@ import { FootNote } from "../plot-note";
 import { VRule } from "../rules";
 import { ChartSvg } from "../svg";
 import { Label } from "../text";
-import { noteSpace, stagger } from "../util";
+import { noteSpace, stagger, sansWidth } from "../util";
 import type { JitterGroup } from "./jitter-strip.data";
-import { labelRoom, plain, textWidth } from "./util-a";
+import { labelRoom, plain } from "./util-a";
 
 interface JitterStripProps extends NoteProps {
   data: JitterGroup[];
@@ -312,9 +312,7 @@ export const JitterStrip = (props: JitterStripProps) => {
           // Room for the longest group name.
           left: labelRoom(data.map((d) => d.label)) + 10,
           // Half the last tick label hangs past its gridline.
-          right: Math.ceil(
-            textWidth(tickFormat(ticks.at(-1) ?? 0), "t-axis") / 2
-          ),
+          right: Math.ceil(sansWidth(tickFormat(ticks.at(-1) ?? 0)) / 2),
           top: 10,
         };
 

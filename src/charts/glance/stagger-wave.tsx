@@ -13,9 +13,9 @@ import { ChartSvg } from "../svg";
 import { Label } from "../text";
 import { Hatch } from "../texture";
 import { paint, useTextureIds } from "../texture-ids";
-import { cx, noteSpace, stagger } from "../util";
+import { cx, noteSpace, stagger, sansWidth } from "../util";
 import type { WaveDatum } from "./stagger-wave.data";
-import { labelRoom, plain, textWidth } from "./util-a";
+import { labelRoom, plain } from "./util-a";
 
 interface StaggerWaveProps extends NoteProps {
   data: WaveDatum[];
@@ -114,7 +114,7 @@ const withUnit = (text: string, unit: string | undefined) =>
 
 /** Room for the value labels, flush left of the plot. */
 const axisRoom = (ticks: number[], format: (v: number) => string) =>
-  labelRoom(ticks.map(format), "t-axis") + 10;
+  labelRoom(ticks.map(format)) + 10;
 
 /** Day labels under the bars; the first is set flush with its bar's left edge. */
 const DayTicks = (props: {
@@ -128,7 +128,7 @@ const DayTicks = (props: {
     k > 0 &&
     t.at - 8 <
       (props.ticks[0]?.at ?? 0) +
-        textWidth(props.labels[0] ?? "", "t-axis") +
+        sansWidth(props.labels[0] ?? "") +
         8 ? null : (
       <Label
         anchor={k === 0 ? "start" : "middle"}

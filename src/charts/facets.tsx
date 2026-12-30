@@ -96,7 +96,10 @@ export const Facets = (props: FacetsProps) => {
           className="grid"
           style={{
             columnGap: gap,
-            gridTemplateColumns: `${plot + gutter}px repeat(${columns - 1}, ${plot}px)`,
+            gridTemplateColumns:
+              columns === 1
+                ? `${plot + gutter}px`
+                : `${plot + gutter}px repeat(${columns - 1}, ${plot}px)`,
             rowGap: gap,
           }}
         >

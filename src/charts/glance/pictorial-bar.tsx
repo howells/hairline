@@ -64,10 +64,7 @@ const FOLD = 7.5 / 18;
 
 /** Room for the longest row name and the gap before the icons. */
 const nameRoom = (data: PictorialDatum[]) =>
-  labelRoom(
-    data.map((d) => d.label),
-    "t-label"
-  ) + 18;
+  labelRoom(data.map((d) => d.label)) + 18;
 
 /**
  * Where the icons start: after the names, moved right so the whole row (names,
@@ -84,10 +81,7 @@ const rowOrigin = (
 
 /** Width of the widest value label. */
 const valueWidth = (data: PictorialDatum[], format: (v: number) => string) =>
-  labelRoom(
-    data.map((d) => format(d.value)),
-    "t-value"
-  );
+  labelRoom(data.map((d) => format(d.value)));
 
 /**
  * A page outline in a `w` × `h` box of whole pixels: a 1px rule on the

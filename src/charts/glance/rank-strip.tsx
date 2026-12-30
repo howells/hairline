@@ -10,9 +10,8 @@ import { ChartSvg } from "../svg";
 import { Label } from "../text";
 import { Hatch, PlateLabel } from "../texture";
 import { TEXTURE_PITCH, paint, useTextureIds } from "../texture-ids";
-import { noteSpace, stagger } from "../util";
+import { noteSpace, stagger, sansWidth } from "../util";
 import type { RankSeries, RankStripData } from "./rank-strip.data";
-import { textWidth } from "./util-a";
 import { ladderStep } from "./util-b";
 
 interface RankStripProps extends NoteProps {
@@ -178,15 +177,11 @@ const Row = (p: RowProps) => {
 const hangs = (series: RankSeries[], heroLabel: string | undefined) => ({
   deltaW: Math.max(
     ...series.map(
-      (s) =>
-        textWidth(deltaText(climb(s)), "t-value") +
-        deltaGap(s.label === heroLabel)
+      (s) => sansWidth(deltaText(climb(s))) + deltaGap(s.label === heroLabel)
     )
   ),
   labelW: Math.max(
-    ...series.map(
-      (s) => textWidth(s.label, "t-label") + nameGap(s.label === heroLabel)
-    )
+    ...series.map((s) => sansWidth(s.label) + nameGap(s.label === heroLabel))
   ),
 });
 
@@ -278,7 +273,7 @@ export const RankStrip = (props: RankStripProps) => {
         // Period names wider than their column wrap over it ("1996–" over
         // "2010"), never onto a neighbour's line.
         const heads = header.map((h) =>
-          headerLines(h.part, cell + gap - 4, (t) => textWidth(t, "t-label"))
+          headerLines(h.part, cell + gap - 4, (t) => sansWidth(t))
         );
 
         const extra = (Math.max(...heads.map((l) => l.length)) - 1) * HEAD_LINE;

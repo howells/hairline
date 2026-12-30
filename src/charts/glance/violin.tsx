@@ -122,7 +122,7 @@ interface FitInput {
  * keeps the furthest of them inside the width.
  */
 const fitViolins = (p: FitInput) => {
-  const left = labelRoom(p.ticks, "t-axis") + 8;
+  const left = labelRoom(p.ticks) + 8;
 
   const overhang = (right: number) => {
     const band = bandsOf(p.labels, left, p.width - right);
@@ -135,7 +135,7 @@ const fitViolins = (p: FitInput) => {
           centreOf(bw, p.narrow) +
           medianHalf(p.stats[i], halfOf(bw, p.narrow)) +
           9 +
-          labelRoom([p.format(p.stats[i].med)], "t-value") +
+          labelRoom([p.format(p.stats[i].med)]) +
           5 -
           p.width
       )

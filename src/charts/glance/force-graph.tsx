@@ -37,10 +37,10 @@ import { FootNote } from "../plot-note";
 import { PrintWidth } from "../print";
 import { ChartSvg } from "../svg";
 import { Label } from "../text";
-import { clamp, noteSpace } from "../util";
+import { clamp, noteSpace, sansWidth } from "../util";
 import type { ForceLink, ForceNode } from "./force-graph.data";
 import { LinkBundle } from "./link-bundle";
-import { plain, textWidth } from "./util-a";
+import { plain } from "./util-a";
 import { bundleLines } from "./util-b";
 
 interface ForceGraphProps extends NoteProps {
@@ -367,8 +367,8 @@ const reach = (n: SimNode, scale: number, caption: Captioned) => {
 
   // The preselected node carries its reach beside it, wider than its name.
   const text = Math.max(
-    textWidth(n.datum.id, "t-label"),
-    n.datum.id === caption.id ? textWidth(caption.note, "t-axis") : 0
+    sansWidth(n.datum.id),
+    n.datum.id === caption.id ? sansWidth(caption.note) : 0
   );
 
   const name = n.hub ? 0 : LABEL_GAP + text;
@@ -528,7 +528,7 @@ const Caption = (props: {
     return <NodeCaption {...props} />;
   }
 
-  const half = Math.ceil(textWidth(props.note, "t-axis") / 2) + 2;
+  const half = Math.ceil(sansWidth(props.note) / 2) + 2;
   const x = clamp(props.x, half, props.width - half);
   const top = props.floor + 12;
 

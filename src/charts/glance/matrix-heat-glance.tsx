@@ -11,9 +11,9 @@ import { ChartSvg } from "../svg";
 import { Label } from "../text";
 import { DotScreen, KeySwatch, PlateLabel } from "../texture";
 import { HALFTONE_R, paint, useTextureIds } from "../texture-ids";
-import { noteSpace, stagger, wrapWords } from "../util";
+import { noteSpace, stagger, wrapWords, sansWidth } from "../util";
 import type { MatrixGlanceData } from "./matrix-heat-glance.data";
-import { labelRoom, plain, textWidth } from "./util-a";
+import { labelRoom, plain } from "./util-a";
 
 interface MatrixHeatGlanceProps extends NoteProps {
   data: MatrixGlanceData;
@@ -64,8 +64,6 @@ const COS = Math.cos((SLANT * Math.PI) / 180);
 /** The default height a tall matrix is drawn to, px. */
 const HOUSE_HEIGHT = 500;
 
-const measureHead = (t: string) => textWidth(t, "t-label");
-
 interface Fit {
   cell: number;
   /** Each column's header lines; one unbroken line when slanted. */
@@ -94,12 +92,12 @@ const fitColumns = (
 
   if (
     columns.every((c) =>
-      c.split(" ").every((w) => measureHead(w) <= level + gap - 4)
+      c.split(" ").every((w) => sansWidth(w) <= level + gap - 4)
     )
   ) {
     return {
       cell: level,
-      heads: columns.map((c) => wrapWords(c, level + gap - 4, measureHead)),
+      heads: columns.map((c) => wrapWords(c, level + gap - 4, sansWidth)),
       over: 0,
       slant: false,
     };
@@ -109,8 +107,7 @@ const fitColumns = (
     Math.max(
       0,
       ...columns.map(
-        (c, j) =>
-          measureHead(c) * COS - (nC - 1 - j) * (level + gap) - level / 2
+        (c, j) => sansWidth(c) * COS - (nC - 1 - j) * (level + gap) - level / 2
       )
     )
   );
@@ -203,7 +200,7 @@ interface KeyProps {
 
 /** The five screens as key swatches, each with its range, flush right. */
 const Key = (p: KeyProps) => {
-  const widths = p.labels.map((l) => Math.ceil(textWidth(l, "t-axis")));
+  const widths = p.labels.map((l) => Math.ceil(sansWidth(l)));
   const entryW = (k: number) => SWATCH + SWATCH_GAP + widths[k];
 
   const total =
