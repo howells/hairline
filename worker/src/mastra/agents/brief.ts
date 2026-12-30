@@ -57,12 +57,17 @@ const fields = z.strictObject({
 });
 
 export const mappingSchema = z.discriminatedUnion("question", [
+  // Without the named subject a different crossing could pass the test.
+  z.strictObject({
+    fields: z.strictObject({ after: name, before: name, label: name }),
+    question: z.literal("overtake"),
+    subject: name,
+  }),
   z.strictObject({
     fields,
     question: z.enum([
       "compare",
       "change",
-      "overtake",
       "trajectory",
       "volume",
       "relationship",
@@ -76,6 +81,29 @@ export const mappingSchema = z.discriminatedUnion("question", [
 export type Source = z.infer<typeof suggestionInput>;
 
 export type Mapping = z.infer<typeof mappingSchema>;
+
+const cellType = (value: z.infer<typeof cell>) => {
+  if (value === null) {
+    return "null";
+  }
+
+  return Number.isFinite(value) ? "number" : "string";
+};
+
+// Only the selector needs observations. Giving the model the headings and
+// types keeps it from answering the question instead of mapping the columns.
+export const describeColumns = ({ rows, ...brief }: Source) => ({
+  ...brief,
+  columns: Object.keys(rows[0]).flatMap((column) => {
+    if (!rows.every((row) => Object.hasOwn(row, column))) {
+      return [];
+    }
+
+    const types = new Set(rows.map((row) => cellType(row[column])));
+
+    return [{ name: column, types: [...types] }];
+  }),
+});
 
 export const fromColumns = (source: Source, mapping: Mapping) => {
   const { question } = mapping;

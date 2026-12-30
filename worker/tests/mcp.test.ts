@@ -204,6 +204,13 @@ describe("hairline MCP server", () => {
       })
     );
     const result = await call("suggest-chart", source);
+    expect(env.AI.run.mock.calls.at(-1)?.[1]).toMatchObject({
+      chat_template_kwargs: { enable_thinking: false },
+      max_tokens: 1024,
+    });
+    const messages = JSON.stringify(env.AI.run.mock.calls.at(-1)?.[1].messages);
+    expect(messages).not.toContain("British Museum");
+    expect(messages).not.toContain("8.85");
     expect(result.isError).toBeFalsy();
     expect(result.structuredContent).toMatchObject({
       result: {

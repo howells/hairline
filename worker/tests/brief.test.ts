@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  describeColumns,
   fromColumns,
   mappingSchema,
   suggestionInput,
@@ -20,6 +21,35 @@ const fields = { after: "2025", before: "2019", label: "group" };
 const answer = { fields, question: "overtake", subject: "Tate" } as const;
 
 describe("Chartist column binding", () => {
+  it("shows the model shared headings and types without the observations", () => {
+    const source = {
+      ...request,
+      rows: [
+        { "2019": null, "2025": 5.99, extra: 8.85, group: "Tate" },
+        request.rows[1],
+      ],
+    };
+
+    expect(describeColumns(source)).toStrictEqual({
+      columns: [
+        { name: "2019", types: ["null", "number"] },
+        { name: "2025", types: ["number"] },
+        { name: "group", types: ["string"] },
+      ],
+      point: request.point,
+      unit: request.unit,
+    });
+  });
+
+  it("requires the subject of a crossing even if other ranks reversed", () => {
+    expect(
+      mappingSchema.safeParse({ fields, question: "overtake" }).success
+    ).toBe(false);
+    expect(
+      mappingSchema.safeParse({ fields, question: "change" }).success
+    ).toBe(true);
+  });
+
   it("retains every original observation in order in both candidates", () => {
     const choice = fromColumns(
       suggestionInput.parse(request),
