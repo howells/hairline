@@ -14,6 +14,7 @@
 
 import statesTopo from "us-atlas/states-10m.json";
 
+import type { StateDatum } from "./datum";
 import { regionsFrom } from "./geo";
 import type { Region } from "./geo";
 
@@ -79,12 +80,6 @@ export const usStates: Region[] = regionsFrom(
   "states",
   (id) => POSTAL.get(id) ?? id
 );
-
-export interface StateDatum {
-  /** USPS postal code, e.g. "CA". */
-  state: string;
-  value: number;
-}
 
 /** Cultivated Christmas trees cut by state in 2022, most first. */
 export const usChoroplethDemo: StateDatum[] = [

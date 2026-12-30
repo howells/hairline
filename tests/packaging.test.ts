@@ -66,7 +66,11 @@ const reach = (entry: string): Graph => {
       const spec = match.groups?.spec ?? "";
 
       if (spec.startsWith(".")) {
-        queue.push(path.resolve(path.dirname(file), spec));
+        const target = file.endsWith(".d.ts")
+          ? spec.replace(/\.js$/u, ".d.ts")
+          : spec;
+
+        queue.push(path.resolve(path.dirname(file), target));
       } else {
         graph.bare.add(spec);
       }
@@ -123,6 +127,14 @@ describe("per-chart subpaths", () => {
 });
 
 describe("maps subpath", () => {
+  it("keeps internal geometry types out of the map props", () => {
+    const entry = Target.parse(manifest.exports["./maps"]);
+    const { bare } = reach(path.join(root, entry.types));
+
+    expect(bare.has("d3-geo")).toBe(false);
+    expect(bare.has("geojson")).toBe(false);
+  });
+
   it("carries the atlases and the map charts", () => {
     const graph = reach(entryOf("./maps"));
 

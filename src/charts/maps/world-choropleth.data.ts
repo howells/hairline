@@ -21,6 +21,7 @@
 
 import countriesTopo from "world-atlas/countries-110m.json";
 
+import type { CountryDatum } from "./datum";
 import { regionsFrom } from "./geo";
 import type { Region } from "./geo";
 
@@ -32,17 +33,6 @@ export const worldCountries: Region[] = regionsFrom(
   "countries",
   (_, name) => name
 ).filter((r) => !POLAR.has(r.name));
-
-export interface CountryDatum {
-  /** Short code printed on the map when labelled. */
-  code?: string;
-  /** Natural Earth short name, as in world-atlas ("United States of America", "Dem. Rep. Congo"). */
-  country: string;
-  /** Label offset from the country's centre in px, drawn with a leader. */
-  dx?: number;
-  dy?: number;
-  value: number;
-}
 
 /** Litres of pure alcohol from wine per person aged 15 and over, 2022, highest first. */
 export const worldChoroplethDemo: CountryDatum[] = [

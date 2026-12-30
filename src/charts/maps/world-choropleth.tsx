@@ -6,10 +6,10 @@ import { fifths } from "../../schema/catalogue/map-breaks";
 import type { NoteProps } from "../../schema/options";
 import { plain } from "../glance/util-a";
 import { Choropleth } from "./choropleth";
+import type { CountryDatum } from "./datum";
 import { withoutRemoteIslets, withoutWrappedParts } from "./geo";
 import { compact } from "./scale";
 import { worldCountries } from "./world-choropleth.data";
-import type { CountryDatum } from "./world-choropleth.data";
 
 interface WorldChoroplethProps extends NoteProps {
   data: CountryDatum[];
