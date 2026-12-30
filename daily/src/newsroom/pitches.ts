@@ -13,6 +13,7 @@ What belongs:
 - A straight-faced comparison of two things that never meet.
 - A real hook to today's date or this week's news: a feast day, an anniversary, a season, a match, a birthday, an odd story. The reader sees at once why it is today's. No hook, no chart.
 - A story, not a league table. "X has the most Y" is a league table; "the oldest Doctor was younger than the youngest pope" is a story.
+- The chart must show what made you stop. If the surprise depends on comparing two people, places or times, both must be in the data. An anniversary cannot rescue an ordinary ranking.
 
 What doesn't:
 - The obvious (snow falls in winter; a film is popular when it comes out), anything a newspaper would run as its lead, totals of views "because it was in the news", national statistics with a moral.
@@ -32,7 +33,7 @@ Pitch ten questions for today, each answerable from one of these:
 
 The whole answer must sit in one place: one table, one Wikidata query, or one call to another source. A question that needs facts gathered one by one, from several articles or from your own memory, is no use, however good. At least five must use a Wikipedia table you are sure exists and has the needed columns; at least two must use wildlife sightings, page views, weather or electricity, which always answer. For each, write one line in two parts split by " | ":
 - first the headline you hope to print: a plain, dry sentence stating the odd fact as if the data had borne it out, under 65 characters
-- then the plan: the exact article or source, and the comparison that would be charted (5 to 12 named things with one or two numbers each, or a daily series)
+- then the plan: the exact article or source, the quantities to plot, and what the reader could point to in the chart that would reveal the odd fact. Use only the rows the comparison needs.
 
 The test of a headline: would a well-read person say "I had no idea", and laugh a little? Make the ten as different from each other as you can. Answer with only the ten lines, with no numbering.`;
 
@@ -65,7 +66,7 @@ const round = async (model: LanguageModel, brief: string) => {
   return pitches;
 };
 
-/** The day's best pitches, most interesting first. Throws when there are none. */
+/** No usable response is an error. A full set of unsuitable pitches can be declined. */
 export const bestPitches = async (
   ai: Ai,
   model: LanguageModel,
@@ -82,14 +83,12 @@ export const bestPitches = async (
     }))
   );
 
-  const best = judged
-    .filter(({ grim }) => grim < GRIM)
-    .toSorted((a, b) => b.interest - a.interest)
-    .slice(0, TAKEN);
-
-  if (best.length === 0) {
+  if (judged.length === 0) {
     throw new Error("No pitches came back.");
   }
 
-  return best;
+  return judged
+    .filter(({ grim }) => grim < GRIM)
+    .toSorted((a, b) => b.interest - a.interest)
+    .slice(0, TAKEN);
 };

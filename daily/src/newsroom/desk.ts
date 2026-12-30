@@ -18,7 +18,7 @@ import {
 import { readBy, select } from "./datasets";
 import type { Datasets, Row } from "./datasets";
 import { unsupportedNumbers } from "./figures";
-import { BAR, judge } from "./interest";
+import { reviewStory } from "./interest";
 import { bestPitches, TASTE } from "./pitches";
 import { sourceTools } from "./sources";
 
@@ -43,14 +43,15 @@ const CHARTS = EDITION_KINDS.map((kind) => {
 
 const RESEARCH = `${TASTE}
 
-You have today's pitches, best first. Each is the headline it hopes to print and a plan. The headline is a guess until the data bears it out: print what the numbers show, never what the pitch hoped. Take them to the data and file one.
+You have today's pitches, best first. Each is the headline it hopes to print and a plan. The headline is a guess until the data bears it out. File one only if the data turns up something worth showing. You may finish without filing.
 
 How to work:
 1. Start with the best pitch. Find the article or ids first, then fetch. If three calls haven't produced its data, or the result is dull, drop it for good and take the next. After two dropped pitches, take one whose source always answers (wildlife sightings, page views, weather, electricity). A better question may turn up in a table on the way; follow it.
 2. Look at results with run-query (SQLite). Do every sum in SQL: ages, shares, averages, rankings. Table cells are text unless they are plain numbers, so pull numbers and dates out with substr, instr, replace and CAST, and check that every row survived. No rowid, and at most 5 terms in a UNION: use VALUES or CASE for more.
 3. Check the claim. Is it exactly true of these numbers? Is something missing, double-counted or defined oddly? Compare like with like.
-4. Never type a name, date or number from memory into the SQL: every value must come out of a dataset, and a filing that breaks this is turned down. If the data isn't in one table or query, the pitch is dead.
-5. File with file-story as soon as you have something odd and true. If it comes back with problems, fix them and file again. If it is kept as true but dull, leave that subject and take the next pitch. You have room for about 25 calls; keep results small.
+4. Never type a name, date or number from memory into the SQL. Select the comparison group by the rule the reader is told. If you claim all years above a threshold, query that threshold instead of naming years by hand.
+5. Cover the words. Can you point to the surprise in the chart? If the story is how late something happened, show dates or durations. Annual totals cannot show that. Drop a pitch if its best fact is a footnote to an ordinary list.
+6. File with file-story when you have something odd, true and visible. Fix any problems it reports. On rejection, follow its advice. Never dress up a rejected fact with livelier words. You have room for about 25 calls. Keep results small.
 
 The words:
 - Headline: a plain, dry sentence stating the odd fact, one a reader needs no chart to follow, under 65 characters, sentence case, no full stop, question, pun or colon. American spelling.
@@ -66,7 +67,7 @@ const CHECK = `You check facts for a daily chart. You are given a headline, a st
 
 Object only if:
 - the headline or standfirst is not exactly what the rows show, or a reader would take it to mean something the rows don't show
-- the SQL counts something wrongly: rows dropped or counted twice, values typed in by hand that the data doesn't contain, unlike things compared, a group merged or left out without the standfirst saying so
+- the SQL counts something wrongly: rows dropped or counted twice, values typed in by hand that the data doesn't contain, unlike things compared, a group merged or left out without the standfirst saying so, or a handpicked list passed off as every qualifying result
 - a figure is implausible against what you know well
 - the headline makes light of recent death, disaster, war, crime or illness
 - a reader could not tell from the words what is being counted
@@ -92,7 +93,7 @@ const objections = async (
     throw new Error("The fact check came back empty.");
   }
 
-  return /^\W*PASS\b/u.test(verdict)
+  return verdict === "PASS"
     ? []
     : verdict.split("\n").filter((line) => line.trim() !== "");
 };
@@ -200,20 +201,25 @@ const checkFiling = async (
 const spent = (steps: { usage: { totalTokens?: number } }[]) =>
   steps.reduce((sum, { usage }) => sum + (usage.totalTokens ?? 0), 0);
 
-/** Runs the desk once. Throws, with its reason, when nothing good enough turned up. */
+/** A completed search can turn up nothing worth sending. Failures still throw. */
 export const findStory = async (
   env: Pick<Env, "AI" | "SCRATCH">,
   date: string,
   brief: string
-): Promise<Story> => {
+): Promise<Story | undefined> => {
   const datasets: Datasets = new Map();
-  const kept: { interest: number; story: Story }[] = [];
+  const accepted: { interest: number; story: Story }[] = [];
+  let filingError: string | undefined;
 
   const run = async (sql: string) => await select(env.SCRATCH, datasets, sql);
 
   const model = createAI({ binding: env.AI })(MODEL);
 
   const pitches = await bestPitches(env.AI, model, brief);
+
+  if (pitches.length === 0) {
+    return undefined;
+  }
 
   const result = await generateText({
     instructions: RESEARCH,
@@ -223,14 +229,13 @@ export const findStory = async (
       spent(steps) > WRAP_UP_TOKENS
         ? {
             activeTools: ["file-story", "run-query"],
-            instructions: `${RESEARCH}\n\nTime is nearly up. Fetch nothing more. File the best true story you have now.`,
+            instructions: `${RESEARCH}\n\nTime is nearly up. Fetch nothing more. Finish without filing if nothing qualifies.`,
           }
         : undefined,
     prompt: `${brief}\n\nToday's pitches, best first:\n${pitches.map(({ headline, plan }) => `- ${headline} | ${plan}`).join("\n")}`,
     stopWhen: [
       isStepCount(MAX_STEPS),
-      () => kept.some(({ interest }) => interest >= BAR),
-      ({ steps }) => kept.length > 0 && spent(steps) > WRAP_UP_TOKENS,
+      () => accepted.length > 0,
       ({ steps }) => spent(steps) > MAX_TOKENS,
     ],
     tools: {
@@ -251,17 +256,21 @@ export const findStory = async (
               return checked;
             }
 
-            const { interest } = await judge(env.AI, filing.headline);
+            const review = await reviewStory(env.AI, checked.story);
+            filingError = undefined;
 
-            kept.push({ interest, story: checked.story });
+            if (review.filed === true) {
+              accepted.push({
+                interest: review.interest,
+                story: checked.story,
+              });
+            }
 
-            return interest >= BAR
-              ? { filed: true }
-              : {
-                  kept: "True, and kept in case nothing better turns up. But a reader would shrug at it. Find an odder one.",
-                };
+            return review;
           } catch (error) {
-            return { problems: [String(error).slice(0, 600)] };
+            filingError = String(error).slice(0, 600);
+
+            return { problems: [filingError] };
           }
         },
         inputSchema: filingSchema,
@@ -283,32 +292,40 @@ export const findStory = async (
     },
   });
 
-  const [best] = kept.toSorted((a, b) => b.interest - a.interest);
+  const [best] = accepted.toSorted((a, b) => b.interest - a.interest);
+  const calls = result.steps.flatMap((step) => step.staticToolResults);
 
   console.log(
     JSON.stringify({
       event: "desk-run",
-      kept: kept.map(({ interest, story }) => ({
-        headline: story.headline,
-        interest,
-      })),
+      filed: best?.story.headline ?? null,
       pitches,
-      steps: result.steps.flatMap((step) =>
-        step.toolResults.map(({ input, output, toolName }) => ({
-          input,
-          output: JSON.stringify(output).slice(0, 400),
-          toolName,
-        }))
-      ),
+      steps: calls.map(({ input, output, toolName }) => ({
+        input,
+        output: JSON.stringify(output).slice(0, 400),
+        toolName,
+      })),
       usage: result.usage,
     })
   );
 
-  if (best === undefined) {
-    throw new Error(
-      `The desk filed nothing. ${result.text.slice(0, 800) || "It ran out of steps."}`
-    );
+  if (best === undefined && filingError !== undefined) {
+    throw new Error(filingError);
   }
 
-  return best.story;
+  if (result.finishReason === "error") {
+    throw new Error("The desk could not finish its search.");
+  }
+
+  // A source can fail while the desk goes on to find another. Report the
+  // failure when the desk never got any data to judge.
+  if (datasets.size === 0) {
+    for (const { output } of calls) {
+      if ("error" in output) {
+        throw new Error(output.error);
+      }
+    }
+  }
+
+  return best?.story;
 };

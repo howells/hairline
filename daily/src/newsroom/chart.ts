@@ -51,7 +51,7 @@ export const guideTo = (kind: EditionKind) =>
     ? {
         max: MOST_ROWS,
         whenToUse:
-          "The usual choice: named things ranked by one number, each a row of ticks to count, with plenty of room for names.",
+          "Compare named things by one number each when the reader can count the difference in ticks.",
       }
     : {
         max: charts[kind].limits.categories?.max,

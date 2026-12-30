@@ -4,6 +4,7 @@
 import { today } from "./dates";
 import {
   claimDay,
+  moveEdition,
   recentHeadlines,
   saveFailure,
   saveStory,
@@ -17,8 +18,8 @@ import { findStory } from "./newsroom/desk";
 import type { Story } from "./story";
 import { signToken } from "./tokens";
 
-/** The last hour, UTC, in which the timer in wrangler.jsonc runs. */
-const LAST_HOUR = 10;
+/** Last scheduled run in wrangler.jsonc, in UTC. */
+const LAST_RUN = "10:45";
 
 export const imageUrl = (env: Env, id: string) =>
   `${env.PUBLIC_URL}/daily/image/${id}.png`;
@@ -42,7 +43,7 @@ const askForApproval = async (
 
 /** Whether the timer will still try again today. */
 export const willTryAgain = async (env: Env) =>
-  new Date().getUTCHours() <= LAST_HOUR &&
+  new Date().toISOString().slice(11, 16) < LAST_RUN &&
   (await triesLeft(env.DB, today())) > 0;
 
 export const runMorning = async (env: Env) => {
@@ -56,6 +57,16 @@ export const runMorning = async (env: Env) => {
   try {
     const brief = await readBrief(date, await recentHeadlines(env.DB));
     const story = await findStory(env, date, brief);
+
+    if (story === undefined) {
+      const status = (await willTryAgain(env)) ? "rejected" : "skipped";
+
+      if (!(await moveEdition(env.DB, id, "writing", status))) {
+        throw new Error("The empty edition was no longer being written.");
+      }
+
+      return;
+    }
 
     await saveStory(env.DB, id, story, await drawImage(env, story));
     await askForApproval(env, { date, id, story });

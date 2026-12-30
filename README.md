@@ -41,7 +41,7 @@ How to use the package lives on the docs site in [`site/`](site): getting starte
 
 ## Hairline Daily
 
-One odd chart by email every morning, at [hairline.danielhowells.com/daily](https://hairline.danielhowells.com/daily). A Worker in [`daily/`](daily) reads the news and the calendar, finds a story in free public data, draws it with the package and sends it out once it has been approved.
+[Hairline Daily](https://hairline.danielhowells.com/daily) sends one odd chart by email. Each morning a Worker in [`daily/`](daily) reads the news and the calendar and looks for a story in free public data. If the chart shows something worth sharing, it goes to the editor for approval. Otherwise Daily skips the day.
 
 ## Using it in an app
 

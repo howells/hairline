@@ -4,7 +4,7 @@ import type { Story } from "../story";
 
 export const Signup = () => (
   <form action="/daily/signup" className="signup" method="post">
-    <label htmlFor="email">One odd chart, every morning</label>
+    <label htmlFor="email">Get Hairline Daily by email</label>
     <div className="row">
       <input
         autoCapitalize="none"
@@ -89,8 +89,8 @@ export const Message = (props: { detail?: string; title: string }) => (
 
 export const Confirm = (props: { email: string; token: string }) => (
   <form action="/daily/confirm" method="post">
-    <h1>Get one odd chart every morning</h1>
-    <p className="standfirst">We’ll send it to {props.email}.</p>
+    <h1>Get Hairline Daily by email</h1>
+    <p className="standfirst">We’ll send each new chart to {props.email}.</p>
     <input name="token" type="hidden" value={props.token} />
     <div className="row">
       <button type="submit">Confirm</button>

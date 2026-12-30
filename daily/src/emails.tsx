@@ -209,12 +209,13 @@ export const confirmEmail = (link: string) => ({
           margin: "12px 0 24px",
         }}
       >
-        You’ll get one odd chart every morning. If you didn’t ask for this,
-        ignore it and you won’t hear from us again.
+        We’ll send you one odd chart on mornings when we find something worth
+        sharing. If you didn’t ask for this, ignore it and you won’t hear from
+        us again.
       </p>
       <Button href={link}>Confirm</Button>
     </Email>
   ),
   subject: "Confirm your email for Hairline Daily",
-  text: `Confirm your email to get one odd chart every morning: ${link}\n\nIf you didn’t ask for this, ignore it and you won’t hear from us again.`,
+  text: `Confirm your email for Hairline Daily: ${link}\n\nWe’ll send you one odd chart on mornings when we find something worth sharing. If you didn’t ask for this, ignore it and you won’t hear from us again.`,
 });

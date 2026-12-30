@@ -3,7 +3,9 @@
 // poor judge of its own, so this one didn't write them.
 import { z } from "zod";
 
-/** Pinned: BAR and GRIM were set on this model's answers and don't carry to another. */
+import type { Story } from "../story";
+
+/** The thresholds below were calibrated on this model's answers. */
 const JUDGE = "clef-2";
 
 const QUESTIONS = {
@@ -62,12 +64,17 @@ const QUESTIONS = {
   },
 } as const;
 
-const noul = z.object({ noul: z.number() });
+const noul = z.object({ noul: z.number().min(0).max(1) });
 
 const answersSchema = z.object({
   grim: noul,
   guessable: noul,
-  level: z.object({ score: z.number() }),
+  level: z.object({
+    score: z
+      .number()
+      .min(0)
+      .max(QUESTIONS.level.criteria.length - 1),
+  }),
   odd: noul,
   picture: noul,
   retold: noul,
@@ -76,11 +83,10 @@ const answersSchema = z.object({
 const resultSchema = z.object({ answers: answersSchema });
 
 /**
- * Interest at which the desk stops looking. Too high costs tokens on a longer
- * hunt; too low files a dull chart. In trials on 36 real pitches the dull ones
+ * Minimum interest for a finished headline. In trials on 36 real pitches the dull ones
  * reached 0.49 and the strong ones ran from 0.48 to 0.83.
  */
-export const BAR = 0.5;
+const BAR = 0.5;
 
 /** Past this a pitch is dropped. A death toll scored 0.88, all else under 0.05. */
 export const GRIM = 0.5;
@@ -114,4 +120,63 @@ export const judge = async (ai: Ai, headline: string) => {
   );
 
   return { grim: answers.grim.noul, interest: weigh(answers) };
+};
+
+const chartQuestions = {
+  visible: {
+    criteria: {
+      false:
+        "The numbers are on the same topic, but a key event, person, time, comparison or measurement that makes the claim interesting is absent. The words supply the surprise.",
+      true: "The chart shows the quantities and groups behind the claim. A reader could point at the evidence, including the two sides of a ratio, a change, or an exception.",
+    },
+    instructions:
+      "Could a reader work out the point of `headline` from the marks, labels and units in `chart` alone?",
+    type: "noul",
+  },
+} as const;
+
+const chartResponse = z.object({ answers: z.object({ visible: noul }) });
+
+// The storm's December 30 headline with season totals scored 0.42.
+// Its share of hours after New Year against hours by year scored 0.77.
+const VISIBLE = 0.5;
+
+/** Give the judge only what a reader sees. The caption, date hook, extra
+ * SQL columns and supporting queries cannot make a missing comparison visible. */
+export const reviewStory = async (
+  ai: Ai,
+  { chart, headline }: Pick<Story, "chart" | "headline">
+) => {
+  const { grim, interest } = await judge(ai, headline);
+
+  if (grim >= GRIM) {
+    return { grim, rejected: "Leave this subject and try a different pitch." };
+  }
+
+  if (interest < BAR) {
+    return {
+      interest,
+      rejected:
+        "The fact is too ordinary. Drop the pitch and look for a different discovery.",
+    };
+  }
+
+  const { answers } = chartResponse.parse(
+    await ai.run(`@cf/cloudflare/${JUDGE}`, {
+      model: JUDGE,
+      questions: chartQuestions,
+      state: { chart, headline },
+    })
+  );
+
+  const visible = answers.visible.noul;
+
+  return visible < VISIBLE
+    ? {
+        interest,
+        rejected:
+          "The chart does not show what makes the headline interesting. Plot that comparison or change subjects.",
+        visible,
+      }
+    : { filed: true, interest, visible };
 };

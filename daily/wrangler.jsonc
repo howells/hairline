@@ -6,7 +6,7 @@
   "compatibility_flags": ["nodejs_compat"],
   "observability": { "logs": { "enabled": true } },
   // Every 15 minutes from 06:00 to 10:45 UTC, until the day has its chart.
-  // LAST_HOUR in src/morning.ts goes with it.
+  // LAST_RUN in src/morning.ts goes with it.
   "triggers": { "crons": ["*/15 6-10 * * *"] },
   "ai": { "binding": "AI" },
   "browser": { "binding": "BROWSER" },
