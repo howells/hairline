@@ -1,5 +1,11 @@
 # @howells/hairline
 
+## 0.7.1
+
+### Patch Changes
+
+- b1f91e8: Import maps in strict TypeScript projects without installing type declarations for D3 Geo and GeoJSON.
+
 ## 0.7.0
 
 ### Minor Changes
