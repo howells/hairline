@@ -1,0 +1,280 @@
+[
+  {
+    "role": "layout",
+    "parts": ["Chart"],
+    "semantics": "Figure and measured width for a chart with surrounding HTML.",
+    "input": "Optional top and bottom content, children(width).",
+    "constraint": "Keep the source and finding in the figure. Use Plot for the measured drawing and data table."
+  },
+  {
+    "role": "layout",
+    "parts": ["Plot"],
+    "semantics": "Own the coordinate space, entry state and alternative table.",
+    "input": "children(width), optional fixed width, initialWidth, scaling, animate, table, overlay.",
+    "constraint": "Choose width for a complete server render. Draw again at phone width. Provide a real HTML table even before measurement."
+  },
+  {
+    "role": "layout",
+    "parts": ["ChartSvg"],
+    "semantics": "Name and describe the picture as a single image.",
+    "input": "width, height, plain-language label, data-derived desc, optional title, SVG children and pointer bindings.",
+    "constraint": "Place inside Plot. Give one conclusion in desc. Check unique description ids, a table, and text at actual size."
+  },
+  {
+    "role": "layout",
+    "parts": ["Facets"],
+    "semantics": "Lay out comparable small multiples.",
+    "input": "Named keyed panels with numeric domain, value label and a child drawing function receiving panel, width, axis, domain and hero.",
+    "constraint": "Share domains and time ranges for level comparisons. Use free scales only for shape. Keep an axis in each new row."
+  },
+  {
+    "role": "layout",
+    "parts": ["facetColumns", "facetWidth", "FACET_GAP", "FACET_MIN_WIDTH"],
+    "semantics": "Choose the grid capacity and inner width.",
+    "input": "Available width, item count, minimum width, gap and axis gutter. Defaults are 24 px gap and 240 px minimum width.",
+    "constraint": "Pass the resulting width into each chart. Reflow small panels instead of shrinking text."
+  },
+  {
+    "role": "scale",
+    "parts": ["facetDomains", "highestPanel", "VALUE_AXIS_LEFT"],
+    "semantics": "Compute shared or free value bounds, the highest panel key and left-axis room.",
+    "input": "Per-panel numeric domains with shared or free scale mode. Left axis reserves 40 px.",
+    "constraint": "Nice domains do not map data to pixels. Use linear, time or band scales explicitly. The highest endpoint need not be the story."
+  },
+  {
+    "role": "scale",
+    "parts": ["crisp"],
+    "semantics": "Place a 1 px stroke on a half pixel.",
+    "input": "One raw screen coordinate, rounded plus 0.5.",
+    "constraint": "Do not snap twice. HRule, VRule, Stem, Tick and grids already snap their own coordinates."
+  },
+  {
+    "role": "axis",
+    "parts": ["HRule", "VRule"],
+    "semantics": "Draw a level baseline or vertical reference.",
+    "input": "HRule takes x0,x1,y. VRule takes x,y0,y1. Kind selects a hairline, rule, grid, target, cursor or plain treatment.",
+    "constraint": "Horizontal rules locate values on y. Vertical rules locate x. Label actual benchmarks. Avoid an invented target."
+  },
+  {
+    "role": "axis",
+    "parts": ["HGrid", "VGrid"],
+    "semantics": "Add comparable grid lines at scale ticks.",
+    "input": "HGrid takes ys between x0 and x1. VGrid takes xs between y0 and y1.",
+    "constraint": "Map tick values through the same scales as the marks. Thin ticks on a phone and retain zero when meaningful."
+  },
+  {
+    "role": "axis",
+    "parts": ["Tick", "TICK"],
+    "semantics": "Short upright ticks on a horizontal axis or bracket.",
+    "input": "x,y, optional rise and size sm, md, lg or xl. Lengths 4, 6, 9 and 14 px.",
+    "constraint": "Use repeated, regular positions from the scale. Tick length is a visual role, not a numeric field."
+  },
+  {
+    "role": "axis",
+    "parts": ["XLabels"],
+    "semantics": "Print an ordered set of axis labels.",
+    "input": "ticks with x and label plus a y baseline and optional flush treatment.",
+    "constraint": "Supply measured ticks. Avoid collisions at first and last labels. There is no automatic date scale."
+  },
+  {
+    "role": "mark",
+    "parts": ["Stem", "STEM", "MARK_WEIGHT"],
+    "semantics": "Connect two values vertically or mark a row’s location on x.",
+    "input": "x,y0,y1, optional hero. Rest weight 1 px, hero 2 px. MARK_WEIGHT is 2 px.",
+    "constraint": "Use a common y domain for magnitudes. For a rug, constant height means identity and only x encodes value."
+  },
+  {
+    "role": "mark",
+    "parts": ["Dot", "Ring", "DOT", "RING_WEIGHT"],
+    "semantics": "Show points, hollow comparisons and endpoints.",
+    "input": "cx,cy in display pixels, named size xs, sm, md, lg. Ring adds open and weight. Use fill on Dot and stroke on Ring.",
+    "constraint": "Dot radii 2, 3, 4.5 and 6 px express emphasis. For area data use a square-root radius. Preserve x when separating tied points. Never encode identity by colour alone."
+  },
+  {
+    "role": "mark",
+    "parts": ["Bar"],
+    "semantics": "Draw a directional column from a specific baseline.",
+    "input": "Outer x,y,w,h in pixels, dir for rounded end, class for solid ink or fill via paint for texture.",
+    "constraint": "Use nonnegative box dimensions and a separate direction. Start length at meaningful zero or clearly label a threshold for excess. Texture needs room for outlines."
+  },
+  {
+    "role": "mark",
+    "parts": ["EngravedRect"],
+    "semantics": "Fill an axis-aligned cell with a texture.",
+    "input": "x,y,width,height, fill from a named definition and optional lead and pointer handlers.",
+    "constraint": "Use positive screen extents, a matching tone key and a table. Tiny cells cannot carry a complete pattern."
+  },
+  {
+    "role": "mark",
+    "parts": ["DottedLine", "DottedPath"],
+    "semantics": "Place evenly spaced dots along a segment or polyline.",
+    "input": "Two endpoints x0,y0,x1,y1 or ordered pixel points with x,y. Supply tone and optional pitch.",
+    "constraint": "Transform first. Do not join missing dates or silently connect unrelated observations."
+  },
+  {
+    "role": "mark",
+    "parts": ["PixelLine"],
+    "semantics": "Draw a fine straight pixel connector.",
+    "input": "x0,y0,x1,y1 and fill tone.",
+    "constraint": "Use for a screen-space link. Length has no quantitative meaning unless its coordinates share a scale."
+  },
+  {
+    "role": "mark",
+    "parts": ["DotRing", "RING_STEP"],
+    "semantics": "Draw a dotted circle or arc.",
+    "input": "cx,cy,r, tone, angle endpoints and spacing in arc-length pixels. RING_STEP distinguishes guide and mark.",
+    "constraint": "Map cyclical values to angles yourself. Avoid a closed loop for a series with unrelated ends. Check spacing at small radii."
+  },
+  {
+    "role": "texture",
+    "parts": ["Hatch", "CrossHatch", "Rules"],
+    "semantics": "Set diagonal, crossed, level or upright texture in SVG defs.",
+    "input": "Unique id, tone, optional pitch and ground. Hatch has rising or falling angle. Rules has level or upright angle.",
+    "constraint": "Apply via paint to bounded areas. Keep pitch resolvable. Separate categories with a labelled key."
+  },
+  {
+    "role": "texture",
+    "parts": ["Stipple", "DotScreen", "Beads"],
+    "semantics": "Define speckles, variable halftone density or repeating beads.",
+    "input": "Unique id, tone, optional ground and pitch. DotScreen takes dot radius r.",
+    "constraint": "Use an ordered key and shared thresholds for density. Ensure a low bin differs from a missing cell and a tile contains enough pattern."
+  },
+  {
+    "role": "texture",
+    "parts": ["FILL_FAMILIES", "FILL_LADDERS", "FILL_TONES", "toneClass"],
+    "semantics": "Choose the allowed texture family, tone ladder and corresponding class.",
+    "input": "Family, number of tones and token from the exported lists. toneClass maps a fill tone to its CSS class.",
+    "constraint": "Use one focal ink role. Keep ordering consistent. Test real contrast and add direct labels or patterns."
+  },
+  {
+    "role": "texture",
+    "parts": ["TEXTURE_PITCH", "HALFTONE_R"],
+    "semantics": "Use Hairline’s pattern spacing and five dot radii.",
+    "input": "Pitch tokens in screen pixels and ordered radii for a halftone scale.",
+    "constraint": "Test at output resolution. Do not use ordinal radii to represent measured area."
+  },
+  {
+    "role": "texture",
+    "parts": ["IdScope", "useSvgId", "useTextureIds", "paint"],
+    "semantics": "Prevent collisions between masks, descriptions and inks.",
+    "input": "Prefix around chart instances, stable hook-generated id or named texture-id function. paint(id) produces a local SVG reference.",
+    "constraint": "Define the id in the correct SVG. Prefix repeated server fragments distinctly. No data ids as unsanitised paint strings."
+  },
+  {
+    "role": "type",
+    "parts": ["Label", "LABEL_TICK"],
+    "semantics": "Use the library’s SVG type roles and small label tick dimensions.",
+    "input": "voice axis, label, value or figure. Supply x,y, anchor, middle and optional muted or halo. LABEL_TICK is 6 by 2 px.",
+    "constraint": "Use axis for scales, label for names, value for measured figures. Limit figure to an intentional headline number. Keep units and digits clear after font load."
+  },
+  {
+    "role": "type",
+    "parts": ["PlateLabel"],
+    "semantics": "Name a mark or entity on a plate.",
+    "input": "text,x,y, optional lead, anchor and hero.",
+    "constraint": "Reserve surrounding space, never hide peer names by overprinting a focal label."
+  },
+  {
+    "role": "type",
+    "parts": ["PlotNote", "FootNote"],
+    "semantics": "Print units or explanatory text inside the plot.",
+    "input": "text with middle-dot break points, width and optional metrics. PlotNote takes x,y. FootNote uses height and optional gutter.",
+    "constraint": "Reserve vertical room. A segment that cannot fit can suppress the note. Keep essential units in accessible text as well."
+  },
+  {
+    "role": "key",
+    "parts": ["KEY", "KeySwatch"],
+    "semantics": "Explain one printed texture or tone.",
+    "input": "Swatch x,y and fill or tone. KEY contains swatch and spacing dimensions.",
+    "constraint": "Place next to a name and unit. Verify the sample uses the same definition as the plot."
+  },
+  {
+    "role": "key",
+    "parts": ["GlyphKey", "glyphBox", "GLYPH_KEY_HEIGHT", "GLYPH_KEY_PAD"],
+    "semantics": "Explain a composite mark with one real observation.",
+    "input": "width, glyphBox(width), label, record, drawn children, optional defs and parts with at coordinate, name and detail. Height 168 px, padding 8 px.",
+    "constraint": "Use up to four leaders. Keep the same semantics at plot and key size. Provide readable labels and avoid crossed leaders."
+  },
+  {
+    "role": "interaction",
+    "parts": ["Pointer"],
+    "semantics": "Connect one SVG to keyboard, touch and pointer reading with a tip and polite live output.",
+    "input": "axis x, y or xy, width, height, ordered stops with key,x,y,lead and rows. Optional crosshair or reach. Spread svg bindings and draw marks last.",
+    "constraint": "One stop per datum or shared date. Use x for time, y for ordered rows and xy for a scatter. Test arrow keys, Home, End, pin, Escape, touch hold and page scrolling."
+  },
+  {
+    "role": "interaction",
+    "parts": ["usePointer"],
+    "semantics": "Own a custom pointer view while retaining shared input behaviour.",
+    "input": "A key type, bind options including axis, stops, width and height and optional link for another view.",
+    "constraint": "Spread bind on ChartSvg. Provide your own visible state, keyboard announcement and tip. Prefer Pointer when its view fits."
+  },
+  {
+    "role": "interaction",
+    "parts": ["Cursor", "phase", "SplitClips"],
+    "semantics": "Show a vertical cursor and split a time trace into past and future.",
+    "input": "Cursor uses x,y0,y1. phase compares index to cursor. SplitClips takes id,x,width,height for past, future and sweep clip paths.",
+    "constraint": "Keep chronology and the rest state meaningful. Clipping changes visible ink, never underlying values. No future shading without a temporal meaning."
+  },
+  {
+    "role": "interaction",
+    "parts": ["nearest", "stepTo", "STEP_KEYS", "spoken"],
+    "semantics": "Use the same hit search, reading order and verbal output as Pointer.",
+    "input": "Stops, axis, position and reach. Navigation uses count, index and key. spoken takes lead, rows and pinned state.",
+    "constraint": "Guarantee unique keys and a stable reading order. Announce exact units on demand. Do not announce every mouse move."
+  },
+  {
+    "role": "interaction",
+    "parts": ["Tooltip", "TipText"],
+    "semantics": "Provide an anchored HTML detail card and a short reading.",
+    "input": "Tip position in the nearest Plot, child content and optional placement. TipText takes lead and optional facts.",
+    "constraint": "Keep the primary conclusion visible with no interaction. A tooltip alone supplies neither keyboard control nor an accessible table."
+  },
+  {
+    "role": "interaction",
+    "parts": ["TIP_GAP", "TIP_INSET", "placeTip", "placeClear", "avoidBoxes"],
+    "semantics": "Place a tip inside its bounds while protecting labels and marks.",
+    "input": "Anchor, tip size, plot bounds and optional avoid ranges. placeClear also takes printed boxes. avoidBoxes builds blocked ranges.",
+    "constraint": "Use the same display coordinate space and account for scaling. Check edges and touch obscuration."
+  },
+  {
+    "role": "interaction",
+    "parts": ["HitRect", "HitCircle", "HitPath", "DimGroup", "useHover"],
+    "semantics": "Widen the target around columns, dots or paths and dim related records.",
+    "input": "Transparent SVG geometry with event handlers, a stable hover key, coordinates and a boolean dim state.",
+    "constraint": "Separate neighbouring targets. Pointer hover alone does not provide touch scrubbing, keyboard navigation or live output."
+  },
+  {
+    "role": "interaction",
+    "parts": ["useScrub"],
+    "semantics": "Synchronise a date cursor across time panels.",
+    "input": "Rest index, Date array and optional shared time. Bind actual screen positions and bounds.",
+    "constraint": "Match dates between panels and handle missing dates. Avoid using row number as calendar identity."
+  },
+  {
+    "role": "layout",
+    "parts": ["useMeasure"],
+    "semantics": "Measure the host for responsive redraw.",
+    "input": "Optional initial width and enabled flag. Returns a ref and current width.",
+    "constraint": "Size the containing element first. Recompute scales, marks, labels and stops together. Avoid measuring each point."
+  },
+  {
+    "role": "motion",
+    "parts": [
+      "useEntry",
+      "useReveal",
+      "useMotionPreference",
+      "useReducedMotion"
+    ],
+    "semantics": "Manage visibility and accessible entry animation.",
+    "input": "Element ref and entry options. Preference can be unknown before mounting. Reduced motion chooses a safe initial state.",
+    "constraint": "Use animate off for static, email and capture. Keep a meaningful final state and support motion preference without hiding content."
+  },
+  {
+    "role": "motion",
+    "parts": ["DURATION", "easeTravel"],
+    "semantics": "Use shared timing and easing for transitions.",
+    "input": "Motion tokens plus fractional progress for travel.",
+    "constraint": "Intermediate positions are animation, never observations. Do not use motion as the sole evidence of change."
+  }
+]

@@ -1,0 +1,45 @@
+body {
+  margin: 0;
+}
+figure.hl-root {
+  --hl-font: Inter, sans-serif;
+  box-sizing: border-box;
+  color: var(--hl-text);
+  font: 13px/1.4 var(--hl-font);
+  background: var(--hl-paper);
+  padding: 16px;
+  border-radius: var(--radius, 8px);
+  margin: 0;
+}
+figure.hl-root + figure.hl-root {
+  margin-top: 16px;
+}
+figure h2 {
+  font: 600 19px/1.16 var(--hl-font);
+  letter-spacing: -0.025em;
+  margin: 0 0 5px;
+  color: var(--hl-ink);
+  text-wrap: balance;
+}
+figure p {
+  margin: 0 0 18px;
+  text-wrap: pretty;
+}
+figure figcaption {
+  color: var(--hl-muted);
+  font-size: 11px;
+  line-height: 1.38;
+  margin: 12px 0 0;
+  border-top: 1px solid var(--hl-rule);
+  padding-top: 9px;
+}
+figure svg {
+  display: block;
+}
+figure table {
+  border-spacing: 0;
+}
+figure th,
+figure td {
+  padding: 0;
+}
