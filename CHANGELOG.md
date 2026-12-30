@@ -1,5 +1,21 @@
 # @howells/hairline
 
+## 0.7.0
+
+### Minor Changes
+
+- 9b00248: Use `selectChart` from `@howells/hairline/schema` to choose a validated chart from a question and source rows, request a React composition plan or decline an unsupported comparison. `TickRows` gains an accessible data table and `PlumbScatter` keeps its final scale label inside a narrow drawing.
+- 67ee1ae: Validate and draw all 87 gallery chart kinds from JSON, including maps, networks, small multiples and dashboard charts. Each kind has a schema, a working example and a server-rendered data table.
+
+  Keep map legends in bounds and let small multiples collapse to one column on phones. Use consistent font metrics for Glance labels during server rendering and hydration.
+
+- 1de25bb: `TickRows` takes a `width`, so it can be drawn at a fixed size on the server like the other packaged charts, and `fit`, `scale` and `strokes`, so it can shrink to a narrow screen or grow for a slide.
+
+### Patch Changes
+
+- 2f2f099: Tooltips sit on their marks when a chart with a fixed `width` and `fit` is shown in a container of another width. They were placed as if the chart were shown at its drawn size.
+- d7f3391: Keep calendar keys and column headings inside the chart and place forecast labels above their bands.
+
 ## 0.6.0
 
 ### Minor Changes
