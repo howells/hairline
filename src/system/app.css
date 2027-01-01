@@ -41,6 +41,26 @@
     animation-timing-function: var(--hl-ease-tone);
   }
 
+  /* A change of page (see useRoute) is quicker than a change of paper, and the
+     top bar, the same on both, holds still. */
+  html[data-routing]::view-transition-old(root),
+  html[data-routing]::view-transition-new(root) {
+    animation-duration: 200ms;
+    animation-timing-function: var(--hl-ease-enter);
+  }
+
+  html[data-routing] header.sticky {
+    view-transition-name: top-bar;
+  }
+
+  ::view-transition-old(top-bar) {
+    display: none;
+  }
+
+  ::view-transition-new(top-bar) {
+    animation: none;
+  }
+
   @media (prefers-reduced-motion: reduce) {
     ::view-transition-old(root),
     ::view-transition-new(root) {
