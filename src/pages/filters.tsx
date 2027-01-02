@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useEffectEvent, useRef } from "react";
 import type { Ref } from "react";
 
 import { optionsFor } from "../gallery/catalog";
@@ -159,10 +159,18 @@ interface BarProps {
   onChange: (filter: Filters) => void;
   count: number;
   total: number;
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
 }
 
-export const FilterBar = ({ filter, onChange, count, total }: BarProps) => {
-  const [open, setOpen] = useState(false);
+export const FilterBar = ({
+  filter,
+  onChange,
+  count,
+  total,
+  open,
+  onOpenChange,
+}: BarProps) => {
   const toggle = useRef<HTMLButtonElement>(null);
   const first = useRef<HTMLSelectElement>(null);
 
@@ -172,10 +180,14 @@ export const FilterBar = ({ filter, onChange, count, total }: BarProps) => {
 
   const summary = `${count}${active > 0 ? ` of ${total}` : ""} examples`;
 
+  const closeFilters = useEffectEvent(() => {
+    onOpenChange(false);
+  });
+
   useEffect(() => {
     const close = (event: KeyboardEvent) => {
       if (event.key === "Escape" && !event.defaultPrevented) {
-        setOpen(false);
+        closeFilters();
         toggle.current?.focus();
       }
     };
@@ -208,7 +220,7 @@ export const FilterBar = ({ filter, onChange, count, total }: BarProps) => {
             aria-expanded={open}
             className={`${focus} flex min-h-11 items-center gap-2`}
             onClick={() => {
-              setOpen(!open);
+              onOpenChange(!open);
             }}
             ref={toggle}
             type="button"

@@ -308,7 +308,14 @@ describe("the site's colours are deriveTheme's", () => {
 });
 
 describe("the gallery carries no prose and no docs", () => {
-  const html = renderToString(createElement(ChartGrid));
+  const html = renderToString(
+    createElement(ChartGrid, {
+      filter: {},
+      onChange: () => {},
+      open: false,
+      onOpenChange: () => {},
+    })
+  );
 
   it("holds each chart's name and nothing from the docs", () => {
     for (const entry of ALL_ENTRIES) {

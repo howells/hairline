@@ -23,17 +23,21 @@ const ground = (entry: GalleryEntry) => {
 /** How far ahead of the viewport a chart mounts, so it is drawn before it is seen. */
 const AHEAD = "1200px 0px";
 
+/** Charts already drawn, so the page is at its full height at once when it is come back to. */
+const mounted = new Set<string>();
+
 /**
  * False until the element first comes within AHEAD of the viewport, then true
  * for good: a chart mounts once, as it nears, and stays mounted.
  */
-const useNear = () => {
+const useNear = (id: string) => {
   const ref = useRef<HTMLElement>(null);
-  const [near, setNear] = useState(false);
+  const [near, setNear] = useState(() => mounted.has(id));
   useEffect(() => {
     const io = new IntersectionObserver(
       ([entry]) => {
         if (entry.isIntersecting) {
+          mounted.add(id);
           setNear(true);
           io.disconnect();
         }
@@ -48,7 +52,7 @@ const useNear = () => {
     return () => {
       io.disconnect();
     };
-  }, []);
+  }, [id]);
 
   return [ref, near] as const;
 };
@@ -60,7 +64,7 @@ const useNear = () => {
  * then the cell holds a chart's usual height.
  */
 const Cell = (props: { entry: GalleryEntry }) => {
-  const [ref, near] = useNear();
+  const [ref, near] = useNear(props.entry.id);
 
   return (
     <figure
@@ -93,8 +97,17 @@ const Grid = (props: { entries: GalleryEntry[] }) => (
 );
 
 /** Every chart. */
-export const ChartGrid = () => {
-  const [filter, setFilter] = useState<Filters>({});
+export const ChartGrid = ({
+  filter,
+  onChange,
+  open,
+  onOpenChange,
+}: {
+  filter: Filters;
+  onChange: (filter: Filters) => void;
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+}) => {
   const ids = new Set(browse(filter).map((entry) => entry.id));
   const entries = ALL_ENTRIES.filter((entry) => ids.has(entry.id));
 
@@ -103,7 +116,9 @@ export const ChartGrid = () => {
       <FilterBar
         count={entries.length}
         filter={filter}
-        onChange={setFilter}
+        onChange={onChange}
+        open={open}
+        onOpenChange={onOpenChange}
         total={ALL_ENTRIES.length}
       />
       {entries.length > 0 ? <Grid entries={entries} /> : null}

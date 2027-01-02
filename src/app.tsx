@@ -1,3 +1,6 @@
+import { useState } from "react";
+
+import { filterAddress, readFilters } from "./gallery/filter-address";
 import { ChartGrid, KitGrid, SingleChart } from "./pages/gallery";
 import { Credits } from "./pages/sources";
 import { PaletteSwitcher } from "./system/palette";
@@ -34,6 +37,10 @@ const TopBar = () => (
 const RouteContent = (props: {
   arg: string | undefined;
   section: string | undefined;
+  hash: string;
+  replace: (hash: string) => void;
+  filtersOpen: boolean;
+  handleFiltersOpen: (open: boolean) => void;
 }) => {
   if (props.section === "chart" && props.arg !== undefined) {
     return <SingleChart id={props.arg} />;
@@ -47,16 +54,39 @@ const RouteContent = (props: {
     return <Credits />;
   }
 
-  return <ChartGrid />;
+  return (
+    <ChartGrid
+      filter={readFilters(props.hash)}
+      open={props.filtersOpen}
+      onOpenChange={props.handleFiltersOpen}
+      onChange={(filter) => {
+        props.replace(filterAddress(filter));
+      }}
+    />
+  );
 };
 
 export const App = () => {
-  const [section, arg] = useRoute();
+  const { hash, replace } = useRoute();
+  const [filtersOpen, setFiltersOpen] = useState(false);
+
+  const [section, arg] = hash
+    .replace(/^#\/?/u, "")
+    .split("?")[0]
+    .split("/")
+    .filter(Boolean);
 
   return (
     <>
       <TopBar />
-      <RouteContent arg={arg} section={section} />
+      <RouteContent
+        arg={arg}
+        filtersOpen={filtersOpen}
+        hash={hash}
+        replace={replace}
+        section={section}
+        handleFiltersOpen={setFiltersOpen}
+      />
     </>
   );
 };
