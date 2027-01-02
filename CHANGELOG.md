@@ -1,5 +1,11 @@
 # @howells/hairline
 
+## 0.7.2
+
+### Patch Changes
+
+- de398fd: Keep names inside narrow `ScatterMorph` ring charts by reserving space for each side’s longest label and its leader line.
+
 ## 0.7.1
 
 ### Patch Changes
